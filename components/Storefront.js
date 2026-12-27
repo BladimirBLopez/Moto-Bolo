@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { HeroIllustration } from './ShopArtwork';
 
 import { createDemo } from '../lib/demo';
-import { applyBusinessAction, withBusiness } from '../lib/business';
+import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
 
 const icons = {
   grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
@@ -73,8 +73,8 @@ function HeroArt() {
 const demoCatalog = () => {
   try {
     const saved=localStorage.getItem('moto-bolo-demo-v1');
-    const state=saved?JSON.parse(saved):createDemo();
-    return state.products.map(({id,name,category,size,price,stock,image})=>({id,name,category,size,price,stock,image}));
+    const state=withCommerce(saved?JSON.parse(saved):createDemo());
+    return state.products.map(p=>({id:p.id,name:p.name,category:p.category,size:p.size,price:effectivePrice(p,state.commerce.promotions),originalPrice:p.price,stock:p.stock,image:p.image}));
   } catch { return []; }
 };
 export default function Storefront() {
@@ -116,7 +116,7 @@ export default function Storefront() {
       let id;
       if(demoMode) {
         const saved=localStorage.getItem('moto-bolo-demo-v1');
-        const next=applyBusinessAction(withBusiness(saved?JSON.parse(saved):createDemo()),action);
+        const next=applyCommerceAction(saved?JSON.parse(saved):createDemo(),action);
         localStorage.setItem('moto-bolo-demo-v1',JSON.stringify(next));
         id=next.business.orders[0].id;
       } else {
@@ -161,12 +161,17 @@ export default function Storefront() {
         {loading?<p className="shop-message">Cargando catálogo…</p>:error?<p className="shop-message">{error}</p>:!visible.length?<p className="shop-message">No hay productos para mostrar.</p>:
           <div className="shop-grid">{visible.map(p=><article className="shop-card" key={p.id}>
             <div className="shop-card-media"><ProductArt product={p}/><span className={"shop-availability "+(p.stock?"":"sold-out")}>{p.stock?"Disponible":"Agotado"}</span></div><div className="shop-card-content"><div className="shop-card-meta">{p.category} <span>·</span> {p.size}</div>
-              <h3>{p.name}</h3><div className="shop-card-bottom"><div className="shop-price"><small>Precio</small><strong>{money(p.price)}</strong></div>
+              <h3>{p.name}</h3><div className="shop-card-bottom"><div className="shop-price"><small>{p.originalPrice>p.price?<del>{money(p.originalPrice)}</del>:'Precio'}</small><strong>{money(p.price)}</strong></div>
                 <button disabled={!p.stock || (cart[p.id]||0)>=p.stock} onClick={()=>change(p,1)} aria-label={'Agregar '+p.name}><SIcon name="plus" size={17}/> {p.stock?'Agregar':'Agotado'}</button></div>
             </div></article>)}</div>}
       </section>
       <footer className="shop-footer"><b>MOTO BOLO</b><span>Licorería · Venta responsable +18</span><Link href="/admin">Administración</Link></footer>
     </main>
+    <nav className="shop-mobile-dock" aria-label="Navegación de tienda">
+      <a href="#inicio"><SIcon name="grid"/><span>Inicio</span></a>
+      <a href="#catalogo"><SIcon name="search"/><span>Catálogo</span></a>
+      <button onClick={()=>setDrawer(true)}><SIcon name="bag"/><span>Pedido {count? '· '+count:''}</span></button>
+    </nav>
     {drawer&&<div className="shop-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setDrawer(false);}}>
       <aside className="shop-drawer" role="dialog" aria-modal="true" aria-label="Mi pedido">
         <div className="shop-drawer-head"><div><div className="shop-eyebrow dark"><i/> MOTO BOLO</div><h2>Mi pedido</h2></div><button onClick={()=>setDrawer(false)} aria-label="Cerrar pedido"><SIcon name="close"/></button></div>

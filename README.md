@@ -79,3 +79,13 @@ Después de 002_business.sql, ejecuta **db/003_employees.sql** en el SQL Editor 
 - En Punto de venta y Pedidos web puedes seleccionar manualmente un operador con turno abierto.
 - La actividad acumulada muestra ventas y neto después de devoluciones por operador.
 - La selección es manual y no verifica la identidad del empleado. El panel sigue siendo un prototipo sin inicio de sesión.
+
+## Clientes, pagos y promociones
+
+Ejecuta **db/004_commerce.sql** después de 003_employees.sql en la misma base y rama de Neon.
+
+- Los clientes se identifican por teléfono y pueden asociarse a ventas y entregas.
+- Las compras «Por pagar» admiten pagos parciales. Los pagos en efectivo se reflejan en caja.
+- Las promociones por producto se aplican automáticamente durante sus fechas en la tienda y el punto de venta. Los pedidos conservan el precio registrado.
+- En el resumen y los reportes puedes imprimir recibos comerciales de 72 mm mediante el diálogo del navegador. No son comprobantes fiscales.
+- En celulares, la navegación inferior ofrece accesos rápidos a las operaciones principales.

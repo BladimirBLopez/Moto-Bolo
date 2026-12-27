@@ -174,3 +174,84 @@
   .shop .shop-card-content{padding:10px}
   .shop .shop-card h3{font-size:15px;min-height:38px}
 }
+
+/* Navegación y controles para pantallas táctiles */
+.mobile-dock,.shop-mobile-dock,.mobile-cart-jump,.sidebar-close{display:none}
+.shell .order-customer{margin-top:12px}
+.business-entry summary{cursor:pointer;list-style-position:inside}
+.receipt-print{
+  position:fixed;z-index:30;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(340px,calc(100% - 32px));max-height:90vh;overflow:auto;padding:22px;
+  background:#fff;color:#202620;border-radius:14px;box-shadow:0 0 0 100vmax #13221988
+}
+.receipt-print header{text-align:center;line-height:1.6}
+.receipt-print header b{font-size:23px}
+.receipt-line{display:flex;justify-content:space-between;gap:12px;margin:8px 0}
+.receipt-print hr{border:0;border-top:1px dashed #888;margin:14px 0}
+.receipt-print p,.receipt-print small{display:block;margin-top:8px}
+.receipt-close{margin-top:14px;border:1px solid #ccd8ce;border-radius:8px;padding:9px 14px;background:#f1f6f1}
+@media(max-width:850px){
+  .shell{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .shell .sidebar{z-index:9;box-shadow:4px 0 22px #182d2020}
+  .shell .sidebar-close{display:flex;align-items:center;gap:7px;border:0;background:#eef5ee;color:#245338;border-radius:8px;padding:8px;margin-top:10px}
+  .shell .scrim{z-index:8}
+  .shell .mobile-dock,.shop .shop-mobile-dock{
+    position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;flex-direction:row;
+    justify-content:space-around;align-items:center;background:#fff;border-top:1px solid #dce6dc;
+    padding:5px 8px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -3px 16px #2036290c
+  }
+  .shell .mobile-dock button,.shop .shop-mobile-dock a,.shop .shop-mobile-dock button{
+    display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+    flex:1;min-height:51px;border:0;background:transparent;color:#596b5e;
+    text-decoration:none;font-size:11px;font-weight:650;border-radius:10px
+  }
+  .shell .mobile-dock button.active{color:#17482e;background:#e8f2e7}
+  .shell .mobile-menu{display:none}
+  .shell .topbar{height:58px;background:#fff}
+  .shell .content{padding:18px}
+  .shell .mobile-cart-jump{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+    border:1px solid #b9d1bd;border-radius:10px;background:#e4f1e4;color:#17482e;
+    padding:12px;margin-bottom:12px;font-weight:700
+  }
+  .shell #sale-cart{scroll-margin-top:12px}
+  .shop{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  .shop .shop-mobile-dock{display:none}
+}
+@media(max-width:700px){
+  .shop .shop-mobile-dock{display:flex}
+  .shop .shop-mobile-dock a,.shop .shop-mobile-dock button{color:#245338}
+  .shop .shop-header .shop-nav,.shop .shop-header .shop-cart-button{display:none}
+  .shop .shop-header-inner{justify-content:center}
+  .shop .shop-overlay{align-items:flex-end}
+  .shop .shop-drawer{
+    width:100%;height:auto;max-height:90dvh;border-radius:20px 20px 0 0;
+    padding:20px 18px calc(20px + env(safe-area-inset-bottom))
+  }
+  .shell .panels,.shell .pos-layout{grid-template-columns:1fr}
+  .shell .metrics{gap:10px}
+  .shell .metric strong{font-size:clamp(17px,5vw,22px);white-space:normal}
+  .shell .metric small{font-size:11px}
+  .shell .card{padding:15px}
+  .shell .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shell .product-tile{padding:8px}
+  .overlay{align-items:end;padding:0}
+  .dialog{width:100%;max-height:90dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom))}
+  .shell .business-line{grid-template-columns:1fr 1fr}
+  .shell .business-line label:first-child{grid-column:1/-1}
+  .shell .primary,.shell .subtle,.shop .shop-send{min-height:42px}
+  .shell label input,.shell label select,.shop .shop-search input{font-size:16px}
+  .shell .table-scroll{margin-inline:-3px}
+  .shell th,.shell td{padding:10px 8px;white-space:nowrap}
+  .shell .business-actions{gap:7px}
+}
+@media print{
+  @page{margin:5mm}
+  body:has(.receipt-print) .shell,body:has(.receipt-print) .overlay{display:none!important}
+  .receipt-print,.receipt-print *{visibility:visible!important}
+  .receipt-print{
+    position:absolute;top:0;left:0;transform:none;width:72mm;max-height:none;
+    padding:0;overflow:visible;box-shadow:none;border-radius:0;font:12px/1.4 monospace
+  }
+  .receipt-close{display:none!important}
+}

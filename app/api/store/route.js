@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 const core=['product','sale','stock','cash'];
 const commercial=['productDetails','supplier','purchase','expense','cashMovement','orderStatus','return'];
 const staff=['employee','employeeActive','shiftStart','shiftEnd'];
+const commerce=['customer','supplierPayment','promotion','promotionActive'];
 async function handle(req,action) {
   const headers={'Cache-Control':'no-store'};
   if(!process.env.DATABASE_URL)return action
@@ -11,11 +12,13 @@ async function handle(req,action) {
   try {
     const sql=neon(process.env.DATABASE_URL);
     const [ready]=await sql`SELECT to_regprocedure('mb_business_state()') IS NOT NULL AS business,
-      to_regprocedure('mb_employee_state()') IS NOT NULL AS staff`;
+      to_regprocedure('mb_employee_state()') IS NOT NULL AS staff,
+      to_regprocedure('mb_commerce_state()') IS NOT NULL AS commerce`;
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!body||![...core,...commercial,...staff,...commerce].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!ready.commerce&&(commerce.includes(body.type)||body.customerId))return Response.json({error:'Ejecuta db/004_commerce.sql en Neon.'},{status:503,headers});
       if(!ready.business&&commercial.includes(body.type))return Response.json({error:'Ejecuta db/002_business.sql en Neon.'},{status:503,headers});
       if(!ready.staff&&(staff.includes(body.type)||body.employeeId))return Response.json({error:'Ejecuta db/003_employees.sql en Neon.'},{status:503,headers});
       if(ready.business) {
@@ -34,12 +37,17 @@ async function handle(req,action) {
       data.staff=s.data;
       data.sales.forEach(s=>{s.employeeId=data.staff.saleEmployees[s.id]||null;});
     }
+    if(ready.commerce) {
+      const [c]=await sql`SELECT mb_commerce_state() AS data`;
+      data.commerce=c.data;
+      data.sales.forEach(s=>{s.customerId=data.commerce.saleCustomers[s.id]||null;});
+    }
     return Response.json({mode:'neon',data,result},{headers});
   } catch(e) {
     const known=['Stock insuficiente.','Abre la caja antes de vender.','Datos inválidos.','Indica el efectivo contado.',
       'Estado de pedido inválido.','Cantidad de devolución inválida.','Producto repetido.','Producto repetido o inexistente.',
       'Datos de empleado inválidos.','Empleado inexistente.','Cierra el turno antes de desactivar.',
-      'El empleado ya tiene turno o está inactivo.','No hay turno abierto.','El operador necesita un turno abierto.'];
+      'El empleado ya tiene turno o está inactivo.','No hay turno abierto.','El operador necesita un turno abierto.','El pago supera el saldo.'];
     const message=known.find(m=>e.message?.includes(m));
     const duplicate=e.code==='23505';
     return Response.json({error:duplicate?'El código, nombre o referencia ya existe.':message||'No se pudo completar la operación en Neon.'},{status:duplicate||message?400:500,headers});

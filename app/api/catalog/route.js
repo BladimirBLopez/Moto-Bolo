@@ -8,6 +8,12 @@ export async function GET() {
   try {
     const sql = neon(process.env.DATABASE_URL);
     const products = await sql`SELECT id, name, category, size, price::float8 AS price, stock, image, color FROM mb_products ORDER BY name`;
+    const [ready]=await sql`SELECT to_regprocedure('mb_effective_price(integer)') IS NOT NULL AS ready`;
+    if(ready.ready) {
+      const prices=await sql`SELECT id, mb_effective_price(id)::float8 AS price FROM mb_products`;
+      const map=new Map(prices.map(p=>[p.id,p.price]));
+      products.forEach(p=>{p.originalPrice=p.price;p.price=map.get(p.id);});
+    }
     return Response.json({mode:'neon',products,whatsapp},{headers});
   } catch {
     return Response.json({error:'No se pudo cargar el catálogo.'},{status:500,headers});

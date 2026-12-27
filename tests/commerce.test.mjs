@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+import { createDemo } from '../lib/demo.js';
+import { applyCommerceAction, effectivePrice, purchaseBalance } from '../lib/commerce.js';
+
+test('descuentos y saldos en modo demo',()=>{
+  let s=createDemo();
+  const product=s.products[0];
+  s=applyCommerceAction(s,{type:'promotion',productId:product.id,percent:25,startsOn:'2000-01-01',endsOn:'2100-12-31'});
+  assert.equal(effectivePrice(product,s.commerce.promotions),Math.round(product.price*75)/100);
+  const p={id:1,payment:'Por pagar',total:100};
+  assert.equal(purchaseBalance(p,[{purchaseId:1,amount:35}]),65);
+  s=applyCommerceAction(s,{type:'customer',name:'Cliente',phone:'12345678'});
+  assert.throws(()=>applyCommerceAction(s,{type:'customer',name:'Otro',phone:'1234 5678'}));
+});
+
+test('clientes, promociones, pagos y pedidos integrados en PostgreSQL',async()=>{
+  const db=new PGlite();
+  try {
+    for(const file of ['schema.sql','002_business.sql','003_employees.sql','004_commerce.sql','004_commerce.sql'])
+      await db.exec(await readFile(new URL('../db/'+file,import.meta.url),'utf8'));
+    const apply=async a=>(await db.query('SELECT mb_business_apply($1::jsonb) AS result',[JSON.stringify(a)])).rows[0].result;
+    await apply({type:'product',product:{name:'Producto',category:'Prueba',size:'Unidad',cost:10,price:20,stock:20,min:2}});
+    const customer=await apply({type:'customer',name:'Cliente',phone:'12345678'});
+    const promo=await apply({type:'promotion',productId:1,percent:25,startsOn:'2000-01-01',endsOn:'2100-12-31'});
+    await apply({type:'cash',initial:100});
+    const sale={type:'sale',customerId:customer.id,requestId:'venta',payment:'Efectivo',items:[{productId:1,qty:2}]};
+    const result=await apply(sale);
+    assert.deepEqual(await apply(sale),result);
+    assert.equal(Number((await db.query('SELECT total FROM mb_sales WHERE id=$1',[result.saleId])).rows[0].total),30);
+    const order=await apply({type:'order',adult:true,items:[{productId:1,qty:1}]});
+    await apply({type:'promotionActive',promotionId:promo.id,active:false});
+    for(const status of ['Confirmado','Preparando','Entregado'])await apply({type:'orderStatus',orderId:order.orderId,status,payment:'QR'});
+    assert.equal(Number((await db.query('SELECT total FROM mb_orders WHERE id=$1',[order.orderId])).rows[0].total),15);
+    assert.equal(Number((await db.query('SELECT total FROM mb_sales ORDER BY id DESC LIMIT 1')).rows[0].total),15);
+    await apply({type:'supplier',name:'Proveedor'});
+    const purchase=await apply({type:'purchase',supplierId:1,payment:'Por pagar',items:[{productId:1,qty:5,cost:10}]});
+    const payment={type:'supplierPayment',purchaseId:purchase.purchaseId,amount:20,payment:'Efectivo',requestId:'pago'};
+    await apply(payment);await apply(payment);
+    await assert.rejects(()=>apply({...payment,requestId:'exceso',amount:31}));
+    assert.equal(Number((await db.query('SELECT mb_cash_expected(1) AS n')).rows[0].n),110);
+    const c=(await db.query('SELECT mb_commerce_state() AS c')).rows[0].c;
+    assert.equal(c.payments.length,1);assert.equal(c.saleCustomers[result.saleId],customer.id);
+  } finally {await db.close();}
+});

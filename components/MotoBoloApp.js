@@ -3,18 +3,21 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons';
 
 import { createDemo } from '../lib/demo';
-import { applyStaffAction, withStaff } from '../lib/employees';
+import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
+import CommercePanel, { CustomerSelect } from './CommercePanel';
+import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
 
 const nav = [
+  ['customers','Clientes','people'], ['payables','Cuentas por pagar','cash'], ['promotions','Promociones','box'],
   ['dashboard', 'Resumen', 'dashboard'], ['sales', 'Punto de venta', 'sales'],
   ['products', 'Productos', 'box'], ['stock', 'Inventario', 'stock'],
   ['employees', 'Empleados', 'people'], ['purchases', 'Compras y proveedores', 'box'], ['orders', 'Pedidos web', 'receipt'], ['cash', 'Caja', 'cash'], ['expenses', 'Gastos', 'cash'], ['returns', 'Devoluciones', 'stock'], ['reports', 'Reportes', 'chart']
 ];
 const navigationGroups = [
   ['General', ['dashboard']],
-  ['Comercial', ['sales','orders','purchases','returns']],
+  ['Comercial', ['sales','orders','customers','promotions','purchases','payables','returns']],
   ['Gestión', ['products','stock','cash','expenses','employees']],
   ['Análisis', ['reports']]
 ];
@@ -53,9 +56,9 @@ function Chart({ sales }) {
 function Metric({ icon, label, value, note, tone }) {
   return <div className="metric"><div className={'metric-icon ' + tone}><Icon name={icon} size={22}/></div><div className="metric-label">{label}</div><strong>{value}</strong><small>{note}</small></div>;
 }
-function SalesTable({ sales }) {
-  return <div className="table-scroll"><table><thead><tr><th>Venta</th><th>Fecha</th><th>Pago</th><th className="right">Total</th></tr></thead>
-    <tbody>{sales.length ? sales.map(s => <tr key={s.id}><td><b>#{s.id}</b></td><td>{shortDate(s.date)} · {time(s.date)}</td><td><span className="pill">{s.payment}</span></td><td className="right"><b>{money(s.total)}</b></td></tr>) : <tr><td colSpan="4">Todavía no hay ventas.</td></tr>}</tbody></table></div>;
+function SalesTable({ sales,onReceipt }) {
+  return <div className="table-scroll"><table><thead><tr><th>Venta</th><th>Fecha</th><th>Pago</th><th className="right">Total</th><th>Recibo</th></tr></thead>
+    <tbody>{sales.length ? sales.map(s => <tr key={s.id}><td><b>#{s.id}</b></td><td>{shortDate(s.date)} · {time(s.date)}</td><td><span className="pill">{s.payment}</span></td><td className="right"><b>{money(s.total)}</b></td><td><button className="subtle" onClick={()=>onReceipt(s)}>Imprimir</button></td></tr>) : <tr><td colSpan="5">Todavía no hay ventas.</td></tr>}</tbody></table></div>;
 }
 export default function Home() {
   const [data, setData] = useState(null), [mode, setMode] = useState(''), [page, setPage] = useState('dashboard');
@@ -64,14 +67,15 @@ export default function Home() {
   const [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
   const pending = useRef(null), inFlight = useRef(false);
   const [employeeId,setEmployeeId]=useState('');
+  const [customerId,setCustomerId]=useState(''), [receipt,setReceipt]=useState(null);
   useEffect(() => {
     fetch('/api/store').then(r => r.json()).then(result => {
       if (result.error) throw Error(result.error);
       if (result.mode === 'neon') { setMode('neon'); setData(result.data); }
       else {
         setMode('demo');
-        try { const saved = localStorage.getItem(storageKey); setData(withStaff(saved ? JSON.parse(saved) : createDemo())); }
-        catch { setData(withStaff(createDemo())); }
+        try { const saved = localStorage.getItem(storageKey); setData(withCommerce(saved ? JSON.parse(saved) : createDemo())); }
+        catch { setData(withCommerce(createDemo())); }
       }
     }).catch(e => setError(e.message || 'No se pudo cargar el sistema.'));
   }, []);
@@ -80,6 +84,7 @@ export default function Home() {
   async function act(action, message) {
     if(inFlight.current)return false;
     if(employeeId&&(action.type==='sale'||(action.type==='orderStatus'&&action.status==='Entregado')))action={...action,employeeId:Number(employeeId)};
+    if(customerId&&(action.type==='sale'||(action.type==='orderStatus'&&action.status==='Entregado')))action={...action,customerId:Number(customerId)};
     inFlight.current=true;
     const key=JSON.stringify(action);
     if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};
@@ -91,9 +96,10 @@ export default function Home() {
         const result = await r.json(); if (!r.ok || result.error) throw Error(result.error || 'No se pudo guardar.');
         setData(result.data);
       } else {
-        const next = applyStaffAction(data, action); localStorage.setItem(storageKey, JSON.stringify(next)); setData(next);
+        const next = applyCommerceAction(data, action); localStorage.setItem(storageKey, JSON.stringify(next)); setData(next);
       }
       if(action.type==='shiftEnd'&&Number(employeeId)===action.employeeId)setEmployeeId('');
+      if(action.type==='sale'||(action.type==='orderStatus'&&action.status==='Entregado'))setCustomerId('');
       pending.current=null; setModal(''); setNotice(message); return true;
     } catch (e) { setError(e.message); return false; } finally { inFlight.current=false; setBusy(false); }
   }
@@ -104,7 +110,8 @@ export default function Home() {
   const recent = [...(data?.sales || [])].sort((a,b) => new Date(b.date)-new Date(a.date));
   const filtered = (data?.products || []).filter(p => (p.name+' '+p.category+' '+(p.barcode||'')).toLowerCase().includes(search.toLowerCase()));
   const cartItems = Object.entries(cart).map(([id,qty]) => ({ product: data?.products.find(p => p.id === Number(id)), qty })).filter(i => i.product && i.qty > 0);
-  const total = cartItems.reduce((n,i) => n+i.qty*i.product.price,0);
+  const priceOf=p=>effectivePrice(p,data?.commerce?.promotions||[]);
+  const total = cartItems.reduce((n,i) => n+i.qty*priceOf(i.product),0);
   function add(p, delta) { setCart(c => ({...c, [p.id]: Math.max(0, Math.min(p.stock, (c[p.id] || 0)+delta))})); }
   async function checkout() {
     if (await act({type:'sale', payment, items:cartItems.map(i => ({productId:i.product.id,qty:i.qty}))}, 'Venta registrada correctamente.')) setCart({});
@@ -117,6 +124,7 @@ export default function Home() {
   return <>
     <div className="shell">
       <aside className={'sidebar '+(menu?'show':'')}><Brand/>
+        {menu&&<button className="sidebar-close" onClick={()=>setMenu(false)}><Icon name="close" size={17}/> Cerrar menú</button>}
         <nav aria-label="Navegación administrativa">{navigationGroups.map(([group,ids])=><div className="nav-group" key={group}>
           <div className="nav-label">{group}</div>
           {ids.map(id=>{const [,label,icon]=nav.find(n=>n[0]===id);return <button key={id} aria-current={page===id?'page':undefined} className={page===id?'active':''} onClick={() => go(id)}><Icon name={icon}/><span>{label}</span>{page===id && <i/>}</button>;})}
@@ -143,17 +151,19 @@ export default function Home() {
             <div className="low-list">{low.length ? low.slice(0,4).map(p => <div className="low-row" key={p.id}><ProductVisual product={p} small/><div className="low-name"><b>{p.name}</b><small>{p.category} · {p.size}</small></div><span className="stock-pill">{p.stock} uds.</span></div>) : <p>Todos los productos tienen stock suficiente.</p>}</div>
             <button className="text-link" onClick={() => go('stock')}>Ver inventario <Icon name="arrow" size={16}/></button>
           </section></div>
-          <section className="card recent"><div className="card-head"><div><div className="kicker">MOVIMIENTOS</div><h3>Ventas recientes</h3></div><button className="text-link" onClick={() => go('reports')}>Ver reportes <Icon name="arrow" size={16}/></button></div><SalesTable sales={recent.slice(0,5)}/></section>
+          <section className="card recent"><div className="card-head"><div><div className="kicker">MOVIMIENTOS</div><h3>Ventas recientes</h3></div><button className="text-link" onClick={() => go('reports')}>Ver reportes <Icon name="arrow" size={16}/></button></div><SalesTable sales={recent.slice(0,5)} onReceipt={setReceipt}/></section>
         </>}
         {data && ['products','stock','sales'].includes(page) && <>
           <div className="page-head"><div><div className="kicker">MOTO BOLO</div><h1>{nav.find(n=>n[0]===page)[1]}</h1><p>{page==='sales'?'Agrega productos al carrito y registra la venta.':page==='products'?'Administra el catálogo de tu negocio.':'Consulta existencias y registra entradas o salidas.'}</p></div>
             {page==='products' && <button className="primary" onClick={() => setModal('product')}><Icon name="plus" size={18}/> Nuevo producto</button>}</div>
+          {page==='sales'&&cartItems.length>0&&<button className="mobile-cart-jump" onClick={()=>document.getElementById('sale-cart')?.scrollIntoView({behavior:'smooth'})}>
+            <Icon name="sales"/> Ver carrito <b>{money(total)}</b> <Icon name="arrow" size={17}/></button>}
           <div className={page==='sales'?'pos-layout':''}><section className="card catalog"><div className="search"><Icon name="search" size={19}/><input placeholder="Buscar producto o categoría…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
-            {page==='sales' ? <div className="product-grid">{filtered.map(p => <button key={p.id} className="product-tile" disabled={!p.stock} onClick={() => add(p,1)}><ProductVisual product={p}/><b>{p.name}</b><small>{p.size} · {p.stock} uds.</small><strong>{money(p.price)}</strong></button>)}</div> :
+            {page==='sales' ? <div className="product-grid">{filtered.map(p => <button key={p.id} className="product-tile" disabled={!p.stock} onClick={() => add(p,1)}><ProductVisual product={p}/><b>{p.name}</b><small>{p.size} · {p.stock} uds.</small><strong>{money(priceOf(p))}</strong></button>)}</div> :
             <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{['stock','products'].includes(page)&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}{page==='products'&&<td>{data.business&&<button className="subtle" onClick={()=>setModal('barcode:'+p.id)}>Código</button>}</td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
           </section>
-          {page==='sales' && <section className="card cart"><h3>Carrito de venta</h3><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
-            {cartItems.length ? cartItems.map(({product:p,qty})=><div className="cart-row" key={p.id}><div><b>{p.name}</b><small>{money(p.price*qty)}</small></div><div className="stepper"><button onClick={()=>add(p,-1)}>−</button>{qty}<button onClick={()=>add(p,1)}>+</button></div></div>) : <p>Selecciona un producto para comenzar.</p>}
+          {page==='sales' && <section className="card cart" id="sale-cart"><h3>Carrito de venta</h3><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/><CustomerSelect commerce={data.commerce} value={customerId} onChange={setCustomerId}/>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
+            {cartItems.length ? cartItems.map(({product:p,qty})=><div className="cart-row" key={p.id}><div><b>{p.name}</b><small>{money(priceOf(p)*qty)}</small></div><div className="stepper"><button onClick={()=>add(p,-1)}>−</button>{qty}<button onClick={()=>add(p,1)}>+</button></div></div>) : <p>Selecciona un producto para comenzar.</p>}
             <div className="cart-total"><span>Total</span><strong>{money(total)}</strong></div><label>Método de pago<select value={payment} onChange={e=>setPayment(e.target.value)}>{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</select></label>
             <button className="primary full" disabled={!cartItems.length||busy||!data.cash.open} onClick={checkout}><Icon name="check" size={18}/> Confirmar venta</button></section>}
           </div>
@@ -161,17 +171,26 @@ export default function Home() {
         {data && page==='cash' && <><div className="page-head"><div><div className="kicker">OPERACIONES</div><h1>Caja</h1><p>Controla la apertura y el cierre de caja.</p></div></div>
           <section className="card cash-card"><span className="metric-icon amber"><Icon name="cash"/></span><h3>Caja {data.cash.open?'abierta':'cerrada'}</h3><p>{data.cash.open?'Monto inicial: '+money(data.cash.initial):'Abre una caja para registrar ventas.'}</p>
           <button className="primary" onClick={()=>setModal('cash')}>{data.cash.open?'Cerrar caja':'Abrir caja'}</button></section>
-          <section className="card recent"><h3>Ventas de hoy</h3><SalesTable sales={recent.filter(s=>sameDay(s.date,new Date()))}/></section></>}
+          <section className="card recent"><h3>Ventas de hoy</h3><SalesTable sales={recent.filter(s=>sameDay(s.date,new Date()))} onReceipt={setReceipt}/></section></>}
         {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes</h1><p>Consulta y exporta el historial de ventas.</p></div><button className="primary" onClick={exportSales}><Icon name="download" size={18}/> Exportar CSV</button></div>
-          <section className="card chart-card"><h3>Ventas de la semana</h3><Chart sales={data.sales}/></section><section className="card recent"><h3>Historial de ventas</h3><SalesTable sales={recent}/></section></>}
+          <section className="card chart-card"><h3>Ventas de la semana</h3><Chart sales={data.sales}/></section><section className="card recent"><h3>Historial de ventas</h3><SalesTable sales={recent} onReceipt={setReceipt}/></section></>}
+        {data&&['customers','payables','promotions'].includes(page)&&<>
+          <div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div></div>
+          <CommercePanel key={page} page={page} data={data} act={act} busy={busy}/></>}
         {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
         {data&&['purchases','orders','expenses','returns'].includes(page)&&<>
           <div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div></div>
+          {page==='orders'&&data.commerce&&<section className="card order-customer"><CustomerSelect commerce={data.commerce} value={customerId} onChange={setCustomerId}/></section>}
           <BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>
         </>}
         {data?.business&&['cash','stock','reports'].includes(page)&&<BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>}
       </div></main>
+      <nav className="mobile-dock" aria-label="Accesos rápidos">
+        {[['dashboard','Inicio','dashboard'],['sales','Vender','sales'],['orders','Pedidos','receipt']].map(([id,label,icon])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)}><Icon name={icon}/><span>{label}</span></button>)}
+        <button className={!['dashboard','sales','orders'].includes(page)?'active':''} onClick={()=>setMenu(true)}><Icon name="menu"/><span>Más</span></button>
+      </nav>
     </div>
+    {receipt&&<SaleReceipt sale={receipt} customer={data?.commerce?.customers.find(c=>c.id===receipt.customerId)} onClose={()=>setReceipt(null)}/>}
     {modal && data && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><div className="dialog"><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):modal.startsWith('barcode:')?'Código de barras':'Ajustar inventario'}</h3><button className="subtle" onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>
       {error&&<div className="error">{error}</div>}
       {modal==='product' && <ProductForm busy={busy} barcodeEnabled={!!data.business} onSave={p=>act({type:'product',product:p},'Producto creado.')}/>}
