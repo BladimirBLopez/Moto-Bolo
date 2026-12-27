@@ -1,0 +1,52 @@
+.shop{
+  --shop-bg:#f4f6f2;--shop-paper:#fff;--shop-ink:#1d3027;
+  --shop-muted:#52655a;--shop-line:#dce5dc;--shop-accent:#126448;
+  font-family:"Inter Variable",Inter,"Segoe UI",Arial,sans-serif
+}
+.shop .shop-header{
+  background:var(--shop-paper);box-shadow:0 2px 10px #173d2609
+}
+.shop .shop-header-search{
+  border:1px solid var(--shop-line);background:#f3f6f2;border-radius:12px
+}
+.shop .shop-header-search:focus-within{
+  border-color:#509774;box-shadow:0 0 0 3px #16835320
+}
+.shop .shop-cart-button,.shop .shop-header-search button{background:#145239}
+.shop .shop-cart-button{border-radius:11px}
+.shop .shop-hero,.shop .store-banner{
+  border-radius:20px;box-shadow:0 8px 22px #183f2618
+}
+.shop .shop-hero h1{font-weight:400;letter-spacing:-2px}
+.shop .shop-hero-cta,.shop .shop-send{
+  background:#f3b34f;color:#253322;border:1px solid #e5a43e;border-radius:10px
+}
+.shop .shop-hero-cta:hover,.shop .shop-send:hover{background:#ffc36b}
+.shop .shop-discovery button{
+  border-color:var(--shop-line);color:#3b5947;background:var(--shop-paper)
+}
+.shop .shop-discovery button.selected{
+  background:#145239;border-color:#145239;color:#fff
+}
+.shop .shop-catalog h2{
+  font-family:"Inter Variable",Inter,"Segoe UI",Arial,sans-serif;
+  font-weight:730;letter-spacing:-1.3px;color:var(--shop-ink)
+}
+.shop .shop-card{
+  background:var(--shop-paper);border:1px solid var(--shop-line);
+  border-radius:16px;box-shadow:0 2px 7px #173d260b
+}
+.shop .shop-card:hover{box-shadow:0 8px 22px #173d2617}
+.shop .shop-card h3{font-family:inherit;font-weight:700;letter-spacing:-.5px}
+.shop .shop-card-meta{color:#476b54}
+.shop .shop-card-bottom{border-color:var(--shop-line)}
+.shop .shop-card-bottom button{
+  background:#e2f0e6;color:#18543a;border-color:#c6dfce;border-radius:9px
+}
+.shop .shop-price strong{color:#174a34}
+.shop .shop-drawer,.shop .product-detail{background:var(--shop-paper);color:var(--shop-ink)}
+.shop .shop-footer{color:var(--shop-muted)}
+.shop #catalogo{scroll-margin-top:16px}
+@media(prefers-reduced-motion:reduce){
+  .shop .shop-card{transition:none}
+}

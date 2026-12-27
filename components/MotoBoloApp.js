@@ -39,10 +39,10 @@ function Chart({ sales }) {
   const pts = values.map((v, i) => [54 + i * 83, 160 - v / max * 132]);
   const line = pts.map(([x,y],i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ');
   return <div className="chart-wrap"><svg viewBox="0 0 570 194" role="img" aria-label="Ventas de los últimos siete días">
-    <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d6a43a" stopOpacity=".33"/><stop offset="1" stopColor="#d6a43a" stopOpacity=".025"/></linearGradient></defs>
+    <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#16a58a" stopOpacity=".28"/><stop offset="1" stopColor="#16a58a" stopOpacity=".025"/></linearGradient></defs>
     {[0,1,2,3].map(i => <g key={i}><line x1="54" x2="552" y1={28+i*44} y2={28+i*44} stroke="#e8e5df" strokeDasharray="4 4"/><text x="45" y={32+i*44} textAnchor="end" className="axis">{Math.round(max*(3-i)/3/100)/10}k</text></g>)}
-    <path d={line + ' L552 160 L54 160 Z'} fill="url(#area)"/><path d={line} fill="none" stroke="#bd8820" strokeWidth="3" strokeLinejoin="round"/>
-    {pts.map(([x,y],i) => <circle key={i} cx={x} cy={y} r="4" fill="#fff" stroke="#bd8820" strokeWidth="2.5"/>)}
+    <path d={line + ' L552 160 L54 160 Z'} fill="url(#area)"/><path d={line} fill="none" stroke="#16a58a" strokeWidth="3" strokeLinejoin="round"/>
+    {pts.map(([x,y],i) => <circle key={i} cx={x} cy={y} r="4" fill="#16a58a" stroke="#fff" strokeWidth="2"/>)}
     {days.map((d,i) => <text key={i} x={54+i*83} y="185" textAnchor="middle" className="axis">{d.toLocaleDateString('es-BO',{weekday:'short'}).replace('.','')}</text>)}
   </svg></div>;
 }

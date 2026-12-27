@@ -12,18 +12,14 @@
   background:transparent;color:var(--muted);white-space:nowrap
 }
 .shell .module-tabs button.active,.shell .module-tabs button:hover{
-  background:#d7e8d5;color:#204b2d;border-color:#bfd5bd
-}
-html[data-admin-theme=dark] .shell .module-tabs button.active,
-html[data-admin-theme=dark] .shell .module-tabs button:hover{
-  background:#304d36;color:#e2f1db;border-color:#47664b
+  background:var(--accent-soft);color:var(--accent-ink);border-color:var(--line)
 }
 .stock-filters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}
 .stock-filters button{
   border:1px solid var(--line);border-radius:20px;padding:7px 12px;
   background:var(--surface);color:var(--muted);font-weight:650;font-size:12px
 }
-.stock-filters button.selected{background:#235739;color:#fff;border-color:#235739}
+.stock-filters button.selected{background:#087b68;color:#fff;border-color:#087b68}
 .work-alert{
   display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;margin-bottom:15px;
   border:1px solid #d7bf81;border-radius:12px;background:#fff1ce;color:#624417
