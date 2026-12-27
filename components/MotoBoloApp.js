@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Moon, Sun } from 'lucide-react';
 import NotificationBell from './NotificationBell';
+import { useUnsavedForms, UnsavedPrompt } from './useUnsavedForms';
 import { Icon } from '../lib/icons';
 import { duplicateProductGroups } from '../lib/catalog';
 import { adminGroups, moduleInfo, groupFor } from '../lib/adminNavigation';
@@ -54,6 +55,7 @@ function SalesTable({ sales,onReceipt }) {
     <tbody>{sales.length ? sales.map(s => <tr key={s.id}><td><b>#{s.id}</b></td><td>{shortDate(s.date)} · {time(s.date)}</td><td><span className="pill">{s.payment}</span></td><td className="right"><b>{money(s.total)}</b></td><td><button className="subtle" onClick={()=>onReceipt(s)}>Imprimir</button></td></tr>) : <tr><td colSpan="5">Todavía no hay ventas.</td></tr>}</tbody></table></div>;
 }
 export default function Home() {
+  const {confirmLeave,saved,failed,prompt,answer}=useUnsavedForms();
   const [theme,setTheme]=useState('light');
   useEffect(()=>{
     try {if(localStorage.getItem('mb-admin-theme')==='dark')setTheme('dark');} catch {}
@@ -91,10 +93,13 @@ export default function Home() {
     const active=data.staff.employees.some(e=>e.id===Number(employeeId)&&e.active&&data.staff.shifts.some(s=>s.employeeId===e.id&&!s.endedAt));
     if(!active)setEmployeeId('');
   },[data?.staff,employeeId]);
-  const go = p => {
+  const go = async p => {
+    if(p===page){setMenu(false);return true;}
+    if(inFlight.current||!await confirmLeave())return false;
     lastPage.current[groupFor(p)?.id]=p;
     setPage(p);setSearch('');setOnlyLow(false);setMenu(false);setError('');
     window.scrollTo({top:0,behavior:'instant'});
+    return true;
   };
   const currentGroup=groupFor(page);
   useEffect(()=>{
@@ -132,8 +137,11 @@ export default function Home() {
       }
       if(action.type==='shiftEnd'&&Number(employeeId)===action.employeeId)setEmployeeId('');
       if(action.type==='sale')setCustomerId('');
-      pending.current=null; setModal(''); setNotice(message); return true;
-    } catch (e) { setError(e.message); return false; } finally { inFlight.current=false; setBusy(false); }
+      pending.current=null;
+      const clean=saved();if(clean)setModal('');
+      setNotice(clean?message:message+' Hay cambios nuevos sin guardar.');
+      return clean;
+    } catch (e) { failed();setError(e.message); return false; } finally { inFlight.current=false; setBusy(false); }
   }
   const today = data?.sales.filter(s => sameDay(s.date, new Date())) || [];
   const todayTotal = today.reduce((n,s) => n+s.total,0);
@@ -196,7 +204,7 @@ export default function Home() {
           <div className="panels"><section className="card chart-card"><div className="card-head"><div><div className="kicker">RENDIMIENTO</div><h3>Ventas de la semana</h3></div><span className="period"><Icon name="calendar" size={15}/> 7 días</span></div><Chart sales={data.sales}/></section>
           <section className="card low-card"><div className="card-head"><div><div className="kicker">INVENTARIO</div><h3>Stock bajo</h3></div><span className="count">{low.length}</span></div>
             <div className="low-list">{low.length ? low.slice(0,4).map(p => <div className="low-row" key={p.id}><ProductVisual product={p} small/><div className="low-name"><b>{p.name}</b><small>{p.category} · {p.size}</small></div><span className="stock-pill">{p.stock} uds.</span></div>) : <p>Todos los productos tienen stock suficiente.</p>}</div>
-            <button className="text-link" onClick={() => {go('stock');setOnlyLow(true);}}>Ver stock bajo <Icon name="arrow" size={16}/></button>
+            <button className="text-link" onClick={async() => {if(await go('stock'))setOnlyLow(true);}}>Ver stock bajo <Icon name="arrow" size={16}/></button>
           </section></div>
           <section className="card recent"><div className="card-head"><div><div className="kicker">MOVIMIENTOS</div><h3>Ventas recientes</h3></div><button className="text-link" onClick={() => go('reports')}>Ver reportes <Icon name="arrow" size={16}/></button></div><SalesTable sales={recent.slice(0,5)} onReceipt={setReceipt}/></section>
         </>}
@@ -212,7 +220,7 @@ export default function Home() {
           <div className={page==='sales'?'pos-layout':''}><section className="card catalog"><div className="search"><Icon name="search" size={19}/><input aria-label="Buscar producto" placeholder={page==='sales'?'Buscar o escanear código…':'Buscar producto o categoría…'} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={scanProduct}/></div>
             {page==='stock'&&<div className="stock-filters"><button className={!onlyLow?'selected':''} onClick={()=>setOnlyLow(false)}>Todos</button><button className={onlyLow?'selected':''} onClick={()=>setOnlyLow(true)}>Stock bajo · {low.length}</button></div>}
             {page==='sales' ? <div className="product-grid">{filtered.map(p => <button key={p.id} className="product-tile" disabled={!p.stock} onClick={() => add(p,1)}><ProductVisual product={p}/><b>{p.name}</b><small>{p.size} · {p.stock} uds.</small><strong>{money(priceOf(p))}</strong></button>)}</div> :
-            <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{page==='stock'&&<th>Reponer</th>}{['stock','products'].includes(page)&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td>{suggested.has(p.id)?suggested.get(p.id)+' uds.':'—'}</td>}{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}{page==='products'&&<td><div className="business-actions">{(data.catalogContent||mode==='demo')&&<button className="subtle" onClick={()=>setModal('content:'+p.id)}>Ficha web</button>}{data.business&&<button className="subtle" onClick={()=>setModal('barcode:'+p.id)}>Código</button>}</div></td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
+            <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{page==='stock'&&<th>Reponer</th>}{['stock','products'].includes(page)&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td>{suggested.has(p.id)?suggested.get(p.id)+' uds.':'—'}</td>}{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}{page==='products'&&<td><div className="business-actions">{((data.business&&data.catalogContent)||mode==='demo')?<button className="subtle" onClick={()=>setModal('edit:'+p.id)}>Editar</button>:<>{data.catalogContent&&<button className="subtle" onClick={()=>setModal('content:'+p.id)}>Ficha web</button>}{data.business&&<button className="subtle" onClick={()=>setModal('barcode:'+p.id)}>Código</button>}</>}</div></td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
           </section>
           {page==='sales' && <section className="card cart" id="sale-cart"><h3>Carrito de venta</h3><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/><CustomerSelect commerce={data.commerce} value={customerId} onChange={setCustomerId}/>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
             {cartItems.length ? cartItems.map(({product:p,qty})=><div className="cart-row" key={p.id}><div><b>{p.name}</b><small>{money(priceOf(p)*qty)}</small></div><div className="stepper"><button onClick={()=>add(p,-1)}>−</button>{qty}<button onClick={()=>add(p,1)}>+</button></div></div>) : <p>Selecciona un producto para comenzar.</p>}
@@ -246,9 +254,10 @@ export default function Home() {
       </nav>
     </div>
     {receipt&&<SaleReceipt sale={receipt} customer={data?.commerce?.customers.find(c=>c.id===receipt.customerId)} onClose={()=>setReceipt(null)}/>}
-    {modal && data && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><div className="dialog"><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):modal.startsWith('content:')?'Ficha de tienda':modal.startsWith('barcode:')?'Código de barras':'Ajustar inventario'}</h3><button className="subtle" onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>
+    {modal && data && <div className="overlay" onClick={async e=>{if(!busy&&e.target===e.currentTarget&&await confirmLeave(e.currentTarget))setModal('')}}><div className="dialog" data-form-scope><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal.startsWith('edit:')?'Editar producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):modal.startsWith('content:')?'Ficha de tienda':modal.startsWith('barcode:')?'Código de barras':'Ajustar inventario'}</h3><button className="subtle" data-discard disabled={busy} onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>
       {error&&<div className="error">{error}</div>}
       {modal==='product' && <ProductForm busy={busy} barcodeEnabled={!!data.business} onSave={p=>act({type:'product',product:p},'Producto creado.')}/>}
+      {modal.startsWith('edit:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<ProductForm key={p.id} initial={p} busy={busy} barcodeEnabled onSave={v=>act({type:'productEdit',productId:p.id,product:v},'Producto actualizado.')}/>;})()}
       {modal.startsWith('content:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'productContent',productId:p.id,brand:f.get('brand'),description:f.get('description')},'Ficha web actualizada.')}}>
         <p>{p.name}</p><label>Marca<input name="brand" maxLength="100" defaultValue={p.brand||''}/></label>
         <label>Descripción<textarea name="description" maxLength="2000" defaultValue={p.description||''} rows="5"/></label>
@@ -261,10 +270,11 @@ export default function Home() {
         {data.cash.open?<><p>¿Confirmas el cierre de la caja actual?</p>{data.business&&<label>Efectivo contado (Bs)<input name="counted" type="number" min="0" step=".01" required/></label>}</>:<label>Monto inicial (Bs)<input name="initial" type="number" min="0" step=".01" required defaultValue="0"/></label>}
         <button className="primary full" disabled={busy}>Confirmar</button></form>}
     </div></div>}
+    {prompt&&<UnsavedPrompt answer={answer}/>}
   </>;
 }
-function ProductForm({ onSave, busy, barcodeEnabled }) {
-  const [image,setImage]=useState(''), [uploadError,setUploadError]=useState(''), [uploading,setUploading]=useState(false);
+function ProductForm({ onSave, busy, barcodeEnabled, initial=null }) {
+  const [image,setImage]=useState(initial?.image||''), [uploadError,setUploadError]=useState(''), [uploading,setUploading]=useState(false);
   async function upload(file) {
     if (!file) return;
     setUploading(true);setUploadError('');
@@ -274,14 +284,22 @@ function ProductForm({ onSave, busy, barcodeEnabled }) {
       const result=await response.json();
       if(!response.ok||!result.url)throw Error(result.error||'No se pudo subir la imagen.');
       setImage(result.url);
-    }
-    catch(e){setUploadError(e.message||'No se pudo subir la imagen.');}finally{setUploading(false);}
+    } catch(e){setUploadError(e.message||'No se pudo subir la imagen.');}finally{setUploading(false);}
   }
-  return <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave({name:f.get('name'),category:f.get('category'),size:f.get('size'),cost:Number(f.get('cost')),price:Number(f.get('price')),stock:Number(f.get('stock')),min:Number(f.get('min')),barcode:String(f.get('barcode')||''),image});}}>
-    <label>Nombre<input name="name" required/></label><div className="form-grid"><label>Categoría<input name="category" required/></label><label>Presentación<input name="size" defaultValue="750 ml" required/></label>
-    <label>Costo (Bs)<input name="cost" type="number" min="0" step=".01" required/></label><label>Precio (Bs)<input name="price" type="number" min=".01" step=".01" required/></label>
-    <label>Stock inicial<input name="stock" type="number" min="0" defaultValue="0" required/></label><label>Stock mínimo<input name="min" type="number" min="0" defaultValue="5" required/></label></div>
-    {barcodeEnabled&&<label>Código de barras (opcional)<input name="barcode"/></label>}
-    <label>Foto en Cloudinary (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>{uploadError&&<p className="error">{uploadError}</p>}
-    <button className="primary full" disabled={busy||uploading}>{uploading?'Subiendo…':'Guardar producto'}</button></form>;
+  return <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave({name:f.get('name'),category:f.get('category'),size:f.get('size'),cost:Number(f.get('cost')),price:Number(f.get('price')),...(!initial?{stock:Number(f.get('stock'))}:{}),min:Number(f.get('min')),barcode:String(f.get('barcode')||''),brand:String(f.get('brand')||''),description:String(f.get('description')||''),image});}}>
+    <label>Nombre<input name="name" maxLength="200" defaultValue={initial?.name||''} required/></label>
+    <div className="form-grid"><label>Categoría<input name="category" maxLength="100" defaultValue={initial?.category||''} required/></label>
+    <label>Presentación<input name="size" maxLength="100" defaultValue={initial?.size||'750 ml'} required/></label>
+    <label>Costo (Bs)<input name="cost" type="number" min="0" step=".01" defaultValue={initial?.cost??''} required/></label>
+    <label>Precio (Bs)<input name="price" type="number" min=".01" step=".01" defaultValue={initial?.price??''} required/></label>
+    {!initial&&<label>Stock inicial<input name="stock" type="number" min="0" step="1" defaultValue="0" required/></label>}
+    <label>Stock mínimo<input name="min" type="number" min="0" step="1" defaultValue={initial?.min??5} required/></label></div>
+    {barcodeEnabled&&<label>Código de barras (opcional)<input name="barcode" maxLength="100" defaultValue={initial?.barcode||''}/></label>}
+    <label>Marca<input name="brand" maxLength="100" defaultValue={initial?.brand||''}/></label>
+    <label>Descripción para la tienda<textarea name="description" maxLength="2000" rows="3" defaultValue={initial?.description||''}/></label>
+    <input type="hidden" name="image" value={image}/>
+    {image&&<div className="business-actions"><img src={image} alt="Foto actual" width="56" height="56" style={{objectFit:'contain'}}/><button type="button" className="subtle" data-mark-dirty onClick={()=>setImage('')}>Quitar foto</button></div>}
+    <label>Foto en Cloudinary (opcional)<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>
+    {uploadError&&<p className="error">{uploadError}</p>}
+    <button className="primary full" disabled={busy||uploading}>{uploading?'Subiendo…':initial?'Guardar cambios':'Guardar producto'}</button></form>;
 }

@@ -12,7 +12,12 @@ export async function POST(req) {
     const sql=neon(process.env.DATABASE_URL);
     const action={type:'order',requestId:body.requestId,customer:'Cliente web',phone:'',adult:true,items};
     const rows=await sql`SELECT mb_business_apply(${JSON.stringify(action)}::jsonb) AS result`;
-    return Response.json({orderId:rows[0].result.orderId});
+    const orderId=rows[0].result.orderId;
+    const [receipt]=await sql`SELECT o.total::float8 AS total,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('name',i.name,'qty',i.qty,'price',i.price) ORDER BY i.id)
+        FROM mb_order_items i WHERE i.order_id=o.id),'[]'::jsonb) AS items
+      FROM mb_orders o WHERE o.id=${orderId}`;
+    return Response.json({orderId,...receipt});
   } catch(e) {
     const error=e.message?.includes('Stock insuficiente.')?'La disponibilidad cambió. Revisa tu pedido.':'No se pudo registrar el pedido. Comprueba que la migración esté aplicada.';
     return Response.json({error},{status:400});

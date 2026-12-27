@@ -101,3 +101,9 @@ La tienda incluye fichas de producto compartibles, filtros por ofertas y disponi
 Ejecuta **db/006_banners.sql** después de 005_catalog.sql en la misma base de Neon. Desde Admin → Banners web puedes subir imágenes a Cloudinary, definir fechas, orden, destino y pausar publicaciones. Usa una imagen horizontal de aproximadamente 1600 × 500 px y una versión móvil opcional de 800 × 600 px.
 
 La portada muestra categorías y filtros antes del carrusel. Los banners pueden abrir el catálogo, las ofertas o una categoría. Sin banners publicados se mantiene la portada ilustrada predeterminada.
+
+## Reintentos de operaciones
+
+Después de 007_notifications.sql, ejecuta **db/008_operation_retries.sql** en la misma rama de Neon. La función conserva el resultado de una operación ya registrada cuando se reintenta, incluso si cambió el precio del producto.
+
+En Productos, **Editar** reúne los datos del catálogo y conserva las existencias actuales. Los ajustes de stock se registran desde Inventario. Los formularios avisan antes de cerrar o cambiar de módulo con cambios pendientes.

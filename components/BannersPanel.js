@@ -13,7 +13,7 @@ function BannerImage({label,value,onChange,onUploading}) {
       onChange(j.url);
     } catch(e){setError(e.message);} finally{onUploading(false);}
   }
-  return <div className="banner-image-field"><label>{label}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>
+  return <div className="banner-image-field"><label>{label}<input name={label} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>
     {value&&<div className="banner-preview"><img src={value} alt="Vista previa"/></div>}
     {error&&<p className="error">{error}</p>}</div>;
 }
@@ -27,16 +27,17 @@ function BannerForm({initial,categories,act,busy,onDone}) {
       image,mobileImage,target,category:target==='category'?f.get('category'):'',buttonLabel:f.get('buttonLabel'),
       position:Number(f.get('position')),startsOn:f.get('start'),endsOn:f.get('end')||null,active:f.get('active')==='on'},'Banner guardado.'))onDone();
   }
-  return <section className="card business-form"><h3>{initial.id?'Editar banner':'Nuevo banner'}</h3>
+  return <section className="card business-form" data-form-scope><h3>{initial.id?'Editar banner':'Nuevo banner'}</h3>
     <form onSubmit={submit}>
+      <input type="hidden" name="image" value={image}/><input type="hidden" name="mobileImage" value={mobileImage}/>
       <label>Nombre interno<input name="name" required maxLength="100" defaultValue={initial.name||''}/></label>
       <label>Título visible (opcional)<input name="title" maxLength="100" defaultValue={initial.title||''}/></label>
       <label>Texto visible (opcional)<input name="subtitle" maxLength="200" defaultValue={initial.subtitle||''}/></label>
       <p className="business-empty">Imagen horizontal sugerida 1600 × 500 px. JPG, PNG o WebP hasta 4 MB.</p>
       <BannerImage label="Imagen principal" value={image} onChange={setImage} onUploading={uploading}/>
       <BannerImage label="Imagen móvil (opcional)" value={mobileImage} onChange={setMobileImage} onUploading={uploading}/>
-      {mobileImage&&<button type="button" className="subtle" onClick={()=>setMobileImage('')}>Quitar imagen móvil</button>}
-      <label>Destino<select value={target} onChange={e=>setTarget(e.target.value)}><option value="catalog">Catálogo</option><option value="offers">Ofertas</option><option value="category">Categoría</option></select></label>
+      {mobileImage&&<button type="button" className="subtle" data-mark-dirty onClick={()=>setMobileImage('')}>Quitar imagen móvil</button>}
+      <label>Destino<select name="target" value={target} onChange={e=>setTarget(e.target.value)}><option value="catalog">Catálogo</option><option value="offers">Ofertas</option><option value="category">Categoría</option></select></label>
       {target==='category'&&<label>Categoría<select name="category" required defaultValue={initial.category||''}><option value="">Seleccionar</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}
       <label>Texto del botón<input name="buttonLabel" maxLength="40" defaultValue={initial.buttonLabel||'Explorar'}/></label>
       <div className="form-grid"><label>Desde<input name="start" type="date" required defaultValue={initial.startsOn||businessDate()}/></label>
@@ -44,7 +45,7 @@ function BannerForm({initial,categories,act,busy,onDone}) {
       <label>Orden<input name="position" type="number" step="1" defaultValue={initial.position??0} required/></label>
       <label className="business-check"><input name="active" type="checkbox" defaultChecked={initial.active!==false}/> Publicado</label>
       <div className="business-actions"><button className="primary" disabled={busy||uploads>0||!image}>Guardar banner</button>
-        <button type="button" className="subtle" onClick={onDone}>Cancelar</button></div>
+        <button type="button" className="subtle" data-discard onClick={onDone}>Cancelar</button></div>
     </form></section>;
 }
 export default function BannersPanel({data,act,busy,demo}) {
@@ -59,7 +60,7 @@ export default function BannersPanel({data,act,busy,demo}) {
       {!banners.length&&<p className="business-empty">Sin banners. Se muestra la portada predeterminada.</p>}
       {banners.map(b=><div className="business-entry" key={b.id}><div className="banner-list-row">
         <img src={b.image} alt=""/><div><b>{b.name}</b><small>Orden {b.position} · {b.startsOn} a {b.endsOn||'sin fecha final'} · {b.active?'Publicado':'Pausado'}</small></div></div>
-        <div className="business-actions"><button className="subtle" onClick={()=>setEditing(b)}>Editar</button>
+        <div className="business-actions"><button className="subtle" disabled={!!editing||busy} onClick={()=>setEditing(b)}>Editar</button>
         <button className="subtle" disabled={busy} onClick={()=>act({type:'bannerActive',id:b.id,active:!b.active},'Banner actualizado.')}>{b.active?'Pausar':'Publicar'}</button></div>
       </div>)}
     </section>

@@ -35,3 +35,13 @@ html[data-admin-theme=dark] .work-alert{background:#42351f;color:#f4d396;border-
   .shell .module-tabs button{padding:7px 9px;min-height:34px;font-size:12px}
   .shell .business-actions > label{flex:1 1 130px}
 }
+.unsaved-overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:rgba(13,23,21,.56)}
+.unsaved-dialog{width:min(100%,420px);padding:24px;border-radius:18px;background:#fff;color:#20332d;border:1px solid #d8e3dc;box-shadow:0 18px 65px #10251f40}
+.unsaved-dialog h2{font-size:21px;margin:0 0 8px;letter-spacing:-.035em}
+.unsaved-dialog p{margin:0 0 22px;color:#52645c;line-height:1.55}
+.unsaved-dialog>div{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.unsaved-dialog button{border-radius:10px;padding:10px 14px;font-weight:650;border:1px solid #cbd9d1;background:#fff;color:#25483a}
+.unsaved-dialog button.primary{background:#175b43;color:#fff;border-color:#175b43}
+html[data-admin-theme=dark] .unsaved-dialog{background:#202c28;color:#ecf4ef;border-color:#40544a}
+html[data-admin-theme=dark] .unsaved-dialog p{color:#b8c9bf}
+html[data-admin-theme=dark] .unsaved-dialog button.subtle{background:#2c3d35;color:#e0ece4;border-color:#4a6053}

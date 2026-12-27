@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import { productEditValues, insertProduct, updateProduct } from '../../../lib/productEdit';
 export const dynamic = 'force-dynamic';
 const core=['product','sale','stock','cash'];
 const commercial=['productDetails','supplier','purchase','expense','cashMovement','orderStatus','return'];
@@ -19,8 +20,22 @@ async function handle(req,action) {
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff,...commerce,'productContent','bannerSave','bannerActive'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
-      if(['bannerSave','bannerActive'].includes(body.type)) {
+      if(!body||![...core,...commercial,...staff,...commerce,'productContent','productEdit','bannerSave','bannerActive'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(body.type==='product'&&ready.business&&ready.content){
+        const stock=Number(body.product?.stock),key=body.requestId;
+        if(!Number.isInteger(stock)||stock<0||stock>2147483647||typeof key!=='string'||!key||key.length>100)
+          return Response.json({error:'Datos inválidos.'},{status:400,headers});
+        let p;try{p=productEditValues(body.product);}catch{return Response.json({error:'Datos inválidos.'},{status:400,headers});}
+        await insertProduct(sql,p,stock,key);
+      } else if(body.type==='productEdit'){
+        if(!ready.business||!ready.content)return Response.json({error:'Faltan las migraciones de catálogo.'},{status:503,headers});
+        const id=Number(body.productId),key=body.requestId;
+        if(!Number.isInteger(id)||id<1||typeof key!=='string'||!key||key.length>100)
+          return Response.json({error:'Datos inválidos.'},{status:400,headers});
+        let p;try{p=productEditValues(body.product);}catch{return Response.json({error:'Datos inválidos.'},{status:400,headers});}
+        const [edit]=await updateProduct(sql,p,id,key);
+        if(!edit.found)return Response.json({error:'Producto inexistente.'},{status:400,headers});
+      } else if(['bannerSave','bannerActive'].includes(body.type)) {
         if(!ready.banners)return Response.json({error:'Ejecuta db/006_banners.sql en Neon.'},{status:503,headers});
         const rows=await sql`SELECT mb_banner_apply(${JSON.stringify(body)}::jsonb) AS result`;
         result=rows[0].result;

@@ -32,8 +32,8 @@ function Lines({products}) {
 function PanelForm({title,children,onSubmit,busy,disabled=false}) {
   const [open,setOpen]=useState(false);
   async function submit(e){e.preventDefault();const form=e.currentTarget;const ok=await onSubmit(new FormData(form));if(ok){form.reset();setOpen(false);}}
-  return <section className="card business-form">
-    <button className="subtle" type="button" onClick={()=>setOpen(!open)} disabled={disabled}>{open?'Cerrar formulario':'+ '+title}</button>
+  return <section className="card business-form" data-form-scope>
+    <button className="subtle" type="button" data-discard={open?'':undefined} onClick={()=>setOpen(!open)} disabled={disabled}>{open?'Cerrar formulario':'+ '+title}</button>
     {open&&<form onSubmit={submit}>{children}<button className="primary" disabled={busy}>Guardar</button></form>}
   </section>;
 }
@@ -95,14 +95,15 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
   }
   if(page==='returns') {
     const sale=data.sales.find(s=>s.id===Number(saleId));
-    return <div className="business-stack"><section className="card business-form"><h3>Registrar devolución</h3>
-      <label>Venta<select value={saleId} onChange={e=>setSaleId(e.target.value)}><option value="">Seleccionar venta</option>{[...data.sales].reverse().map(s=><option key={s.id} value={s.id}>#{s.id} · {money(s.total)}</option>)}</select></label>
+    return <div className="business-stack"><section className="card business-form" data-form-scope><h3>Registrar devolución</h3>
+      <label>Venta<select value={saleId} disabled={!!sale} onChange={e=>setSaleId(e.target.value)}><option value="">Seleccionar venta</option>{[...data.sales].reverse().map(s=><option key={s.id} value={s.id}>#{s.id} · {money(s.total)}</option>)}</select></label>
       {sale&&<form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const items=sale.items.map(i=>({productId:i.productId,qty:number(f,'qty'+i.productId)})).filter(i=>i.qty>0);
         if(await act({type:'return',saleId:sale.id,reason:field(f,'reason'),items},'Devolución registrada.'))setSaleId('');}}>
         {sale.items.map(i=>{const used=b.returns.filter(r=>r.saleId===sale.id).flatMap(r=>r.items).filter(x=>x.productId===i.productId).reduce((n,x)=>n+x.qty,0);
           return <label key={i.productId}>{i.name} · disponibles {i.qty-used}<input name={'qty'+i.productId} type="number" min="0" max={i.qty-used} step="1" defaultValue="0"/></label>;})}
-        <label>Motivo<input name="reason" required/></label><label className="business-check"><input type="checkbox" required/> Los productos pueden volver al inventario.</label>
-        <button className="primary" disabled={busy||!data.cash.open}>Registrar devolución</button>
+        <label>Motivo<input name="reason" required/></label><label className="business-check"><input name="restock" type="checkbox" required/> Los productos pueden volver al inventario.</label>
+        <div className="business-actions"><button className="primary" disabled={busy||!data.cash.open}>Registrar devolución</button>
+        <button type="button" className="subtle" data-discard disabled={busy} onClick={()=>setSaleId('')}>Cancelar</button></div>
       </form>}</section>
       <List title="Devoluciones">{b.returns.length?b.returns.map(r=><div className="business-entry" key={r.id}><b>Venta #{r.saleId} · {money(r.total)}</b><small>{r.reason} · {date(r.date)}</small></div>):<Empty>Aún no hay devoluciones.</Empty>}</List></div>;
   }

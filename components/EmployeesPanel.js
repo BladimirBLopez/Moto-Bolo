@@ -23,8 +23,8 @@ export default function EmployeesPanel({data,act,busy}) {
     if(await act({type:'employee',code:String(f.get('code')).trim(),name:String(f.get('name')).trim()},'Ficha registrada.'))setForm(false);
   }
   return <div className="business-stack">
-    <section className="card business-form">
-      <button className="subtle" onClick={()=>setForm(!form)}>{form?'Cerrar formulario':'+ Nueva ficha'}</button>
+    <section className="card business-form" data-form-scope>
+      <button className="subtle" data-discard={form?'':undefined} onClick={()=>setForm(!form)}>{form?'Cerrar formulario':'+ Nueva ficha'}</button>
       {form&&<form onSubmit={create}><label>Código interno<input name="code" required maxLength="30"/></label>
         <label>Nombre visible<input name="name" required maxLength="80"/></label>
         <button className="primary" disabled={busy}>Guardar ficha</button></form>}

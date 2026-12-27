@@ -10,11 +10,11 @@ export function CustomerSelect({commerce,value,onChange}) {
   </select></label>;
 }
 export default function CommercePanel({page,data,act,busy}) {
-  const [open,setOpen]=useState(false), [purchaseId,setPurchaseId]=useState(''), [amount,setAmount]=useState('');
+  const [open,setOpen]=useState(false), [purchaseId,setPurchaseId]=useState(''), [amount,setAmount]=useState(''), [paymentVersion,setPaymentVersion]=useState(0);
   const c=data.commerce;
   if(!c)return <section className="card"><p>Ejecuta db/004_commerce.sql en Neon para habilitar estos módulos.</p></section>;
   if(page==='customers')return <div className="business-stack">
-    <section className="card business-form"><button className="subtle" onClick={()=>setOpen(!open)}>{open?'Cerrar formulario':'+ Nuevo cliente'}</button>
+    <section className="card business-form" data-form-scope><button className="subtle" data-discard={open?'':undefined} onClick={()=>setOpen(!open)}>{open?'Cerrar formulario':'+ Nuevo cliente'}</button>
       {open&&<form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);
         if(await act({type:'customer',name:f.get('name'),phone:f.get('phone')},'Cliente registrado.'))setOpen(false);}}>
         <label>Nombre<input name="name" required maxLength="100"/></label><label>Teléfono<input name="phone" type="tel" required minLength="6" maxLength="25"/></label>
@@ -30,11 +30,11 @@ export default function CommercePanel({page,data,act,busy}) {
     const selected=purchases.find(p=>p.id===Number(purchaseId));
     const balance=selected?purchaseBalance(selected,c.payments):0;
     return <div className="business-stack"><section className="card business-form"><h3>Registrar pago</h3>
-      <form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);
-        if(await act({type:'supplierPayment',purchaseId:Number(purchaseId),amount:Number(amount),payment:f.get('payment')},'Pago registrado.')){setPurchaseId('');setAmount('');}}}>
-        <label>Compra pendiente<select value={purchaseId} required onChange={e=>{setPurchaseId(e.target.value);const p=purchases.find(x=>x.id===Number(e.target.value));setAmount(p?String(purchaseBalance(p,c.payments)):'');}}>
+      <form key={paymentVersion} onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);
+        if(await act({type:'supplierPayment',purchaseId:Number(purchaseId),amount:Number(amount),payment:f.get('payment')},'Pago registrado.')){setPurchaseId('');setAmount('');setPaymentVersion(v=>v+1);}}}>
+        <label>Compra pendiente<select name="purchase" value={purchaseId} required onChange={e=>{setPurchaseId(e.target.value);const p=purchases.find(x=>x.id===Number(e.target.value));setAmount(p?String(purchaseBalance(p,c.payments)):'');}}>
           <option value="">Seleccionar compra</option>{purchases.filter(p=>purchaseBalance(p,c.payments)>0).map(p=><option key={p.id} value={p.id}>#{p.id} · {money(purchaseBalance(p,c.payments))}</option>)}</select></label>
-        <label>Importe (Bs)<input type="number" min=".01" step=".01" max={balance||undefined} value={amount} onChange={e=>setAmount(e.target.value)} required/></label>
+        <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" max={balance||undefined} value={amount} onChange={e=>setAmount(e.target.value)} required/></label>
         <label>Medio de pago<select name="payment">{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</select></label>
         <button className="primary" disabled={busy||!selected||balance<=0}>Registrar pago</button></form></section>
       <section className="card business-list"><h3>Saldos por compra</h3>{purchases.length?purchases.map(p=><div className="business-entry" key={p.id}>
@@ -42,7 +42,7 @@ export default function CommercePanel({page,data,act,busy}) {
       <section className="card business-list"><h3>Pagos realizados</h3>{c.payments.length?c.payments.map(p=><div className="business-entry" key={p.id}><b>Compra #{p.purchaseId} · {money(p.amount)}</b><small>{date(p.date)} · {p.payment}</small></div>):<p className="business-empty">Sin pagos registrados.</p>}</section></div>;
   }
   if(page==='promotions')return <div className="business-stack">
-    <section className="card business-form"><button className="subtle" onClick={()=>setOpen(!open)}>{open?'Cerrar formulario':'+ Nueva promoción'}</button>
+    <section className="card business-form" data-form-scope><button className="subtle" data-discard={open?'':undefined} onClick={()=>setOpen(!open)}>{open?'Cerrar formulario':'+ Nueva promoción'}</button>
       {open&&<form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);
         if(await act({type:'promotion',productId:Number(f.get('product')),percent:Number(f.get('percent')),startsOn:f.get('start'),endsOn:f.get('end')},'Promoción creada.'))setOpen(false);}}>
         <label>Producto<select name="product" required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>

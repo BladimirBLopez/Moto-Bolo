@@ -106,18 +106,28 @@ export default function Storefront() {
     if(storageReady)try{localStorage.setItem('motobolo-shopping-v1',JSON.stringify({cart,favorites}));}catch{}
   },[storageReady,cart,favorites]);
   useEffect(()=>{
-    let demo=false;
-    fetch('/api/catalog').then(r=>r.json()).then(result=>{
-      if(result.error) throw Error(result.error);
-      demo=result.mode==='demo';
-      setDemoMode(demo);
-      setProducts(demo?demoCatalog():result.products);
-      setBanners(demo?demoBanners():result.banners||[]);
-      setWhatsapp(result.whatsapp || '');
-    }).catch(e=>setError(e.message || 'No se pudo cargar el catálogo.')).finally(()=>setLoading(false));
-    const refresh=()=>{if(demo){setProducts(demoCatalog());setBanners(demoBanners());}};
-    window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);
-    return ()=>{window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh);};
+    let demo=false,active=true,running=false,loaded=false;
+    async function refresh(){
+      if(running||submitting.current)return;
+      running=true;
+      try{
+        if(loaded&&demo){setProducts(demoCatalog());setBanners(demoBanners());return;}
+        const r=await fetch('/api/catalog',{cache:'no-store'}), result=await r.json();
+        if(!r.ok||result.error)throw Error(result.error||'No se pudo cargar el catálogo.');
+        if(!active)return;
+        demo=result.mode==='demo';loaded=true;
+        setDemoMode(demo);setProducts(demo?demoCatalog():result.products);
+        setBanners(demo?demoBanners():result.banners||[]);setWhatsapp(result.whatsapp||'');setError('');
+      }catch(e){if(active&&!loaded)setError(e.message||'No se pudo cargar el catálogo.');}
+      finally{running=false;if(active)setLoading(false);}
+    }
+    const visible=()=>{if(!document.hidden)refresh();};
+    refresh();
+    const timer=setInterval(visible,30000);
+    window.addEventListener('storage',refresh);window.addEventListener('focus',visible);
+    document.addEventListener('visibilitychange',visible);
+    return ()=>{active=false;clearInterval(timer);window.removeEventListener('storage',refresh);
+      window.removeEventListener('focus',visible);document.removeEventListener('visibilitychange',visible);};
   },[]);
   const categories=catalogCategories(products);
   const normalize=normalizeCatalogText;
@@ -148,6 +158,7 @@ export default function Storefront() {
   }
   const hasFilters=Boolean(category||filter!=='all'||query.trim()||brand||minPrice!==''||maxPrice!=='');
   const items=Object.entries(cart).map(([id,qty])=>({p:products.find(p=>p.id===Number(id)),qty})).filter(i=>i.p&&i.qty>0);
+  const missingItems=Object.entries(cart).filter(([id,qty])=>qty>0&&!products.some(p=>p.id===Number(id)));
   const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.p.price,0);
   function change(p,delta) {
     if(delta>0&&p.stock>(cart[p.id]||0))toast.success('Producto agregado al pedido',{id:'cart:'+p.id,description:p.name});
@@ -156,7 +167,7 @@ export default function Storefront() {
     setCart(c=>({...c,[p.id]:Math.max(0,Math.min(p.stock,(c[p.id]||0)+delta))}));
   }
   const order='Hola Moto Bolo, quisiera consultar este pedido:\n'+items.map(({p,qty})=>qty+' × '+p.name+' ('+p.size+') — '+money(p.price*qty)).join('\n')+'\nTotal estimado: '+money(total);
-  const available=items.every(({p,qty})=>qty<=p.stock);
+  const available=!missingItems.length&&items.every(({p,qty})=>qty<=p.stock);
   async function submitOrder() {
     if(submitting.current||!adult||!available||!items.length)return;
     submitting.current=true;setSending(true);setOrderError('');
@@ -164,7 +175,7 @@ export default function Storefront() {
     const action={type:'order',requestId:requestId.current,customer:'Cliente web',phone:'',adult:true,
       items:items.map(({p,qty})=>({productId:p.id,qty}))};
     try {
-      let id;
+      let id,receiptText=order;
       if(demoMode) {
         const saved=localStorage.getItem('moto-bolo-demo-v1');
         const next=applyCommerceAction(saved?JSON.parse(saved):createDemo(),action);
@@ -174,8 +185,9 @@ export default function Storefront() {
         const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action)});
         const j=await r.json();if(!r.ok||!j.orderId)throw Error(j.error||'No se pudo registrar el pedido.');
         id=j.orderId;
+        receiptText='Hola Moto Bolo, quisiera consultar este pedido:\n'+j.items.map(i=>i.qty+' × '+i.name+' — '+money(i.price*i.qty)).join('\n')+'\nTotal: '+money(j.total);
       }
-      setConfirmation({id,text:'Pedido #'+id+'\n'+order});setCart({});setAdult(false);setCopied(false);requestId.current=null;
+      setConfirmation({id,text:'Pedido #'+id+'\n'+receiptText});setCart({});setAdult(false);setCopied(false);requestId.current=null;
       toast.success('Solicitud registrada');
     } catch(e){setOrderError(e.message||'No se pudo registrar el pedido.');}
     finally{submitting.current=false;setSending(false);}
@@ -258,9 +270,11 @@ export default function Storefront() {
     {drawer&&<div className="shop-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setDrawer(false);}}>
       <aside className="shop-drawer" role="dialog" aria-modal="true" aria-label="Mi pedido">
         <div className="shop-drawer-head"><div><div className="shop-eyebrow dark"><i/> MOTO BOLO</div><h2>Mi pedido</h2></div><button onClick={()=>setDrawer(false)} aria-label="Cerrar pedido"><SIcon name="close"/></button></div>
-        {confirmation ? <div className="shop-confirmation"><h3>Solicitud # {confirmation.id} registrada</h3><p>El negocio puede consultar tu pedido en administración.</p>{whatsapp&&<a className="shop-send" href={'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(confirmation.text)} target="_blank" rel="noreferrer"><SIcon name="chat"/> Abrir WhatsApp</a>}<button className="subtle" onClick={copyOrder}>{copied?'Copiado':'Copiar resumen'}</button><button className="subtle" onClick={()=>{setConfirmation(null);setDrawer(false);}}>Seguir comprando</button></div> : items.length ? <>
+        {confirmation ? <div className="shop-confirmation"><h3>Solicitud # {confirmation.id} registrada</h3><p>El negocio puede consultar tu pedido en administración.</p>{whatsapp&&<a className="shop-send" href={'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(confirmation.text)} target="_blank" rel="noreferrer"><SIcon name="chat"/> Abrir WhatsApp</a>}<button className="subtle" onClick={copyOrder}>{copied?'Copiado':'Copiar resumen'}</button><button className="subtle" onClick={()=>{setConfirmation(null);setDrawer(false);}}>Seguir comprando</button></div> : items.length||missingItems.length ? <>
           <div className="shop-order-items">{items.map(({p,qty})=><div className="shop-order-row" key={p.id}><div><b>{p.name}</b><small>{money(p.price*qty)}</small></div>
             <div className="shop-step"><button onClick={()=>change(p,-1)}>−</button>{qty}<button disabled={qty>=p.stock} onClick={()=>change(p,1)}>+</button></div></div>)}</div>
+          {missingItems.map(([id])=><div className="shop-order-row" key={id}><span>Producto ya no disponible</span>
+            <button className="subtle" onClick={()=>setCart(c=>{const next={...c};delete next[id];return next;})}>Quitar</button></div>)}
           <div className="shop-order-total"><span>Total estimado</span><b>{money(total)}</b></div>
           <label className="shop-adult"><input type="checkbox" checked={adult} onChange={e=>setAdult(e.target.checked)}/> Confirmo que tengo 18 años o más.</label>
           {!available&&<p className="shop-message">La disponibilidad cambió. Ajusta las cantidades.</p>}
