@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { HeroIllustration } from './ShopArtwork';
+import ProductDetails from './ProductDetails';
 
 import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
@@ -64,17 +65,11 @@ function ProductArt({product, large=false}) {
     {product.image ? <img src={product.image} alt={product.name}/> : <BottleArt tone={tone} kind={product.category} label={product.name} id={'p'+product.id+(large?'l':'')}/>}
   </div>;
 }
-function HeroArt() {
-  return <div className="shop-hero-art">
-    <div className="shop-logo-rings" aria-hidden="true"/>
-    <img className="shop-hero-logo" src="/motobolo-logo.webp" alt="Logo de MotoBolo Licorería" width="800" height="800"/>
-  </div>;
-}
 const demoCatalog = () => {
   try {
     const saved=localStorage.getItem('moto-bolo-demo-v1');
     const state=withCommerce(saved?JSON.parse(saved):createDemo());
-    return state.products.map(p=>({id:p.id,name:p.name,category:p.category,size:p.size,price:effectivePrice(p,state.commerce.promotions),originalPrice:p.price,stock:p.stock,image:p.image}));
+    return state.products.map(p=>({id:p.id,name:p.name,category:p.category,size:p.size,brand:p.brand,description:p.description,price:effectivePrice(p,state.commerce.promotions),originalPrice:p.price,stock:p.stock,image:p.image}));
   } catch { return []; }
 };
 export default function Storefront() {
@@ -82,7 +77,23 @@ export default function Storefront() {
   const [demoMode,setDemoMode]=useState(false), [whatsapp,setWhatsapp]=useState(''), [category,setCategory]=useState('Todas'), [query,setQuery]=useState('');
   const [cart,setCart]=useState({}), [drawer,setDrawer]=useState(false), [adult,setAdult]=useState(false), [copied,setCopied]=useState(false);
   const [confirmation,setConfirmation]=useState(null), [orderError,setOrderError]=useState(''), [sending,setSending]=useState(false);
+  const [favorites,setFavorites]=useState([]), [storageReady,setStorageReady]=useState(false);
+  const [filter,setFilter]=useState('all'), [sort,setSort]=useState('name'), [selectedId,setSelectedId]=useState(null);
+  const [brand,setBrand]=useState(''), [minPrice,setMinPrice]=useState(''), [maxPrice,setMaxPrice]=useState('');
   const requestId=useRef(null), submitting=useRef(false);
+  useEffect(()=>{
+    try {
+      const saved=JSON.parse(localStorage.getItem('motobolo-shopping-v1')||'{}');
+      if(saved.cart&&typeof saved.cart==='object')setCart(saved.cart);
+      if(Array.isArray(saved.favorites))setFavorites(saved.favorites);
+    } catch {}
+    const id=Number(new URL(window.location.href).searchParams.get('producto'));
+    if(id>0)setSelectedId(id);
+    setStorageReady(true);
+  },[]);
+  useEffect(()=>{
+    if(storageReady)try{localStorage.setItem('motobolo-shopping-v1',JSON.stringify({cart,favorites}));}catch{}
+  },[storageReady,cart,favorites]);
   useEffect(()=>{
     let demo=false;
     fetch('/api/catalog').then(r=>r.json()).then(result=>{
@@ -97,11 +108,30 @@ export default function Storefront() {
     return ()=>{window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh);};
   },[]);
   const categories=['Todas',...Array.from(new Set(products.map(p=>p.category))).sort()];
-  const visible=products.filter(p=>(category==='Todas'||p.category===category) && (p.name+' '+p.category).toLowerCase().includes(query.toLowerCase().trim()));
+  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const offers=products.filter(p=>p.originalPrice>p.price);
+  const brands=Array.from(new Set(products.map(p=>p.brand?.trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es'));
+  const visible=products.filter(p=>(category==='Todas'||p.category===category)
+    && (filter!=='offers'||p.originalPrice>p.price) && (filter!=='saved'||favorites.includes(p.id))
+    && (filter!=='stock'||p.stock>0)
+    && (!brand||p.brand===brand) && (minPrice===''||p.price>=Number(minPrice)) && (maxPrice===''||p.price<=Number(maxPrice))
+    && normalize([p.name,p.category,p.brand,p.size].join(' ')).includes(normalize(query)))
+    .sort((a,b)=>sort==='priceLow'?a.price-b.price:sort==='priceHigh'?b.price-a.price:sort==='new'?b.id-a.id:a.name.localeCompare(b.name,'es'));
+  const selected=products.find(p=>p.id===selectedId);
+  function detail(id) {
+    setSelectedId(id);
+    const url=new URL(window.location.href);url.searchParams.set('producto',String(id));window.history.replaceState(null,'',url);
+  }
+  function closeDetail() {
+    setSelectedId(null);
+    const url=new URL(window.location.href);url.searchParams.delete('producto');window.history.replaceState(null,'',url);
+  }
+  function toggleFavorite(id) {setFavorites(xs=>xs.includes(id)?xs.filter(x=>x!==id):[...xs,id]);}
   const items=Object.entries(cart).map(([id,qty])=>({p:products.find(p=>p.id===Number(id)),qty})).filter(i=>i.p&&i.qty>0);
   const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.p.price,0);
   function change(p,delta) {
     if(delta>0){setConfirmation(null);setOrderError('');}
+    requestId.current=null;
     setCart(c=>({...c,[p.id]:Math.max(0,Math.min(p.stock,(c[p.id]||0)+delta))}));
   }
   const order='Hola Moto Bolo, quisiera consultar este pedido:\n'+items.map(({p,qty})=>qty+' × '+p.name+' ('+p.size+') — '+money(p.price*qty)).join('\n')+'\nTotal estimado: '+money(total);
@@ -148,7 +178,7 @@ export default function Storefront() {
       </section>
       {!loading&&!error&&products.length>0&&<section className="shop-categories" aria-label="Explorar categorías">
         <div className="shop-category-heading"><div><div className="shop-eyebrow dark"><i/> EXPLORAR</div><h2>Compra por categoría</h2></div></div>
-        <div className="shop-category-rail">{categories.map(c=><button key={c} className={category===c?'chosen':''} onClick={()=>setCategory(c)} aria-pressed={category===c}>
+        <div className="shop-category-rail">{categories.map(c=><button key={c} className={category===c?'chosen':''} onClick={()=>{setCategory(c);document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}} aria-pressed={category===c}>
           <span className="shop-category-icon"><SIcon name={c==='Todas'?'grid':'bottle'} size={23}/></span>
           <span><b>{c==='Todas'?'Todas las bebidas':c}</b><small>{c==='Todas'?products.length:products.filter(p=>p.category===c).length} productos</small></span>
         </button>)}</div>
@@ -157,16 +187,45 @@ export default function Storefront() {
         <div className="shop-catalog-head"><div><div className="shop-eyebrow dark"><i/> NUESTRA SELECCIÓN</div><h2>Catálogo de bebidas</h2><p>Encuentra productos por nombre o categoría.</p></div>
           <label className="shop-search"><SIcon name="search" size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar bebidas…" aria-label="Buscar bebidas"/></label>
         </div>
+        <div className="catalog-tools">
+          <div className="catalog-chips" aria-label="Filtros de catálogo">
+            {[['all','Todos'],['offers','Ofertas · '+offers.length],['stock','Disponibles'],['saved','Favoritos · '+favorites.length]].map(([id,label])=>
+              <button key={id} className={filter===id?'selected':''} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}</button>)}
+          </div>
+          <label className="catalog-sort">Ordenar
+            <select value={sort} onChange={e=>setSort(e.target.value)}>
+              <option value="name">Nombre</option><option value="priceLow">Menor precio</option>
+              <option value="priceHigh">Mayor precio</option><option value="new">Últimos agregados</option>
+            </select>
+          </label>
+        </div>
+        <details className="catalog-filters">
+          <summary>Marca y rango de precio</summary>
+          <div className="catalog-filter-fields">
+            <label>Marca<select value={brand} onChange={e=>setBrand(e.target.value)}><option value="">Todas las marcas</option>
+              {brands.map(b=><option key={b} value={b}>{b}</option>)}</select></label>
+            <label>Desde (Bs)<input type="number" min="0" step=".01" value={minPrice} onChange={e=>setMinPrice(e.target.value)} placeholder="0"/></label>
+            <label>Hasta (Bs)<input type="number" min="0" step=".01" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder="Sin límite"/></label>
+            <button className="subtle" onClick={()=>{setBrand('');setMinPrice('');setMaxPrice('');}}>Limpiar</button>
+          </div>
+        </details>
+        {!loading&&!error&&<p className="catalog-result-count">{visible.length} productos</p>}
         {category!=='Todas'&&<div className="shop-filters"><button className="selected" onClick={()=>setCategory('Todas')}>{category} · Quitar filtro <SIcon name="close" size={14}/></button></div>}
-        {loading?<p className="shop-message">Cargando catálogo…</p>:error?<p className="shop-message">{error}</p>:!visible.length?<p className="shop-message">No hay productos para mostrar.</p>:
+        {loading?<p className="shop-message">Cargando catálogo…</p>:error?<p className="shop-message">{error}</p>:!visible.length?<div className="catalog-empty"><p>No hay productos con estos filtros.</p><button className="subtle" onClick={()=>{setFilter('all');setCategory('Todas');setQuery('');setBrand('');setMinPrice('');setMaxPrice('');}}>Ver todo el catálogo</button></div>:
           <div className="shop-grid">{visible.map(p=><article className="shop-card" key={p.id}>
-            <div className="shop-card-media"><ProductArt product={p}/><span className={"shop-availability "+(p.stock?"":"sold-out")}>{p.stock?"Disponible":"Agotado"}</span></div><div className="shop-card-content"><div className="shop-card-meta">{p.category} <span>·</span> {p.size}</div>
-              <h3>{p.name}</h3><div className="shop-card-bottom"><div className="shop-price"><small>{p.originalPrice>p.price?<del>{money(p.originalPrice)}</del>:'Precio'}</small><strong>{money(p.price)}</strong></div>
+            <div className="shop-card-media"><button className="card-art-button" onClick={()=>detail(p.id)} aria-label={'Ver ficha de '+p.name}><ProductArt product={p}/></button>
+              <span className={"shop-availability "+(p.stock?"":"sold-out")}>{p.stock?"Disponible":"Agotado"}</span>
+              <button className={'favorite-button '+(favorites.includes(p.id)?'saved':'')} onClick={()=>toggleFavorite(p.id)} aria-pressed={favorites.includes(p.id)} aria-label={'Favorito '+p.name}>♥</button>
+              {p.originalPrice>p.price&&<span className="card-discount">−{Math.round((1-p.price/p.originalPrice)*100)}%</span>}
+            </div><div className="shop-card-content"><div className="shop-card-meta">{p.category} <span>·</span> {p.size}</div>
+              <h3><button className="card-title-button" onClick={()=>detail(p.id)}>{p.name}</button></h3><div className="shop-card-bottom"><div className="shop-price"><small>{p.originalPrice>p.price?<del>{money(p.originalPrice)}</del>:'Precio'}</small><strong>{money(p.price)}</strong></div>
                 <button disabled={!p.stock || (cart[p.id]||0)>=p.stock} onClick={()=>change(p,1)} aria-label={'Agregar '+p.name}><SIcon name="plus" size={17}/> {p.stock?'Agregar':'Agotado'}</button></div>
             </div></article>)}</div>}
       </section>
       <footer className="shop-footer"><b>MOTO BOLO</b><span>Licorería · Venta responsable +18</span><Link href="/admin">Administración</Link></footer>
     </main>
+    {selected&&<ProductDetails key={selected.id} product={selected} saved={favorites.includes(selected.id)} onSave={()=>toggleFavorite(selected.id)}
+      onAdd={qty=>change(selected,qty)} onClose={closeDetail}><ProductArt product={selected} large/></ProductDetails>}
     <nav className="shop-mobile-dock" aria-label="Navegación de tienda">
       <a href="#inicio"><SIcon name="grid"/><span>Inicio</span></a>
       <a href="#catalogo"><SIcon name="search"/><span>Catálogo</span></a>

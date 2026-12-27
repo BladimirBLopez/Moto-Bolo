@@ -13,11 +13,13 @@ async function handle(req,action) {
     const sql=neon(process.env.DATABASE_URL);
     const [ready]=await sql`SELECT to_regprocedure('mb_business_state()') IS NOT NULL AS business,
       to_regprocedure('mb_employee_state()') IS NOT NULL AS staff,
-      to_regprocedure('mb_commerce_state()') IS NOT NULL AS commerce`;
+      to_regprocedure('mb_commerce_state()') IS NOT NULL AS commerce,
+      to_regprocedure('mb_product_content_state()') IS NOT NULL AS content`;
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff,...commerce].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!body||![...core,...commercial,...staff,...commerce,'productContent'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!ready.content&&body.type==='productContent')return Response.json({error:'Ejecuta db/005_catalog.sql en Neon.'},{status:503,headers});
       if(!ready.commerce&&(commerce.includes(body.type)||body.customerId))return Response.json({error:'Ejecuta db/004_commerce.sql en Neon.'},{status:503,headers});
       if(!ready.business&&commercial.includes(body.type))return Response.json({error:'Ejecuta db/002_business.sql en Neon.'},{status:503,headers});
       if(!ready.staff&&(staff.includes(body.type)||body.employeeId))return Response.json({error:'Ejecuta db/003_employees.sql en Neon.'},{status:503,headers});
@@ -41,6 +43,11 @@ async function handle(req,action) {
       const [c]=await sql`SELECT mb_commerce_state() AS data`;
       data.commerce=c.data;
       data.sales.forEach(s=>{s.customerId=data.commerce.saleCustomers[s.id]||null;});
+    }
+    if(ready.content) {
+      const [c]=await sql`SELECT mb_product_content_state() AS data`;
+      data.products.forEach(p=>Object.assign(p,c.data[p.id]||{}));
+      data.catalogContent=true;
     }
     return Response.json({mode:'neon',data,result},{headers});
   } catch(e) {

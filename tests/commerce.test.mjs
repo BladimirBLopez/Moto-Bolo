@@ -19,10 +19,13 @@ test('descuentos y saldos en modo demo',()=>{
 test('clientes, promociones, pagos y pedidos integrados en PostgreSQL',async()=>{
   const db=new PGlite();
   try {
-    for(const file of ['schema.sql','002_business.sql','003_employees.sql','004_commerce.sql','004_commerce.sql'])
+    for(const file of ['schema.sql','002_business.sql','003_employees.sql','004_commerce.sql','004_commerce.sql','005_catalog.sql','005_catalog.sql'])
       await db.exec(await readFile(new URL('../db/'+file,import.meta.url),'utf8'));
     const apply=async a=>(await db.query('SELECT mb_business_apply($1::jsonb) AS result',[JSON.stringify(a)])).rows[0].result;
     await apply({type:'product',product:{name:'Producto',category:'Prueba',size:'Unidad',cost:10,price:20,stock:20,min:2}});
+    const content={type:'productContent',productId:1,brand:'Marca',description:'Presentación de prueba',requestId:'ficha'};
+    await apply(content);await apply(content);
+    assert.equal((await db.query('SELECT mb_product_content_state() AS c')).rows[0].c['1'].brand,'Marca');
     const customer=await apply({type:'customer',name:'Cliente',phone:'12345678'});
     const promo=await apply({type:'promotion',productId:1,percent:25,startsOn:'2000-01-01',endsOn:'2100-12-31'});
     await apply({type:'cash',initial:100});

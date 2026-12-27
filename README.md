@@ -89,3 +89,9 @@ Ejecuta **db/004_commerce.sql** después de 003_employees.sql en la misma base y
 - Las promociones por producto se aplican automáticamente durante sus fechas en la tienda y el punto de venta. Los pedidos conservan el precio registrado.
 - En el resumen y los reportes puedes imprimir recibos comerciales de 72 mm mediante el diálogo del navegador. No son comprobantes fiscales.
 - En celulares, la navegación inferior ofrece accesos rápidos a las operaciones principales.
+
+## Catálogo web
+
+Ejecuta **db/005_catalog.sql** después de 004_commerce.sql en la misma base y rama de Neon. En Productos, usa «Ficha web» para guardar la marca y descripción de cada bebida.
+
+La tienda incluye fichas de producto compartibles, filtros por ofertas y disponibilidad, orden por precio o incorporación y favoritos y carrito guardados en el navegador. Las fotos siguen usando las imágenes de productos de Cloudinary.
