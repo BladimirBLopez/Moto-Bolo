@@ -1,0 +1,153 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { createDemo } from '../lib/demo';
+
+const icons = {
+  bottle: <><path d="M9 2h6v7l3 4v8H6v-8l3-4V2ZM9 6h6M6 15h12"/></>,
+  bag: <><path d="M4 8h16l-1 13H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></>,
+  search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
+  arrow: <path d="M4 12h16m-6-6 6 6-6 6"/>,
+  plus: <path d="M12 5v14M5 12h14"/>,
+  close: <path d="m6 6 12 12M18 6 6 18"/>,
+  chat: <><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.8-5.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8M8 14h5"/></>
+};
+function SIcon({name, size=20}) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
+}
+const money = n => 'Bs ' + Number(n).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function BottleArt({tone='amber', kind='Whisky', label='MOTO BOLO', id='bottle'}) {
+  const colors = {
+    amber: ['#281306','#a75b12','#eab44b','#63350c'],
+    clear: ['#36576b','#a9cad4','#ecf4eb','#688c9c'],
+    wine: ['#250d18','#63213a','#a54d61','#351020'],
+    green: ['#122b19','#36683b','#93a76c','#203b22'],
+    gold: ['#493007','#b7811e','#e9c36b','#6d4710']
+  };
+  const c=colors[tone] || colors.amber;
+  const slender = ['Vino','Cerveza'].includes(kind);
+  const shape = slender
+    ? 'M65 30h30v68c0 17 8 23 19 35 9 10 14 22 14 40v119q0 14-14 14H46q-14 0-14-14V173c0-18 5-30 14-40 11-12 19-18 19-35Z'
+    : 'M61 30h38v55c0 18 7 26 24 37 14 10 21 23 21 42v120q0 18-17 18H33q-17 0-17-18V164c0-19 7-32 21-42 17-11 24-19 24-37Z';
+  return <svg viewBox="0 0 160 330" className="shop-bottle" aria-hidden="true">
+    <defs>
+      <linearGradient id={id+'g'} x1="0" x2="1"><stop stopColor={c[0]}/><stop offset=".09" stopColor={c[1]}/><stop offset=".18" stopColor={c[2]}/><stop offset=".28" stopColor={c[1]}/><stop offset=".57" stopColor={c[3]}/><stop offset=".82" stopColor={c[1]}/><stop offset=".94" stopColor={c[2]}/><stop offset="1" stopColor={c[0]}/></linearGradient>
+      <linearGradient id={id+'cap'} x1="0" x2="1"><stop stopColor="#302619"/><stop offset=".28" stopColor="#b99a57"/><stop offset=".55" stopColor="#72542c"/><stop offset=".85" stopColor="#aa8642"/><stop offset="1" stopColor="#332512"/></linearGradient>
+    </defs>
+    <ellipse cx="80" cy="311" rx="67" ry="10" fill="#151009" opacity=".28"/>
+    <path d={shape} fill={'url(#'+id+'g)'} stroke={c[0]} strokeWidth="2"/>
+    <path d="M69 40v54c0 22-13 31-24 43-8 9-12 20-12 36v104" fill="none" stroke="#fff" strokeOpacity=".24" strokeWidth="4"/>
+    <path d="M90 42v51c0 22 13 32 24 44" fill="none" stroke="#fff" strokeOpacity=".15" strokeWidth="3"/>
+    <rect x="58" y="18" width="44" height="26" rx="4" fill={'url(#'+id+'cap)'}/>
+    {[23,28,33,38].map(y=><path key={y} d={'M61 '+y+'h38'} stroke="#e8cd89" strokeOpacity=".35"/>)}
+    <path d="M32 177q48-7 96 0v77q-48 7-96 0Z" fill="#e5d6b2" stroke="#92723a" strokeWidth="1.5"/>
+    <path d="M38 183q42-5 84 0v65q-42 5-84 0Z" fill="none" stroke="#967742" strokeWidth="1"/>
+    <path d="m80 185 5 6-5 6-5-6Z" fill="#977335"/>
+    <text x="80" y="214" textAnchor="middle" fill="#403321" fontFamily="Georgia,serif" fontWeight="bold" fontSize={label.length>15?7:10}>{label.toUpperCase().slice(0,23)}</text>
+    <path d="M53 221h54M63 238h34" stroke="#967742"/>
+    <text x="80" y="233" textAnchor="middle" fill="#715b36" fontFamily="Arial,sans-serif" fontSize="6" letterSpacing="1.4">{kind.toUpperCase()}</text>
+    <path d="M34 289q46 6 92 0" fill="none" stroke="#e4b964" strokeOpacity=".5" strokeWidth="2"/>
+  </svg>;
+}
+function toneFor(category) {
+  return ({Whisky:'amber',Vodka:'clear',Vino:'wine',Cerveza:'green',Ron:'gold',Licor:'green',Tequila:'gold'})[category] || 'amber';
+}
+function ProductArt({product, large=false}) {
+  const tone=toneFor(product.category);
+  return <div className={'shop-product-art tone-'+tone+(large?' large':'')}>
+    <div className="shop-art-halo"/>
+    {product.image ? <img src={product.image} alt={product.name}/> : <BottleArt tone={tone} kind={product.category} label={product.name} id={'p'+product.id+(large?'l':'')}/>}
+  </div>;
+}
+function HeroArt() {
+  return <div className="shop-hero-art" aria-hidden="true">
+    <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-orbit orbit-three"/>
+    <div className="hero-bottle hero-bottle-back"><BottleArt tone="wine" kind="Vino" label="RESERVA" id="heroWine"/></div>
+    <div className="hero-bottle hero-bottle-front"><BottleArt tone="amber" kind="Whisky" label="MOTO BOLO" id="heroWhisky"/></div>
+    <div className="hero-bottle hero-bottle-side"><BottleArt tone="clear" kind="Vodka" label="SELECT" id="heroVodka"/></div>
+    <div className="hero-plinth"/>
+  </div>;
+}
+const demoCatalog = () => {
+  try {
+    const saved=localStorage.getItem('moto-bolo-demo-v1');
+    const state=saved?JSON.parse(saved):createDemo();
+    return state.products.map(({id,name,category,size,price,stock,image})=>({id,name,category,size,price,stock,image}));
+  } catch { return []; }
+};
+export default function Storefront() {
+  const [products,setProducts]=useState([]), [loading,setLoading]=useState(true), [error,setError]=useState('');
+  const [demoMode,setDemoMode]=useState(false), [whatsapp,setWhatsapp]=useState(''), [category,setCategory]=useState('Todas'), [query,setQuery]=useState('');
+  const [cart,setCart]=useState({}), [drawer,setDrawer]=useState(false), [adult,setAdult]=useState(false), [copied,setCopied]=useState(false);
+  useEffect(()=>{
+    let demo=false;
+    fetch('/api/catalog').then(r=>r.json()).then(result=>{
+      if(result.error) throw Error(result.error);
+      demo=result.mode==='demo';
+      setDemoMode(demo);
+      setProducts(demo?demoCatalog():result.products);
+      setWhatsapp(result.whatsapp || '');
+    }).catch(e=>setError(e.message || 'No se pudo cargar el catálogo.')).finally(()=>setLoading(false));
+    const refresh=()=>{if(demo)setProducts(demoCatalog());};
+    window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);
+    return ()=>{window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh);};
+  },[]);
+  const categories=['Todas',...Array.from(new Set(products.map(p=>p.category))).sort()];
+  const visible=products.filter(p=>(category==='Todas'||p.category===category) && (p.name+' '+p.category).toLowerCase().includes(query.toLowerCase().trim()));
+  const items=Object.entries(cart).map(([id,qty])=>({p:products.find(p=>p.id===Number(id)),qty})).filter(i=>i.p&&i.qty>0);
+  const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.p.price,0);
+  function change(p,delta) {
+    setCart(c=>({...c,[p.id]:Math.max(0,Math.min(p.stock,(c[p.id]||0)+delta))}));
+  }
+  const order='Hola Moto Bolo, quisiera consultar este pedido:\n'+items.map(({p,qty})=>qty+' × '+p.name+' ('+p.size+') — '+money(p.price*qty)).join('\n')+'\nTotal estimado: '+money(total);
+  const available=items.every(({p,qty})=>qty<=p.stock);
+  async function copyOrder() {
+    try {await navigator.clipboard.writeText(order);setCopied(true);} catch {setCopied(false);}
+  }
+  return <div className="shop">
+    <div className="shop-strip"><div className="shop-container"><span>{demoMode ? "Catálogo de demostración" : "Catálogo de bebidas"} · Moto Bolo</span><span>Venta responsable · +18</span></div></div>
+    <header className="shop-header"><div className="shop-container shop-header-inner">
+      <a className="shop-brand" href="/"><span className="shop-brand-mark"><SIcon name="bottle" size={27}/></span><span><b>MOTO BOLO</b><small>LICORERÍA</small></span></a>
+      <nav className="shop-nav"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a><Link href="/admin">Administración</Link></nav>
+      <button className="shop-cart-button" onClick={()=>setDrawer(true)}><SIcon name="bag"/><span>Mi pedido</span><b>{count}</b></button>
+    </div></header>
+    <main className="shop-container shop-main">
+      <section className="shop-hero" id="inicio">
+        <div className="shop-hero-copy"><div className="shop-eyebrow"><i/> MOTO BOLO · LICORERÍA</div>
+          <h1>Bebidas para cada <em>ocasión.</em></h1>
+          <p>Explora nuestro catálogo, elige tus favoritos y consulta tu pedido por WhatsApp.</p>
+          <a className="shop-hero-cta" href="#catalogo">Explorar catálogo <SIcon name="arrow" size={19}/></a>
+        </div><HeroArt/>
+      </section>
+      <section className="shop-catalog" id="catalogo">
+        <div className="shop-catalog-head"><div><div className="shop-eyebrow dark"><i/> NUESTRA SELECCIÓN</div><h2>Catálogo de bebidas</h2><p>Encuentra productos por nombre o categoría.</p></div>
+          <label className="shop-search"><SIcon name="search" size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar bebidas…" aria-label="Buscar bebidas"/></label>
+        </div>
+        <div className="shop-filters">{categories.map(c=><button key={c} className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+        {loading?<p className="shop-message">Cargando catálogo…</p>:error?<p className="shop-message">{error}</p>:!visible.length?<p className="shop-message">No hay productos para mostrar.</p>:
+          <div className="shop-grid">{visible.map(p=><article className="shop-card" key={p.id}>
+            <ProductArt product={p}/><div className="shop-card-content"><div className="shop-card-meta">{p.category} <span>·</span> {p.size}</div>
+              <h3>{p.name}</h3><div className="shop-card-bottom"><strong>{money(p.price)}</strong>
+                <button disabled={!p.stock || (cart[p.id]||0)>=p.stock} onClick={()=>change(p,1)} aria-label={'Agregar '+p.name}><SIcon name="plus" size={17}/> {p.stock?'Agregar':'Agotado'}</button></div>
+            </div></article>)}</div>}
+      </section>
+      <footer className="shop-footer"><b>MOTO BOLO</b><span>Licorería · Venta responsable +18</span><Link href="/admin">Administración</Link></footer>
+    </main>
+    {drawer&&<div className="shop-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setDrawer(false);}}>
+      <aside className="shop-drawer" role="dialog" aria-modal="true" aria-label="Mi pedido">
+        <div className="shop-drawer-head"><div><div className="shop-eyebrow dark"><i/> MOTO BOLO</div><h2>Mi pedido</h2></div><button onClick={()=>setDrawer(false)} aria-label="Cerrar pedido"><SIcon name="close"/></button></div>
+        {items.length ? <>
+          <div className="shop-order-items">{items.map(({p,qty})=><div className="shop-order-row" key={p.id}><div><b>{p.name}</b><small>{money(p.price*qty)}</small></div>
+            <div className="shop-step"><button onClick={()=>change(p,-1)}>−</button>{qty}<button disabled={qty>=p.stock} onClick={()=>change(p,1)}>+</button></div></div>)}</div>
+          <div className="shop-order-total"><span>Total estimado</span><b>{money(total)}</b></div>
+          <label className="shop-adult"><input type="checkbox" checked={adult} onChange={e=>setAdult(e.target.checked)}/> Confirmo que tengo 18 años o más.</label>
+          {!available&&<p className="shop-message">La disponibilidad cambió. Ajusta las cantidades.</p>}
+          {whatsapp ? <a className={'shop-send '+(!adult||!available?'disabled':'')} href={adult&&available?'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(order):undefined} target="_blank" rel="noreferrer"><SIcon name="chat"/> Consultar por WhatsApp</a> :
+            <><p className="shop-message">WhatsApp aún no está configurado. Puedes copiar el pedido.</p><button className="shop-send" disabled={!adult||!available} onClick={copyOrder}>{copied?'Pedido copiado':'Copiar pedido'}</button></>}
+          <p className="shop-order-note">El pedido queda sujeto a confirmación de disponibilidad y precio.</p>
+        </>:<div className="shop-empty"><SIcon name="bag" size={38}/><p>Tu pedido está vacío.</p><button onClick={()=>setDrawer(false)}>Seguir explorando</button></div>}
+      </aside>
+    </div>}
+  </div>;
+}

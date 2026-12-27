@@ -1,2 +1,2 @@
-import MotoBoloApp from '../components/MotoBoloApp';
-export default function Page() { return <MotoBoloApp/>; }
+import Storefront from '../components/Storefront';
+export default function Page() { return <Storefront/>; }

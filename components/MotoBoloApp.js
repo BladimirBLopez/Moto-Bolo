@@ -115,10 +115,10 @@ export default function Home() {
     <div className="shell">
       <aside className={'sidebar '+(menu?'show':'')}><Brand/><div className="nav-label">ESPACIO DE TRABAJO</div>
         <nav>{nav.map(([id,label,icon]) => <button key={id} className={page===id?'active':''} onClick={() => go(id)}><Icon name={icon}/><span>{label}</span>{page===id && <i/>}</button>)}</nav>
-        <div className="side-bottom"><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div><div className="profile"><div className="avatar">MB</div><div><b>Moto Bolo</b><small>Administración</small></div></div></div>
+        <div className="side-bottom"><a className="admin-store-link" href="/" target="_blank" rel="noreferrer">Ver tienda pública ↗</a><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div><div className="profile"><div className="avatar">MB</div><div><b>Moto Bolo</b><small>Administración</small></div></div></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
-      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{nav.find(n=>n[0]===page)?.[1]}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><div className="top-avatar">MB</div></header>
+      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{nav.find(n=>n[0]===page)?.[1]}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><div className="top-avatar">MB</div></header>
       <div className="content">
         {error && <div className="error">{error}<button onClick={() => setError('')} aria-label="Cerrar"><Icon name="close" size={16}/></button></div>}
         {notice && <div className="notice"><Icon name="check" size={17}/>{notice}</div>}

@@ -45,3 +45,13 @@ npm run build
 ## Alcance actual
 
 Esta versión es un prototipo de desarrollo. Todavía faltan inicio de sesión y permisos por usuario, cierres de caja con arqueo, compras y proveedores, comprobantes imprimibles y facturación fiscal. No publiques información comercial real ni habilites el uso público antes de completar el acceso por usuarios y validar el sistema. El modo Neon requiere ejecutar el esquema SQL y aún debe probarse con tu proyecto de Neon.
+
+## Tienda pública
+
+- `/` muestra el catálogo público, filtros, búsqueda y carrito de consulta.
+- `/admin` abre la gestión comercial existente.
+- Configura `WHATSAPP_NUMBER` con el número del negocio en formato internacional, solo dígitos. Si no está configurado, la tienda permite copiar el pedido.
+- Con Neon, el catálogo consulta productos y existencias de la misma base. En modo demo utiliza los datos locales del navegador.
+- El pedido abre WhatsApp con un mensaje preparado. La disponibilidad y el precio se confirman con el negocio. El carrito no descuenta inventario ni registra una venta.
+- La confirmación de edad es una declaración del visitante. Debe definirse el proceso de verificación para la operación real.
+- Antes de publicar, sigue pendiente implementar el acceso de usuarios a la administración.
