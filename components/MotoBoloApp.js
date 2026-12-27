@@ -12,6 +12,12 @@ const nav = [
   ['products', 'Productos', 'box'], ['stock', 'Inventario', 'stock'],
   ['employees', 'Empleados', 'people'], ['purchases', 'Compras y proveedores', 'box'], ['orders', 'Pedidos web', 'receipt'], ['cash', 'Caja', 'cash'], ['expenses', 'Gastos', 'cash'], ['returns', 'Devoluciones', 'stock'], ['reports', 'Reportes', 'chart']
 ];
+const navigationGroups = [
+  ['General', ['dashboard']],
+  ['Comercial', ['sales','orders','purchases','returns']],
+  ['Gestión', ['products','stock','cash','expenses','employees']],
+  ['Análisis', ['reports']]
+];
 const money = n => 'Bs ' + Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
 const time = d => new Date(d).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
@@ -110,8 +116,11 @@ export default function Home() {
   }
   return <>
     <div className="shell">
-      <aside className={'sidebar '+(menu?'show':'')}><Brand/><div className="nav-label">ESPACIO DE TRABAJO</div>
-        <nav>{nav.map(([id,label,icon]) => <button key={id} className={page===id?'active':''} onClick={() => go(id)}><Icon name={icon}/><span>{label}</span>{page===id && <i/>}</button>)}</nav>
+      <aside className={'sidebar '+(menu?'show':'')}><Brand/>
+        <nav aria-label="Navegación administrativa">{navigationGroups.map(([group,ids])=><div className="nav-group" key={group}>
+          <div className="nav-label">{group}</div>
+          {ids.map(id=>{const [,label,icon]=nav.find(n=>n[0]===id);return <button key={id} aria-current={page===id?'page':undefined} className={page===id?'active':''} onClick={() => go(id)}><Icon name={icon}/><span>{label}</span>{page===id && <i/>}</button>;})}
+        </div>)}</nav>
         <div className="side-bottom"><a className="admin-store-link" href="/" target="_blank" rel="noreferrer">Ver tienda pública ↗</a><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div><div className="profile"><div className="avatar">MB</div><div><b>Moto Bolo</b><small>Administración</small></div></div></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
@@ -121,7 +130,7 @@ export default function Home() {
         {notice && <div className="notice"><Icon name="check" size={17}/>{notice}</div>}
         {!data && !error && <p>Cargando Moto Bolo…</p>}
         {data && page==='dashboard' && <>
-          <section className="hero"><div className="hero-copy"><div className="eyebrow"><span/> PANEL DE CONTROL</div><h1>Tu negocio, en un vistazo.</h1><p>Controla las ventas y el inventario de Moto Bolo desde aquí.</p></div><Artwork/></section>
+          <section className="hero"><div className="hero-copy"><div className="eyebrow"><span/> CENTRO DE OPERACIONES</div><h1>Resumen de tu negocio</h1><p>Ventas, inventario y actividad comercial de MotoBolo.</p></div><Artwork/></section>
           <div className="section-heading"><div><div className="kicker">RESUMEN DIARIO</div><h2>Actividad de hoy</h2></div><button className="primary" onClick={() => go('sales')}><Icon name="plus" size={18}/> Nueva venta</button></div>
           <div className="metrics">
             <Metric icon="dollar" label="Ventas del día" value={money(todayTotal)} note="Total vendido hoy" tone="amber"/>

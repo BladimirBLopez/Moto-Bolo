@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { HeroIllustration } from './ShopArtwork';
 
 import { createDemo } from '../lib/demo';
 import { applyBusinessAction, withBusiness } from '../lib/business';
 
 const icons = {
+  grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
   bottle: <><path d="M9 2h6v7l3 4v8H6v-8l3-4V2ZM9 6h6M6 15h12"/></>,
   bag: <><path d="M4 8h16l-1 13H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
@@ -142,13 +144,20 @@ export default function Storefront() {
           <h1>Una selección para cada <em>ocasión.</em></h1>
           <p>Descubre el catálogo de Moto Bolo y consulta tus favoritos desde tu pedido.</p>
           <a className="shop-hero-cta" href="#catalogo">Ver catálogo <SIcon name="arrow" size={19}/></a>
-        </div><HeroArt/>
+        </div><div className="shop-hero-illustration"><HeroIllustration/><span>SELECCIÓN MOTOBOLO</span></div>
       </section>
+      {!loading&&!error&&products.length>0&&<section className="shop-categories" aria-label="Explorar categorías">
+        <div className="shop-category-heading"><div><div className="shop-eyebrow dark"><i/> EXPLORAR</div><h2>Compra por categoría</h2></div></div>
+        <div className="shop-category-rail">{categories.map(c=><button key={c} className={category===c?'chosen':''} onClick={()=>setCategory(c)} aria-pressed={category===c}>
+          <span className="shop-category-icon"><SIcon name={c==='Todas'?'grid':'bottle'} size={23}/></span>
+          <span><b>{c==='Todas'?'Todas las bebidas':c}</b><small>{c==='Todas'?products.length:products.filter(p=>p.category===c).length} productos</small></span>
+        </button>)}</div>
+      </section>}
       <section className="shop-catalog" id="catalogo">
         <div className="shop-catalog-head"><div><div className="shop-eyebrow dark"><i/> NUESTRA SELECCIÓN</div><h2>Catálogo de bebidas</h2><p>Encuentra productos por nombre o categoría.</p></div>
           <label className="shop-search"><SIcon name="search" size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar bebidas…" aria-label="Buscar bebidas"/></label>
         </div>
-        <div className="shop-filters">{categories.map(c=><button key={c} className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+        {category!=='Todas'&&<div className="shop-filters"><button className="selected" onClick={()=>setCategory('Todas')}>{category} · Quitar filtro <SIcon name="close" size={14}/></button></div>}
         {loading?<p className="shop-message">Cargando catálogo…</p>:error?<p className="shop-message">{error}</p>:!visible.length?<p className="shop-message">No hay productos para mostrar.</p>:
           <div className="shop-grid">{visible.map(p=><article className="shop-card" key={p.id}>
             <div className="shop-card-media"><ProductArt product={p}/><span className={"shop-availability "+(p.stock?"":"sold-out")}>{p.stock?"Disponible":"Agotado"}</span></div><div className="shop-card-content"><div className="shop-card-meta">{p.category} <span>·</span> {p.size}</div>
