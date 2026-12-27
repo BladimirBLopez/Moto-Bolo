@@ -104,3 +104,18 @@ label input,label select{display:block;width:100%;margin-top:6px;padding:10px;bo
 @media(max-width:600px){.content{padding:15px}.topbar{height:56px;padding:0 14px;gap:9px}.top-date{font-size:0}.top-date svg{display:none}.top-avatar{margin-left:auto}.hero{min-height:155px}.hero-copy{padding:20px;max-width:85%}.hero p{font-size:13px}.artwork{width:45%;opacity:.45}.panels,.pos-layout{grid-template-columns:1fr}.card{padding:15px}.section-heading{align-items:flex-end}.primary{padding:9px 11px}.metric strong{font-size:21px}.page-head{align-items:flex-start;flex-wrap:wrap}.metrics{gap:9px}.metric{padding:12px}}
 .admin-store-link{display:block;color:#e7c477;text-decoration:none;font-size:13px;font-weight:650;margin-bottom:18px}.admin-store-link:hover{text-decoration:underline}
 .admin-view-store{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;text-decoration:none;color:#725018;background:#f8ebcc;border:1px solid #dfc68f;border-radius:8px;padding:8px 11px;font-size:13px;font-weight:700}.admin-view-store:hover{background:#f1dfb4}@media(max-width:600px){.topbar .admin-view-store{margin-left:auto;padding:7px 9px}.topbar .top-avatar{display:none}.topbar .top-date{display:none}}
+
+/* Identidad compartida con la tienda */
+.shell{--dark:#2e2027;--ink:#302725;--muted:#70645b;--line:#e3dbd0;--paper:#f7f4ee;background:var(--paper)}
+.shell .sidebar{background:var(--dark)}
+.shell .brand-mark{background:transparent;box-shadow:none;color:#dfbb7f;width:43px;height:47px}
+.shell .brand strong{font-family:Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:1px}
+.shell .brand{border-color:#49343c}
+.shell nav button.active{background:#49323b;color:#f1cf94}
+.shell nav button:hover{background:#402d35}
+.shell .hero{background:linear-gradient(110deg,#302129 0%,#3e2930 58%,#63432f 100%);border-color:#614b40}
+.shell .hero h1{font-weight:400;letter-spacing:-1.5px}
+.shell .metric,.shell .card{background:#fffdf8}
+.shell .primary{background:#d8b476;border-color:#bd9657;color:#30231e}
+.shell .primary:hover:not(:disabled){background:#e2c18a}
+.shell .kicker{color:#865d31}

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../lib/icons';
+import { BrandEmblem } from './ShopArtwork';
 import { createDemo } from '../lib/demo';
 import { applyAction } from '../lib/operations';
 
@@ -16,7 +17,7 @@ const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateStrin
 const storageKey = 'moto-bolo-demo-v1';
 
 function Brand() {
-  return <div className="brand"><div className="brand-mark"><Icon name="bottle" size={26}/></div><div><strong>MOTO BOLO</strong><small>GESTIÓN COMERCIAL</small></div></div>;
+  return <div className="brand"><div className="brand-mark"><BrandEmblem size={38}/></div><div><strong>MOTO BOLO</strong><small>GESTIÓN COMERCIAL</small></div></div>;
 }
 function Artwork() {
   return <svg className="artwork" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

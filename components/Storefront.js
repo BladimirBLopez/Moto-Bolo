@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { BrandEmblem, HeroIllustration } from './ShopArtwork';
 import { createDemo } from '../lib/demo';
 
 const icons = {
@@ -61,13 +62,7 @@ function ProductArt({product, large=false}) {
   </div>;
 }
 function HeroArt() {
-  return <div className="shop-hero-art" aria-hidden="true">
-    <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-orbit orbit-three"/>
-    <div className="hero-bottle hero-bottle-back"><BottleArt tone="wine" kind="Vino" label="RESERVA" id="heroWine"/></div>
-    <div className="hero-bottle hero-bottle-front"><BottleArt tone="amber" kind="Whisky" label="MOTO BOLO" id="heroWhisky"/></div>
-    <div className="hero-bottle hero-bottle-side"><BottleArt tone="clear" kind="Vodka" label="SELECT" id="heroVodka"/></div>
-    <div className="hero-plinth"/>
-  </div>;
+  return <div className="shop-hero-art"><HeroIllustration/><div className="art-caption"><span>FIG. 01</span><i/> SELECCIÓN MOTO BOLO</div></div>;
 }
 const demoCatalog = () => {
   try {
@@ -108,16 +103,16 @@ export default function Storefront() {
   return <div className="shop">
     <div className="shop-strip"><div className="shop-container"><span>{demoMode ? "Catálogo de demostración" : "Catálogo de bebidas"} · Moto Bolo</span><span>Venta responsable · +18</span></div></div>
     <header className="shop-header"><div className="shop-container shop-header-inner">
-      <a className="shop-brand" href="/"><span className="shop-brand-mark"><SIcon name="bottle" size={27}/></span><span><b>MOTO BOLO</b><small>LICORERÍA</small></span></a>
+      <a className="shop-brand" href="/"><span className="shop-brand-mark"><BrandEmblem size={42}/></span><span><b>MOTO BOLO</b><small>LICORERÍA</small></span></a>
       <nav className="shop-nav"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a><Link href="/admin">Administración</Link></nav>
       <button className="shop-cart-button" onClick={()=>setDrawer(true)}><SIcon name="bag"/><span>Mi pedido</span><b>{count}</b></button>
     </div></header>
     <main className="shop-container shop-main">
       <section className="shop-hero" id="inicio">
         <div className="shop-hero-copy"><div className="shop-eyebrow"><i/> MOTO BOLO · LICORERÍA</div>
-          <h1>Bebidas para cada <em>ocasión.</em></h1>
-          <p>Explora nuestro catálogo, elige tus favoritos y consulta tu pedido por WhatsApp.</p>
-          <a className="shop-hero-cta" href="#catalogo">Explorar catálogo <SIcon name="arrow" size={19}/></a>
+          <h1>Una selección para cada <em>ocasión.</em></h1>
+          <p>Descubre el catálogo de Moto Bolo y consulta tus favoritos desde tu pedido.</p>
+          <a className="shop-hero-cta" href="#catalogo">Ver catálogo <SIcon name="arrow" size={19}/></a>
         </div><HeroArt/>
       </section>
       <section className="shop-catalog" id="catalogo">
@@ -127,8 +122,8 @@ export default function Storefront() {
         <div className="shop-filters">{categories.map(c=><button key={c} className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div>
         {loading?<p className="shop-message">Cargando catálogo…</p>:error?<p className="shop-message">{error}</p>:!visible.length?<p className="shop-message">No hay productos para mostrar.</p>:
           <div className="shop-grid">{visible.map(p=><article className="shop-card" key={p.id}>
-            <ProductArt product={p}/><div className="shop-card-content"><div className="shop-card-meta">{p.category} <span>·</span> {p.size}</div>
-              <h3>{p.name}</h3><div className="shop-card-bottom"><strong>{money(p.price)}</strong>
+            <div className="shop-card-media"><ProductArt product={p}/><span className={"shop-availability "+(p.stock?"":"sold-out")}>{p.stock?"Disponible":"Agotado"}</span></div><div className="shop-card-content"><div className="shop-card-meta">{p.category} <span>·</span> {p.size}</div>
+              <h3>{p.name}</h3><div className="shop-card-bottom"><div className="shop-price"><small>Precio</small><strong>{money(p.price)}</strong></div>
                 <button disabled={!p.stock || (cart[p.id]||0)>=p.stock} onClick={()=>change(p,1)} aria-label={'Agregar '+p.name}><SIcon name="plus" size={17}/> {p.stock?'Agregar':'Agotado'}</button></div>
             </div></article>)}</div>}
       </section>
