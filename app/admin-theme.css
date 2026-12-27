@@ -16,7 +16,6 @@
 .shell .metric,.shell .card{background:#f8faf5}
 .shell .sidebar nav button.active{background:#c9dfc8}
 .shell .sidebar nav button:hover{background:#d1e3d0}
-.shell .topbar .top-avatar{background:#cce1c8;color:#21482d}
 
 html[data-admin-theme=dark] .shell{
   --paper:#101b16;--surface:#1b2b22;--dark:#1b2b22;--ink:#e5eee5;

@@ -26,9 +26,6 @@ const storageKey = 'moto-bolo-demo-v1';
 function Brand() {
   return <div className="brand"><div className="brand-mark"><img src="/motobolo-logo.webp" alt="" width="44" height="44"/></div><div><strong>MotoBolo</strong><small>GESTIÓN COMERCIAL</small></div></div>;
 }
-function Artwork() {
-  return <div className="admin-hero-logo" aria-hidden="true"><img src="/motobolo-logo.webp" alt="" width="132" height="132"/></div>;
-}
 function ProductVisual({ product, small = false }) {
   if (product.image) return <div className={'product-visual ' + (small ? 'small' : '')}><img src={product.image} alt=""/></div>;
   return <div className={'product-visual ' + (product.color || 'gold') + (small ? ' small' : '')}>
@@ -176,10 +173,10 @@ export default function Home() {
           <div className="nav-label">{area}</div>
           {adminGroups.filter(g=>g.area===area).map(g=><button key={g.id} aria-current={currentGroup?.id===g.id?'true':undefined} className={currentGroup?.id===g.id?'active':''} onClick={() => go(lastPage.current[g.id]||g.pages[0])}><Icon name={g.icon}/><span>{g.label}</span>{currentGroup?.id===g.id && <i/>}</button>)}
         </div>)}</nav>
-        <div className="side-bottom"><a className="admin-store-link" href="/" target="_blank" rel="noreferrer">Ver tienda pública ↗</a><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div><div className="profile"><div className="avatar">MB</div><div><b>Moto Bolo</b><small>Administración</small></div></div></div>
+        <div className="side-bottom"><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
-      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button><div className="top-avatar">MB</div></header>
+      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button></header>
       <div className="content">
         {currentGroup?.pages.length>1&&<nav className="module-tabs" aria-label={currentGroup.label}>
           <span>{currentGroup.label}</span>{currentGroup.pages.map(id=><button key={id} className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={()=>go(id)}>{moduleInfo(id).label}</button>)}
@@ -187,7 +184,7 @@ export default function Home() {
         {error && <div className="error">{error}<button onClick={() => setError('')} aria-label="Cerrar"><Icon name="close" size={16}/></button></div>}
         {!data && !error && <p>Cargando Moto Bolo…</p>}
         {data && page==='dashboard' && <>
-          <section className="hero"><div className="hero-copy"><div className="eyebrow"><span/> CENTRO DE OPERACIONES</div><h1>Resumen de tu negocio</h1><p>Ventas, inventario y actividad comercial de MotoBolo.</p></div><Artwork/></section>
+          <section className="hero"><div className="hero-copy"><div className="eyebrow"><span/> CENTRO DE OPERACIONES</div><h1>Resumen de tu negocio</h1><p>Ventas, inventario y actividad comercial.</p></div></section>
           <div className="section-heading"><div><div className="kicker">RESUMEN DIARIO</div><h2>Actividad de hoy</h2></div><button className="primary" onClick={() => go(data.cash.open?'sales':'cash')}><Icon name={data.cash.open?'plus':'cash'} size={18}/> {data.cash.open?'Nueva venta':'Abrir caja'}</button></div>
           {pendingOrders>0&&<div className="work-alert"><Icon name="receipt"/><div><b>{pendingOrders} pedidos por atender</b><small>Revisa los pedidos de la tienda web.</small></div><button className="subtle" onClick={()=>go('orders')}>Ver pedidos <Icon name="arrow" size={16}/></button></div>}
           <div className="metrics">
