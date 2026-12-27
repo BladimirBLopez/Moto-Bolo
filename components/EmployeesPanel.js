@@ -15,27 +15,50 @@ export function EmployeeSelect({staff,value,onChange}) {
   </label>;
 }
 export default function EmployeesPanel({data,act,busy}) {
-  const [form,setForm]=useState(false);
+  const [form,setForm]=useState(false), [query,setQuery]=useState(''), [filter,setFilter]=useState('all');
+  const [historyLimit,setHistoryLimit]=useState(10);
   const staff=data.staff;
   if(!staff)return <section className="card"><p>Ejecuta db/003_employees.sql en Neon para habilitar empleados y turnos.</p></section>;
   async function create(e) {
     e.preventDefault();const f=new FormData(e.currentTarget);
     if(await act({type:'employee',code:String(f.get('code')).trim(),name:String(f.get('name')).trim()},'Ficha registrada.'))setForm(false);
   }
-  return <div className="business-stack">
+  const openShifts=staff.shifts.filter(s=>!s.endedAt);
+  const activeCount=staff.employees.filter(e=>e.active).length;
+  const visible=staff.employees.filter(e=>
+    (e.name+' '+e.code).toLocaleLowerCase('es').includes(query.trim().toLocaleLowerCase('es'))&&
+    (filter==='all'||(filter==='inactive'?!e.active:filter==='on'?openShifts.some(s=>s.employeeId===e.id):e.active&&!openShifts.some(s=>s.employeeId===e.id))));
+  return <div className="business-stack staff-workspace">
+    <div className="staff-summary">
+      <div className="card"><small>Empleados activos</small><strong>{activeCount}</strong></div>
+      <div className="card"><small>Turnos abiertos</small><strong>{openShifts.length}</strong></div>
+      <div className="card"><small>Fichas inactivas</small><strong>{staff.employees.length-activeCount}</strong></div>
+    </div>
     <section className="card business-form" data-form-scope>
       <button className="subtle" data-discard={form?'':undefined} onClick={()=>setForm(!form)}>{form?'Cerrar formulario':'+ Nueva ficha'}</button>
       {form&&<form onSubmit={create}><label>Código interno<input name="code" required maxLength="30"/></label>
         <label>Nombre visible<input name="name" required maxLength="80"/></label>
         <button className="primary" disabled={busy}>Guardar ficha</button></form>}
     </section>
-    <section className="card business-list"><h3>Empleados y turnos</h3>
+    <section className="card business-list"><h3>Equipo y turnos</h3>
+      <div className="staff-filters">
+        <label>Buscar empleado<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nombre o código"/></label>
+        <label>Estado<select value={filter} onChange={e=>setFilter(e.target.value)}>
+          <option value="all">Todos</option><option value="on">Con turno abierto</option>
+          <option value="off">Activos sin turno</option><option value="inactive">Inactivos</option>
+        </select></label>
+      </div>
       {!staff.employees.length&&<p className="business-empty">Todavía no hay fichas.</p>}
-      {staff.employees.map(e=>{
+      {!!staff.employees.length&&!visible.length&&<p className="business-empty">No hay empleados que coincidan con los filtros.</p>}
+      {visible.map(e=>{
         const shift=staff.shifts.find(s=>s.employeeId===e.id&&!s.endedAt);
+        const activity=employeeActivity(data,e.id);
         return <div className="business-entry" key={e.id}><div className="business-entry-head"><b>{e.name} · {e.code}</b>
           <span className="pill">{!e.active?'Inactivo':shift?'Turno abierto':'Sin turno'}</span></div>
           {shift&&<small>Inicio {date(shift.startedAt)}</small>}
+          <details className="staff-activity"><summary>Actividad comercial</summary>
+            <small>{activity.count} ventas · Neto tras devoluciones {money(activity.net)}</small>
+          </details>
           <div className="business-actions">
             {e.active&&<button className="primary" disabled={busy} onClick={()=>act({type:shift?'shiftEnd':'shiftStart',employeeId:e.id},shift?'Turno cerrado.':'Turno iniciado.')}>{shift?'Cerrar turno':'Iniciar turno'}</button>}
             {!shift&&<button className="subtle" disabled={busy} onClick={()=>act({type:'employeeActive',employeeId:e.id,active:!e.active},'Ficha actualizada.')}>{e.active?'Desactivar':'Activar'}</button>}
@@ -43,17 +66,16 @@ export default function EmployeesPanel({data,act,busy}) {
         </div>;
       })}
     </section>
-    <section className="card business-list"><h3>Actividad comercial acumulada</h3>
-      <p className="business-empty">La atribución se selecciona manualmente al vender o entregar un pedido.</p>
-      {[...staff.employees,{id:null,name:'Sin asignar',code:''}].map(e=>{const a=employeeActivity(data,e.id);
-        return <div className="business-entry" key={e.id||'none'}><b>{e.name}</b><small>{a.count} ventas · Neto tras devoluciones {money(a.net)}</small></div>;
-      })}
-    </section>
-    <section className="card business-list"><h3>Historial de turnos</h3>
-      {staff.shifts.length?staff.shifts.map(s=><div className="business-entry" key={s.id}>
+    <section className="card business-list"><details><summary className="staff-history-title">Historial de turnos</summary>
+      {staff.shifts.length?staff.shifts.slice(0,historyLimit).map(s=><div className="business-entry" key={s.id}>
         <b>{staff.employees.find(e=>e.id===s.employeeId)?.name}</b>
         <small>{date(s.startedAt)} · {s.endedAt?date(s.endedAt):'Abierto'}</small>
       </div>):<p className="business-empty">Todavía no hay turnos.</p>}
+      {staff.shifts.length>historyLimit&&<button className="subtle" onClick={()=>setHistoryLimit(n=>n+10)}>Ver más turnos</button>}
+    </details>
+    <details className="staff-activity"><summary>Ventas sin asignar</summary>
+      <small>{employeeActivity(data,null).count} ventas · Neto tras devoluciones {money(employeeActivity(data,null).net)}</small>
+    </details>
     </section>
   </div>;
 }
