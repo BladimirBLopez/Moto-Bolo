@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons';
 
 import { createDemo } from '../lib/demo';
-import { applyBusinessAction, withBusiness } from '../lib/business';
+import { applyStaffAction, withStaff } from '../lib/employees';
+import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
 
 const nav = [
   ['dashboard', 'Resumen', 'dashboard'], ['sales', 'Punto de venta', 'sales'],
   ['products', 'Productos', 'box'], ['stock', 'Inventario', 'stock'],
-  ['purchases', 'Compras y proveedores', 'box'], ['orders', 'Pedidos web', 'receipt'], ['cash', 'Caja', 'cash'], ['expenses', 'Gastos', 'cash'], ['returns', 'Devoluciones', 'stock'], ['reports', 'Reportes', 'chart']
+  ['employees', 'Empleados', 'people'], ['purchases', 'Compras y proveedores', 'box'], ['orders', 'Pedidos web', 'receipt'], ['cash', 'Caja', 'cash'], ['expenses', 'Gastos', 'cash'], ['returns', 'Devoluciones', 'stock'], ['reports', 'Reportes', 'chart']
 ];
 const money = n => 'Bs ' + Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
@@ -56,14 +57,15 @@ export default function Home() {
   const [search, setSearch] = useState(''), [cart, setCart] = useState({}), [payment, setPayment] = useState('Efectivo');
   const [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
   const pending = useRef(null), inFlight = useRef(false);
+  const [employeeId,setEmployeeId]=useState('');
   useEffect(() => {
     fetch('/api/store').then(r => r.json()).then(result => {
       if (result.error) throw Error(result.error);
       if (result.mode === 'neon') { setMode('neon'); setData(result.data); }
       else {
         setMode('demo');
-        try { const saved = localStorage.getItem(storageKey); setData(withBusiness(saved ? JSON.parse(saved) : createDemo())); }
-        catch { setData(withBusiness(createDemo())); }
+        try { const saved = localStorage.getItem(storageKey); setData(withStaff(saved ? JSON.parse(saved) : createDemo())); }
+        catch { setData(withStaff(createDemo())); }
       }
     }).catch(e => setError(e.message || 'No se pudo cargar el sistema.'));
   }, []);
@@ -71,6 +73,7 @@ export default function Home() {
   const go = p => { setPage(p); setSearch(''); setMenu(false); setError(''); };
   async function act(action, message) {
     if(inFlight.current)return false;
+    if(employeeId&&(action.type==='sale'||(action.type==='orderStatus'&&action.status==='Entregado')))action={...action,employeeId:Number(employeeId)};
     inFlight.current=true;
     const key=JSON.stringify(action);
     if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};
@@ -82,8 +85,9 @@ export default function Home() {
         const result = await r.json(); if (!r.ok || result.error) throw Error(result.error || 'No se pudo guardar.');
         setData(result.data);
       } else {
-        const next = applyBusinessAction(data, action); localStorage.setItem(storageKey, JSON.stringify(next)); setData(next);
+        const next = applyStaffAction(data, action); localStorage.setItem(storageKey, JSON.stringify(next)); setData(next);
       }
+      if(action.type==='shiftEnd'&&Number(employeeId)===action.employeeId)setEmployeeId('');
       pending.current=null; setModal(''); setNotice(message); return true;
     } catch (e) { setError(e.message); return false; } finally { inFlight.current=false; setBusy(false); }
   }
@@ -139,7 +143,7 @@ export default function Home() {
             {page==='sales' ? <div className="product-grid">{filtered.map(p => <button key={p.id} className="product-tile" disabled={!p.stock} onClick={() => add(p,1)}><ProductVisual product={p}/><b>{p.name}</b><small>{p.size} · {p.stock} uds.</small><strong>{money(p.price)}</strong></button>)}</div> :
             <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{['stock','products'].includes(page)&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}{page==='products'&&<td>{data.business&&<button className="subtle" onClick={()=>setModal('barcode:'+p.id)}>Código</button>}</td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
           </section>
-          {page==='sales' && <section className="card cart"><h3>Carrito de venta</h3>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
+          {page==='sales' && <section className="card cart"><h3>Carrito de venta</h3><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
             {cartItems.length ? cartItems.map(({product:p,qty})=><div className="cart-row" key={p.id}><div><b>{p.name}</b><small>{money(p.price*qty)}</small></div><div className="stepper"><button onClick={()=>add(p,-1)}>−</button>{qty}<button onClick={()=>add(p,1)}>+</button></div></div>) : <p>Selecciona un producto para comenzar.</p>}
             <div className="cart-total"><span>Total</span><strong>{money(total)}</strong></div><label>Método de pago<select value={payment} onChange={e=>setPayment(e.target.value)}>{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</select></label>
             <button className="primary full" disabled={!cartItems.length||busy||!data.cash.open} onClick={checkout}><Icon name="check" size={18}/> Confirmar venta</button></section>}
@@ -151,11 +155,12 @@ export default function Home() {
           <section className="card recent"><h3>Ventas de hoy</h3><SalesTable sales={recent.filter(s=>sameDay(s.date,new Date()))}/></section></>}
         {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes</h1><p>Consulta y exporta el historial de ventas.</p></div><button className="primary" onClick={exportSales}><Icon name="download" size={18}/> Exportar CSV</button></div>
           <section className="card chart-card"><h3>Ventas de la semana</h3><Chart sales={data.sales}/></section><section className="card recent"><h3>Historial de ventas</h3><SalesTable sales={recent}/></section></>}
+        {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
         {data&&['purchases','orders','expenses','returns'].includes(page)&&<>
           <div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div></div>
-          <BusinessPanel key={page} page={page} data={data} act={act} busy={busy}/>
+          <BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>
         </>}
-        {data?.business&&['cash','stock','reports'].includes(page)&&<BusinessPanel key={page} page={page} data={data} act={act} busy={busy}/>}
+        {data?.business&&['cash','stock','reports'].includes(page)&&<BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>}
       </div></main>
     </div>
     {modal && data && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><div className="dialog"><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):modal.startsWith('barcode:')?'Código de barras':'Ajustar inventario'}</h3><button className="subtle" onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>

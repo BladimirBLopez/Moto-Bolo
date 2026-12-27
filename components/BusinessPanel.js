@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { expectedCash, replenishment } from '../lib/business';
+import { EmployeeSelect } from './EmployeesPanel';
 
 const money=n=>'Bs '+Number(n||0).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=d=>new Date(d).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'short'});
@@ -12,7 +13,6 @@ function Payment({name='payment'}) {
 }
 function Lines({products}) {
   const [lines,setLines]=useState([{productId:products[0]?.id||0,qty:1,cost:products[0]?.cost||0}]);
-  const ref=useRef(lines);ref.current=lines;
   function update(index,patch){setLines(ls=>ls.map((l,i)=>i===index?{...l,...patch}:l));}
   function add(){const p=products.find(p=>!lines.some(l=>l.productId===p.id));if(p)setLines([...lines,{productId:p.id,qty:1,cost:p.cost}]);}
   return <div className="business-lines">
@@ -49,7 +49,7 @@ function OrderRow({order:o,act,busy}) {
       <button className="subtle" disabled={busy} onClick={()=>change('Cancelado')}>Cancelar</button></div>}
   </div>;
 }
-export default function BusinessPanel({page,data,act,busy}) {
+export default function BusinessPanel({page,data,act,busy,employeeId,setEmployeeId}) {
   const b=data.business;
   const [saleId,setSaleId]=useState('');
   if(!b)return <section className="card"><p>Para habilitar estos módulos ejecuta db/002_business.sql en Neon.</p></section>;
@@ -62,7 +62,7 @@ export default function BusinessPanel({page,data,act,busy}) {
     <List title="Proveedores">{b.suppliers.length?b.suppliers.map(s=><div className="business-entry" key={s.id}><b>{s.name}</b><small>{s.phone||'Sin teléfono'}</small></div>):<Empty>Registra un proveedor para comenzar.</Empty>}</List>
     <List title="Compras registradas">{b.purchases.length?b.purchases.map(p=><div className="business-entry" key={p.id}><b>Compra #{p.id} · {b.suppliers.find(s=>s.id===p.supplierId)?.name}</b><small>{date(p.date)} · {p.reference||'Sin referencia'} · {p.payment||'Por pagar'} · {money(p.total)}</small></div>):<Empty>Aún no hay compras.</Empty>}</List>
   </div>;
-  if(page==='orders')return <List title="Pedidos de la tienda">{b.orders.length?b.orders.map(o=><OrderRow key={o.id} order={o} act={act} busy={busy}/>):<Empty>Aún no hay solicitudes web.</Empty>}</List>;
+  if(page==='orders')return <div className="business-stack"><section className="card"><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/></section><List title="Pedidos de la tienda">{b.orders.length?b.orders.map(o=><OrderRow key={o.id} order={o} act={act} busy={busy}/>):<Empty>Aún no hay solicitudes web.</Empty>}</List></div>;
   if(page==='expenses')return <div className="business-stack">
     <PanelForm title="Registrar gasto" busy={busy} onSubmit={f=>act({type:'expense',description:field(f,'description'),category:field(f,'category'),amount:number(f,'amount'),payment:field(f,'payment')},'Gasto registrado.')}>
       <label>Descripción<input name="description" required/></label><label>Categoría<input name="category" required placeholder="Transporte, alquiler…"/></label>

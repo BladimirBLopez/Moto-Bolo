@@ -70,3 +70,12 @@ Después del esquema inicial, ejecuta **db/002_business.sql** en el SQL Editor d
 - Sigue pendiente el acceso de empleados, facturación fiscal, liquidación de compras por pagar, clientes y sucursales. El panel actual es un prototipo y no debe usarse con datos reales sin acceso de usuarios.
 
 Las pruebas incluyen operaciones de la migración sobre PostgreSQL local mediante PGlite.
+
+## Empleados y turnos
+
+Después de 002_business.sql, ejecuta **db/003_employees.sql** en el SQL Editor de la misma base y rama de Neon. Conserva las ventas anteriores como sin asignar.
+
+- En Empleados puedes crear fichas con código único, activar o desactivar y abrir o cerrar turnos.
+- En Punto de venta y Pedidos web puedes seleccionar manualmente un operador con turno abierto.
+- La actividad acumulada muestra ventas y neto después de devoluciones por operador.
+- La selección es manual y no verifica la identidad del empleado. El panel sigue siendo un prototipo sin inicio de sesión.
