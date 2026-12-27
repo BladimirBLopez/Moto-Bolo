@@ -6,7 +6,7 @@ const date=d=>new Date(d).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'s
 export function EmployeeSelect({staff,value,onChange}) {
   const ids=new Set((staff?.shifts||[]).filter(s=>!s.endedAt).map(s=>s.employeeId));
   const available=(staff?.employees||[]).filter(e=>e.active&&ids.has(e.id));
-  if(!staff)return null;
+  if(!available.length)return null;
   return <label>Operador registrado
     <select value={value} onChange={e=>onChange(e.target.value)}>
       <option value="">Sin asignar</option>

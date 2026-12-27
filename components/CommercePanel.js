@@ -4,7 +4,7 @@ import { businessDate, purchaseBalance } from '../lib/commerce';
 const money=n=>'Bs '+Number(n||0).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=d=>new Date(d).toLocaleDateString('es-BO');
 export function CustomerSelect({commerce,value,onChange}) {
-  if(!commerce)return null;
+  if(!commerce?.customers.length)return null;
   return <label>Cliente (opcional)<select value={value} onChange={e=>onChange(e.target.value)}>
     <option value="">Venta sin cliente</option>{commerce.customers.map(c=><option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
   </select></label>;

@@ -6,7 +6,7 @@
     "dev": "node node_modules/next/dist/bin/next dev",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start",
-    "test": "node --test tests/operations.test.mjs tests/business.test.mjs tests/business-sql.test.mjs tests/employees.test.mjs tests/commerce.test.mjs tests/notifications.test.mjs"
+    "test": "node --test tests/operations.test.mjs tests/business.test.mjs tests/business-sql.test.mjs tests/employees.test.mjs tests/commerce.test.mjs tests/notifications.test.mjs tests/admin-navigation.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",

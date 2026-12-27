@@ -5,6 +5,8 @@ import { Moon, Sun } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import { Icon } from '../lib/icons';
 import { duplicateProductGroups } from '../lib/catalog';
+import { adminGroups, moduleInfo, groupFor } from '../lib/adminNavigation';
+import { replenishment } from '../lib/business';
 
 import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
@@ -14,19 +16,7 @@ import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
 
-const nav = [
-  ['banners','Banners web','stock'],
-  ['customers','Clientes','people'], ['payables','Cuentas por pagar','cash'], ['promotions','Promociones','box'],
-  ['dashboard', 'Resumen', 'dashboard'], ['sales', 'Punto de venta', 'sales'],
-  ['products', 'Productos', 'box'], ['stock', 'Inventario', 'stock'],
-  ['employees', 'Empleados', 'people'], ['purchases', 'Compras y proveedores', 'box'], ['orders', 'Pedidos web', 'receipt'], ['cash', 'Caja', 'cash'], ['expenses', 'Gastos', 'cash'], ['returns', 'Devoluciones', 'stock'], ['reports', 'Reportes', 'chart']
-];
-const navigationGroups = [
-  ['General', ['dashboard']],
-  ['Comercial', ['sales','orders','customers','promotions','purchases','payables','returns']],
-  ['Gestión', ['products','stock','cash','expenses','employees','banners']],
-  ['Análisis', ['reports']]
-];
+const navigationAreas=['Operación','Gestión','Análisis'];
 const money = n => 'Bs ' + Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
 const time = d => new Date(d).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
@@ -81,8 +71,10 @@ export default function Home() {
   const [data, setData] = useState(null), [mode, setMode] = useState(''), [page, setPage] = useState('dashboard');
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [modal, setModal] = useState('');
   const [search, setSearch] = useState(''), [cart, setCart] = useState({}), [payment, setPayment] = useState('Efectivo');
+  const [onlyLow,setOnlyLow]=useState(false);
   const [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
   const pending = useRef(null), inFlight = useRef(false);
+  const revision=useRef(0), lastPage=useRef({});
   const [employeeId,setEmployeeId]=useState('');
   const [customerId,setCustomerId]=useState(''), [receipt,setReceipt]=useState(null);
   useEffect(() => {
@@ -97,11 +89,37 @@ export default function Home() {
     }).catch(e => setError(e.message || 'No se pudo cargar el sistema.'));
   }, []);
   useEffect(() => { if (notice) { toast.success(notice); setNotice(''); } }, [notice]);
-  const go = p => { setPage(p); setSearch(''); setMenu(false); setError(''); };
+  useEffect(()=>{
+    if(!employeeId||!data?.staff)return;
+    const active=data.staff.employees.some(e=>e.id===Number(employeeId)&&e.active&&data.staff.shifts.some(s=>s.employeeId===e.id&&!s.endedAt));
+    if(!active)setEmployeeId('');
+  },[data?.staff,employeeId]);
+  const go = p => {
+    lastPage.current[groupFor(p)?.id]=p;
+    setPage(p);setSearch('');setOnlyLow(false);setMenu(false);setError('');
+    window.scrollTo({top:0,behavior:'instant'});
+  };
+  const currentGroup=groupFor(page);
+  useEffect(()=>{
+    if(mode!=='neon'||modal)return;
+    let active=true,running=false;
+    async function refresh(){
+      if(document.hidden||inFlight.current||running)return;
+      const version=revision.current;running=true;
+      try{
+        const r=await fetch('/api/store',{cache:'no-store'}), result=await r.json();
+        if(active&&r.ok&&result.mode==='neon'&&!result.error&&!inFlight.current&&version===revision.current)setData(result.data);
+      }catch{}finally{running=false;}
+    }
+    const timer=setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+    return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+  },[mode,modal]);
   async function act(action, message) {
     if(inFlight.current)return false;
+    revision.current++;
     if(employeeId&&(action.type==='sale'||(action.type==='orderStatus'&&action.status==='Entregado')))action={...action,employeeId:Number(employeeId)};
-    if(customerId&&(action.type==='sale'||(action.type==='orderStatus'&&action.status==='Entregado')))action={...action,customerId:Number(customerId)};
+    if(customerId&&action.type==='sale')action={...action,customerId:Number(customerId)};
     inFlight.current=true;
     const key=JSON.stringify(action);
     if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};
@@ -116,7 +134,7 @@ export default function Home() {
         const next = applyCommerceAction(data, action); localStorage.setItem(storageKey, JSON.stringify(next)); setData(next);
       }
       if(action.type==='shiftEnd'&&Number(employeeId)===action.employeeId)setEmployeeId('');
-      if(action.type==='sale'||(action.type==='orderStatus'&&action.status==='Entregado'))setCustomerId('');
+      if(action.type==='sale')setCustomerId('');
       pending.current=null; setModal(''); setNotice(message); return true;
     } catch (e) { setError(e.message); return false; } finally { inFlight.current=false; setBusy(false); }
   }
@@ -124,13 +142,24 @@ export default function Home() {
   const todayTotal = today.reduce((n,s) => n+s.total,0);
   const profit = today.reduce((n,s) => n+s.items.reduce((v,i) => v+(i.price-i.cost)*i.qty,0),0);
   const low = data?.products.filter(p => p.stock <= p.min) || [];
+  const pendingOrders=(data?.business?.orders||[]).filter(o=>['Pendiente','Confirmado','Preparando'].includes(o.status)).length;
+  const suggested=page==='stock'&&data?new Map(replenishment(data.products,data.sales,data.business?.returns||[]).map(p=>[p.id,p.suggested])):new Map();
   const duplicateGroups=data&&page==='products'?duplicateProductGroups(data.products):[];
   const recent = [...(data?.sales || [])].sort((a,b) => new Date(b.date)-new Date(a.date));
-  const filtered = (data?.products || []).filter(p => (p.name+' '+p.category+' '+(p.barcode||'')).toLowerCase().includes(search.toLowerCase()));
+  const filtered = (data?.products || []).filter(p => (page!=='stock'||!onlyLow||p.stock<=p.min)&&(p.name+' '+p.category+' '+(p.barcode||'')).toLowerCase().includes(search.toLowerCase()));
   const cartItems = Object.entries(cart).map(([id,qty]) => ({ product: data?.products.find(p => p.id === Number(id)), qty })).filter(i => i.product && i.qty > 0);
   const priceOf=p=>effectivePrice(p,data?.commerce?.promotions||[]);
   const total = cartItems.reduce((n,i) => n+i.qty*priceOf(i.product),0);
   function add(p, delta) { setCart(c => ({...c, [p.id]: Math.max(0, Math.min(p.stock, (c[p.id] || 0)+delta))})); }
+  function scanProduct(e){
+    if(page!=='sales'||e.key!=='Enter'||!search.trim())return;
+    const matches=data.products.filter(p=>p.barcode&&String(p.barcode).trim()===search.trim());
+    if(matches.length!==1)return;
+    e.preventDefault();
+    const p=matches[0];
+    if((cart[p.id]||0)>=p.stock){toast.error('No hay más unidades disponibles.');return;}
+    add(p,1);setSearch('');toast.success('Producto agregado', {id:'scan',description:p.name});
+  }
   async function checkout() {
     if (await act({type:'sale', payment, items:cartItems.map(i => ({productId:i.product.id,qty:i.qty}))}, 'Venta registrada correctamente.')) setCart({});
   }
@@ -143,20 +172,24 @@ export default function Home() {
     <div className="shell">
       <aside className={'sidebar '+(menu?'show':'')}><Brand/>
         {menu&&<button className="sidebar-close" onClick={()=>setMenu(false)}><Icon name="close" size={17}/> Cerrar menú</button>}
-        <nav aria-label="Navegación administrativa">{navigationGroups.map(([group,ids])=><div className="nav-group" key={group}>
-          <div className="nav-label">{group}</div>
-          {ids.map(id=>{const [,label,icon]=nav.find(n=>n[0]===id);return <button key={id} aria-current={page===id?'page':undefined} className={page===id?'active':''} onClick={() => go(id)}><Icon name={icon}/><span>{label}</span>{page===id && <i/>}</button>;})}
+        <nav aria-label="Navegación administrativa">{navigationAreas.map(area=><div className="nav-group" key={area}>
+          <div className="nav-label">{area}</div>
+          {adminGroups.filter(g=>g.area===area).map(g=><button key={g.id} aria-current={currentGroup?.id===g.id?'true':undefined} className={currentGroup?.id===g.id?'active':''} onClick={() => go(lastPage.current[g.id]||g.pages[0])}><Icon name={g.icon}/><span>{g.label}</span>{currentGroup?.id===g.id && <i/>}</button>)}
         </div>)}</nav>
         <div className="side-bottom"><a className="admin-store-link" href="/" target="_blank" rel="noreferrer">Ver tienda pública ↗</a><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div><div className="profile"><div className="avatar">MB</div><div><b>Moto Bolo</b><small>Administración</small></div></div></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
-      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{nav.find(n=>n[0]===page)?.[1]}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button><div className="top-avatar">MB</div></header>
+      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button><div className="top-avatar">MB</div></header>
       <div className="content">
+        {currentGroup?.pages.length>1&&<nav className="module-tabs" aria-label={currentGroup.label}>
+          <span>{currentGroup.label}</span>{currentGroup.pages.map(id=><button key={id} className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={()=>go(id)}>{moduleInfo(id).label}</button>)}
+        </nav>}
         {error && <div className="error">{error}<button onClick={() => setError('')} aria-label="Cerrar"><Icon name="close" size={16}/></button></div>}
         {!data && !error && <p>Cargando Moto Bolo…</p>}
         {data && page==='dashboard' && <>
           <section className="hero"><div className="hero-copy"><div className="eyebrow"><span/> CENTRO DE OPERACIONES</div><h1>Resumen de tu negocio</h1><p>Ventas, inventario y actividad comercial de MotoBolo.</p></div><Artwork/></section>
-          <div className="section-heading"><div><div className="kicker">RESUMEN DIARIO</div><h2>Actividad de hoy</h2></div><button className="primary" onClick={() => go('sales')}><Icon name="plus" size={18}/> Nueva venta</button></div>
+          <div className="section-heading"><div><div className="kicker">RESUMEN DIARIO</div><h2>Actividad de hoy</h2></div><button className="primary" onClick={() => go(data.cash.open?'sales':'cash')}><Icon name={data.cash.open?'plus':'cash'} size={18}/> {data.cash.open?'Nueva venta':'Abrir caja'}</button></div>
+          {pendingOrders>0&&<div className="work-alert"><Icon name="receipt"/><div><b>{pendingOrders} pedidos por atender</b><small>Revisa los pedidos de la tienda web.</small></div><button className="subtle" onClick={()=>go('orders')}>Ver pedidos <Icon name="arrow" size={16}/></button></div>}
           <div className="metrics">
             <Metric icon="dollar" label="Ventas del día" value={money(todayTotal)} note="Total vendido hoy" tone="amber"/>
             <Metric icon="receipt" label="Transacciones" value={today.length} note="Ventas registradas hoy" tone="blue"/>
@@ -166,12 +199,12 @@ export default function Home() {
           <div className="panels"><section className="card chart-card"><div className="card-head"><div><div className="kicker">RENDIMIENTO</div><h3>Ventas de la semana</h3></div><span className="period"><Icon name="calendar" size={15}/> 7 días</span></div><Chart sales={data.sales}/></section>
           <section className="card low-card"><div className="card-head"><div><div className="kicker">INVENTARIO</div><h3>Stock bajo</h3></div><span className="count">{low.length}</span></div>
             <div className="low-list">{low.length ? low.slice(0,4).map(p => <div className="low-row" key={p.id}><ProductVisual product={p} small/><div className="low-name"><b>{p.name}</b><small>{p.category} · {p.size}</small></div><span className="stock-pill">{p.stock} uds.</span></div>) : <p>Todos los productos tienen stock suficiente.</p>}</div>
-            <button className="text-link" onClick={() => go('stock')}>Ver inventario <Icon name="arrow" size={16}/></button>
+            <button className="text-link" onClick={() => {go('stock');setOnlyLow(true);}}>Ver stock bajo <Icon name="arrow" size={16}/></button>
           </section></div>
           <section className="card recent"><div className="card-head"><div><div className="kicker">MOVIMIENTOS</div><h3>Ventas recientes</h3></div><button className="text-link" onClick={() => go('reports')}>Ver reportes <Icon name="arrow" size={16}/></button></div><SalesTable sales={recent.slice(0,5)} onReceipt={setReceipt}/></section>
         </>}
         {data && ['products','stock','sales'].includes(page) && <>
-          <div className="page-head"><div><div className="kicker">MOTO BOLO</div><h1>{nav.find(n=>n[0]===page)[1]}</h1><p>{page==='sales'?'Agrega productos al carrito y registra la venta.':page==='products'?'Administra el catálogo de tu negocio.':'Consulta existencias y registra entradas o salidas.'}</p></div>
+          <div className="page-head"><div><h1>{moduleInfo(page).label}</h1><p>{page==='sales'?'Agrega productos al carrito y registra la venta.':page==='products'?'Administra el catálogo de tu negocio.':'Consulta existencias y registra entradas o salidas.'}</p></div>
             {page==='products' && <button className="primary" onClick={() => setModal('product')}><Icon name="plus" size={18}/> Nuevo producto</button>}</div>
           {!!duplicateGroups.length&&<details className="card duplicate-review"><summary>Posibles duplicados · {duplicateGroups.length}</summary>
             <p>Coinciden en nombre y presentación. Revisa los registros antes de modificarlos.</p>
@@ -179,9 +212,10 @@ export default function Home() {
           </details>}
           {page==='sales'&&cartItems.length>0&&<button className="mobile-cart-jump" onClick={()=>document.getElementById('sale-cart')?.scrollIntoView({behavior:'smooth'})}>
             <Icon name="sales"/> Ver carrito <b>{money(total)}</b> <Icon name="arrow" size={17}/></button>}
-          <div className={page==='sales'?'pos-layout':''}><section className="card catalog"><div className="search"><Icon name="search" size={19}/><input placeholder="Buscar producto o categoría…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+          <div className={page==='sales'?'pos-layout':''}><section className="card catalog"><div className="search"><Icon name="search" size={19}/><input aria-label="Buscar producto" placeholder={page==='sales'?'Buscar o escanear código…':'Buscar producto o categoría…'} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={scanProduct}/></div>
+            {page==='stock'&&<div className="stock-filters"><button className={!onlyLow?'selected':''} onClick={()=>setOnlyLow(false)}>Todos</button><button className={onlyLow?'selected':''} onClick={()=>setOnlyLow(true)}>Stock bajo · {low.length}</button></div>}
             {page==='sales' ? <div className="product-grid">{filtered.map(p => <button key={p.id} className="product-tile" disabled={!p.stock} onClick={() => add(p,1)}><ProductVisual product={p}/><b>{p.name}</b><small>{p.size} · {p.stock} uds.</small><strong>{money(priceOf(p))}</strong></button>)}</div> :
-            <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{['stock','products'].includes(page)&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}{page==='products'&&<td><div className="business-actions">{(data.catalogContent||mode==='demo')&&<button className="subtle" onClick={()=>setModal('content:'+p.id)}>Ficha web</button>}{data.business&&<button className="subtle" onClick={()=>setModal('barcode:'+p.id)}>Código</button>}</div></td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
+            <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{page==='stock'&&<th>Reponer</th>}{['stock','products'].includes(page)&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td>{suggested.has(p.id)?suggested.get(p.id)+' uds.':'—'}</td>}{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}{page==='products'&&<td><div className="business-actions">{(data.catalogContent||mode==='demo')&&<button className="subtle" onClick={()=>setModal('content:'+p.id)}>Ficha web</button>}{data.business&&<button className="subtle" onClick={()=>setModal('barcode:'+p.id)}>Código</button>}</div></td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
           </section>
           {page==='sales' && <section className="card cart" id="sale-cart"><h3>Carrito de venta</h3><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/><CustomerSelect commerce={data.commerce} value={customerId} onChange={setCustomerId}/>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
             {cartItems.length ? cartItems.map(({product:p,qty})=><div className="cart-row" key={p.id}><div><b>{p.name}</b><small>{money(priceOf(p)*qty)}</small></div><div className="stepper"><button onClick={()=>add(p,-1)}>−</button>{qty}<button onClick={()=>add(p,1)}>+</button></div></div>) : <p>Selecciona un producto para comenzar.</p>}
@@ -194,20 +228,20 @@ export default function Home() {
           <button className="primary" onClick={()=>setModal('cash')}>{data.cash.open?'Cerrar caja':'Abrir caja'}</button></section>
           <section className="card recent"><h3>Ventas de hoy</h3><SalesTable sales={recent.filter(s=>sameDay(s.date,new Date()))} onReceipt={setReceipt}/></section></>}
         {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes</h1><p>Consulta y exporta el historial de ventas.</p></div><button className="primary" onClick={exportSales}><Icon name="download" size={18}/> Exportar CSV</button></div>
+          {data.business&&<BusinessPanel page="reports" data={data} act={act} busy={busy}/>}
           <section className="card chart-card"><h3>Ventas de la semana</h3><Chart sales={data.sales}/></section><section className="card recent"><h3>Historial de ventas</h3><SalesTable sales={recent} onReceipt={setReceipt}/></section></>}
         {data&&['customers','payables','promotions'].includes(page)&&<>
-          <div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div></div>
+          <div className="page-head"><div><h1>{moduleInfo(page)?.label}</h1></div></div>
           <CommercePanel key={page} page={page} data={data} act={act} busy={busy}/></>}
         {data&&page==='banners'&&<>
           <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Banners web</h1></div></div>
           <BannersPanel data={data} act={act} busy={busy} demo={mode==='demo'}/></>}
         {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
         {data&&['purchases','orders','expenses','returns'].includes(page)&&<>
-          <div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div></div>
-          {page==='orders'&&data.commerce&&<section className="card order-customer"><CustomerSelect commerce={data.commerce} value={customerId} onChange={setCustomerId}/></section>}
+          <div className="page-head"><div><h1>{moduleInfo(page)?.label}</h1></div></div>
           <BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>
         </>}
-        {data?.business&&['cash','stock','reports'].includes(page)&&<BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>}
+        {data?.business&&page==='cash'&&<BusinessPanel page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>}
       </div></main>
       <nav className="mobile-dock" aria-label="Accesos rápidos">
         {[['dashboard','Inicio','dashboard'],['sales','Vender','sales'],['orders','Pedidos','receipt']].map(([id,label,icon])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)}><Icon name={icon}/><span>{label}</span></button>)}

@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { expectedCash, replenishment } from '../lib/business';
+import { expectedCash } from '../lib/business';
 import { EmployeeSelect } from './EmployeesPanel';
+import { CustomerSelect } from './CommercePanel';
 
 const money=n=>'Bs '+Number(n||0).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=d=>new Date(d).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'short'});
@@ -38,16 +39,28 @@ function PanelForm({title,children,onSubmit,busy,disabled=false}) {
 }
 function Empty({children}){return <p className="business-empty">{children}</p>;}
 function List({title,children}){return <section className="card business-list"><h3>{title}</h3>{children}</section>;}
-function OrderRow({order:o,act,busy}) {
+function OrderRow({order:o,act,busy,cashOpen,commerce}) {
   const [payment,setPayment]=useState('Efectivo');
+  const [customer,setCustomer]=useState('');
   const next={Pendiente:'Confirmado',Confirmado:'Preparando',Preparando:'Entregado'}[o.status];
-  const change=status=>act({type:'orderStatus',orderId:o.id,status,payment},'Pedido actualizado.');
+  const change=status=>act({type:'orderStatus',orderId:o.id,status,payment, ...(status==='Entregado'&&customer?{customerId:Number(customer)}:{})},'Pedido actualizado.');
   return <div className="business-entry"><div className="business-entry-head"><b>Pedido #{o.id}</b><span className="pill">{o.status}</span></div>
     <small>{date(o.date)} · {money(o.total)}</small><p>{o.items.map(i=>i.qty+' × '+i.name).join(' · ')}</p>
-    {next&&<div className="business-actions">{next==='Entregado'&&<label>Pago<select value={payment} onChange={e=>setPayment(e.target.value)}>{payments.map(p=><option key={p}>{p}</option>)}</select></label>}
-      <button className="primary" disabled={busy} onClick={()=>change(next)}>{next}</button>
+    {next&&<div className="business-actions">{next==='Entregado'&&<><label>Pago<select value={payment} onChange={e=>setPayment(e.target.value)}>{payments.map(p=><option key={p}>{p}</option>)}</select></label><CustomerSelect commerce={commerce} value={customer} onChange={setCustomer}/></>}
+      <button className="primary" disabled={busy||(next==='Entregado'&&!cashOpen)} onClick={()=>change(next)}>{next}</button>
       <button className="subtle" disabled={busy} onClick={()=>change('Cancelado')}>Cancelar</button></div>}
+    {next==='Entregado'&&!cashOpen&&<small>Abre la caja antes de entregar este pedido.</small>}
   </div>;
+}
+function OrdersList({orders,act,busy,cashOpen,commerce}) {
+  const [filter,setFilter]=useState('active');
+  const active=o=>['Pendiente','Confirmado','Preparando'].includes(o.status);
+  const visible=orders.filter(o=>filter==='all'||(filter==='active'?active(o):!active(o)));
+  return <List title="Pedidos de la tienda">
+    <div className="stock-filters">{[['active','Por atender'],['closed','Finalizados'],['all','Todos']].map(([id,label])=>
+      <button key={id} className={filter===id?'selected':''} onClick={()=>setFilter(id)}>{label}</button>)}</div>
+    {visible.length?visible.map(o=><OrderRow key={o.id} order={o} act={act} busy={busy} cashOpen={cashOpen} commerce={commerce}/>):<Empty>No hay pedidos en esta sección.</Empty>}
+  </List>;
 }
 export default function BusinessPanel({page,data,act,busy,employeeId,setEmployeeId}) {
   const b=data.business;
@@ -62,7 +75,7 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
     <List title="Proveedores">{b.suppliers.length?b.suppliers.map(s=><div className="business-entry" key={s.id}><b>{s.name}</b><small>{s.phone||'Sin teléfono'}</small></div>):<Empty>Registra un proveedor para comenzar.</Empty>}</List>
     <List title="Compras registradas">{b.purchases.length?b.purchases.map(p=><div className="business-entry" key={p.id}><b>Compra #{p.id} · {b.suppliers.find(s=>s.id===p.supplierId)?.name}</b><small>{date(p.date)} · {p.reference||'Sin referencia'} · {p.payment||'Por pagar'} · {money(p.total)}</small></div>):<Empty>Aún no hay compras.</Empty>}</List>
   </div>;
-  if(page==='orders')return <div className="business-stack"><section className="card"><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/></section><List title="Pedidos de la tienda">{b.orders.length?b.orders.map(o=><OrderRow key={o.id} order={o} act={act} busy={busy}/>):<Empty>Aún no hay solicitudes web.</Empty>}</List></div>;
+  if(page==='orders')return <div className="business-stack">{data.staff?.employees.some(e=>e.active&&data.staff.shifts.some(s=>s.employeeId===e.id&&!s.endedAt))&&<section className="card"><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/></section>}<OrdersList orders={b.orders} act={act} busy={busy} cashOpen={data.cash.open} commerce={data.commerce}/></div>;
   if(page==='expenses')return <div className="business-stack">
     <PanelForm title="Registrar gasto" busy={busy} onSubmit={f=>act({type:'expense',description:field(f,'description'),category:field(f,'category'),amount:number(f,'amount'),payment:field(f,'payment')},'Gasto registrado.')}>
       <label>Descripción<input name="description" required/></label><label>Categoría<input name="category" required placeholder="Transporte, alquiler…"/></label>
@@ -93,7 +106,6 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
       </form>}</section>
       <List title="Devoluciones">{b.returns.length?b.returns.map(r=><div className="business-entry" key={r.id}><b>Venta #{r.saleId} · {money(r.total)}</b><small>{r.reason} · {date(r.date)}</small></div>):<Empty>Aún no hay devoluciones.</Empty>}</List></div>;
   }
-  if(page==='stock')return <List title="Reposición sugerida">{replenishment(data.products,data.sales,b.returns).length?replenishment(data.products,data.sales,b.returns).map(p=><div className="business-entry" key={p.id}><b>{p.name}</b><small>Stock {p.stock} · sugerencia {Math.max(0,p.suggested)} unidades</small></div>):<Empty>No hay productos bajo el mínimo.</Empty>}</List>;
   if(page==='reports') {
     const revenue=data.sales.reduce((n,s)=>n+s.total,0)-b.returns.reduce((n,r)=>n+r.total,0);
     const gross=data.sales.reduce((n,s)=>n+s.items.reduce((v,i)=>v+(i.price-i.cost)*i.qty,0),0)
