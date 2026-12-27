@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { HeroIllustration } from './ShopArtwork';
 import ProductDetails from './ProductDetails';
@@ -149,6 +150,7 @@ export default function Storefront() {
   const items=Object.entries(cart).map(([id,qty])=>({p:products.find(p=>p.id===Number(id)),qty})).filter(i=>i.p&&i.qty>0);
   const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.p.price,0);
   function change(p,delta) {
+    if(delta>0&&p.stock>(cart[p.id]||0))toast.success('Producto agregado al pedido',{id:'cart:'+p.id,description:p.name});
     if(delta>0){setConfirmation(null);setOrderError('');}
     requestId.current=null;
     setCart(c=>({...c,[p.id]:Math.max(0,Math.min(p.stock,(c[p.id]||0)+delta))}));
@@ -174,6 +176,7 @@ export default function Storefront() {
         id=j.orderId;
       }
       setConfirmation({id,text:'Pedido #'+id+'\n'+order});setCart({});setAdult(false);setCopied(false);requestId.current=null;
+      toast.success('Solicitud registrada');
     } catch(e){setOrderError(e.message||'No se pudo registrar el pedido.');}
     finally{submitting.current=false;setSending(false);}
   }

@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import NotificationBell from './NotificationBell';
 import { Icon } from '../lib/icons';
 import { duplicateProductGroups } from '../lib/catalog';
 
@@ -82,7 +84,7 @@ export default function Home() {
       }
     }).catch(e => setError(e.message || 'No se pudo cargar el sistema.'));
   }, []);
-  useEffect(() => { if (notice) { const t = setTimeout(() => setNotice(''), 3500); return () => clearTimeout(t); } }, [notice]);
+  useEffect(() => { if (notice) { toast.success(notice); setNotice(''); } }, [notice]);
   const go = p => { setPage(p); setSearch(''); setMenu(false); setError(''); };
   async function act(action, message) {
     if(inFlight.current)return false;
@@ -136,10 +138,9 @@ export default function Home() {
         <div className="side-bottom"><a className="admin-store-link" href="/" target="_blank" rel="noreferrer">Ver tienda pública ↗</a><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div><div className="profile"><div className="avatar">MB</div><div><b>Moto Bolo</b><small>Administración</small></div></div></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
-      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{nav.find(n=>n[0]===page)?.[1]}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><div className="top-avatar">MB</div></header>
+      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{nav.find(n=>n[0]===page)?.[1]}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><NotificationBell mode={mode} data={data} onNavigate={go}/><div className="top-avatar">MB</div></header>
       <div className="content">
         {error && <div className="error">{error}<button onClick={() => setError('')} aria-label="Cerrar"><Icon name="close" size={16}/></button></div>}
-        {notice && <div className="notice"><Icon name="check" size={17}/>{notice}</div>}
         {!data && !error && <p>Cargando Moto Bolo…</p>}
         {data && page==='dashboard' && <>
           <section className="hero"><div className="hero-copy"><div className="eyebrow"><span/> CENTRO DE OPERACIONES</div><h1>Resumen de tu negocio</h1><p>Ventas, inventario y actividad comercial de MotoBolo.</p></div><Artwork/></section>

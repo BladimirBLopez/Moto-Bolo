@@ -6,14 +6,16 @@
     "dev": "node node_modules/next/dist/bin/next dev",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start",
-    "test": "node --test tests/operations.test.mjs tests/business.test.mjs tests/business-sql.test.mjs tests/employees.test.mjs tests/commerce.test.mjs"
+    "test": "node --test tests/operations.test.mjs tests/business.test.mjs tests/business-sql.test.mjs tests/employees.test.mjs tests/commerce.test.mjs tests/notifications.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
     "cloudinary": "^2.11.0",
+    "lucide-react": "^1.96.0",
     "next": "15.5.29",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4"
