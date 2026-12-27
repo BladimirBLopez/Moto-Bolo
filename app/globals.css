@@ -13,11 +13,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .brand small,.nav-label,.kicker,.eyebrow{font-size:10px;font-weight:700;letter-spacing:1.65px}
 .brand small{display:block;margin-top:4px;color:#b3ad99;letter-spacing:1.05px;font-size:9px}
 .nav-label{color:#929386;margin:30px 12px 15px;font-size:10px;letter-spacing:1.4px}
-nav{display:flex;flex-direction:column;gap:5px}
-nav button{position:relative;display:flex;align-items:center;gap:13px;border:0;background:transparent;color:#c1c2b7;text-align:left;padding:13px 13px;border-radius:9px;font-weight:550;font-size:14px}
-nav button:hover{background:#30322a;color:#fff}
-nav button.active{background:#3d3523;color:#f3c66c;font-weight:700}
-nav button.active i{position:absolute;right:10px;width:6px;height:6px;background:#d9a23b;border-radius:50%}
+.shell nav{display:flex;flex-direction:column;gap:5px}
+.shell nav button{position:relative;display:flex;align-items:center;gap:13px;border:0;background:transparent;color:#c1c2b7;text-align:left;padding:13px 13px;border-radius:9px;font-weight:550;font-size:14px}
+.shell nav button:hover{background:#30322a;color:#fff}
+.shell nav button.active{background:#3d3523;color:#f3c66c;font-weight:700}
+.shell nav button.active i{position:absolute;right:10px;width:6px;height:6px;background:#d9a23b;border-radius:50%}
 .side-bottom{margin-top:auto;border-top:1px solid #383a32;padding:18px 5px 0}
 .side-status{font-size:11px;color:#acae9f;display:flex;align-items:center;gap:8px;margin-bottom:20px}
 .dot{width:8px;height:8px;border-radius:50%;background:#d6a342;box-shadow:0 0 0 3px #443b25}

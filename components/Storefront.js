@@ -192,13 +192,16 @@ export default function Storefront() {
     </div></header>
     <main className="shop-container shop-main">
       {!loading&&!error&&products.length>0&&<nav className="shop-discovery" aria-label="Filtrar catálogo">
-        <span className="category-nav-label">Categorías</span>
+        <div className="discovery-categories"><span className="category-nav-label">Categorías</span>
         {[null,...categories].map(c=><button key={c===null?'all-categories':'category:'+c} className={(c===null?category===null:normalize(category)===normalize(c))?'selected':''}
           onClick={()=>{setCategory(c);document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}} aria-pressed={c===null?category===null:normalize(category)===normalize(c)}>
           {c||'Todas'}</button>)}
+        </div>
         <span className="discovery-divider" aria-hidden="true"/>
+        <div className="discovery-filters" aria-label="Filtros rápidos">
         {[['offers','Ofertas'],['stock','Disponibles'],['saved','Favoritos']].map(([id,label])=>
           <button key={id} className={filter===id?'selected':''} aria-pressed={filter===id} onClick={()=>{setFilter(filter===id?'all':id);document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}}>{label}</button>)}
+        </div>
       </nav>}
       <StoreBanner banners={banners} onNavigate={navigateBanner}>
       <section className="shop-hero">
