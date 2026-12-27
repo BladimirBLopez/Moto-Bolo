@@ -29,7 +29,7 @@ La base nueva empieza vacía y con la caja cerrada. Crea productos y abre la caj
 
 ## Cloudinary
 
-Configura `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` y `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` en `.env.local` con el nombre de tu nube y un preset de carga compatible con cargas sin firma. Reinicia el servidor. En Nuevo producto podrás seleccionar una foto. La imagen se almacena en Cloudinary y su URL queda asociada al producto.
+Configura CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y CLOUDINARY_API_SECRET en .env.local o en las variables de Vercel. La aplicación carga las imágenes desde el servidor. En Nuevo producto puedes seleccionar una foto JPG, PNG o WebP de hasta 4 MB. La URL se asocia al producto. Después de cambiar las variables reinicia el servidor o vuelve a desplegar.
 
 ## Vercel
 

@@ -176,16 +176,20 @@ function ProductForm({ onSave, busy }) {
   const [image,setImage]=useState(''), [uploadError,setUploadError]=useState(''), [uploading,setUploading]=useState(false);
   async function upload(file) {
     if (!file) return;
-    const cloud=process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, preset=process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-    if(!cloud||!preset){setUploadError('Configura Cloudinary en .env.local para subir imágenes.');return;}
     setUploading(true);setUploadError('');
-    try {const f=new FormData();f.append('file',file);f.append('upload_preset',preset);const r=await fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(cloud)+'/image/upload',{method:'POST',body:f});const j=await r.json();if(!r.ok||!j.secure_url)throw Error();setImage(j.secure_url);}
-    catch{setUploadError('No se pudo subir la imagen.');}finally{setUploading(false);}
+    try {
+      const form=new FormData();form.append('file',file);
+      const response=await fetch('/api/images',{method:'POST',body:form});
+      const result=await response.json();
+      if(!response.ok||!result.url)throw Error(result.error||'No se pudo subir la imagen.');
+      setImage(result.url);
+    }
+    catch(e){setUploadError(e.message||'No se pudo subir la imagen.');}finally{setUploading(false);}
   }
   return <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave({name:f.get('name'),category:f.get('category'),size:f.get('size'),cost:Number(f.get('cost')),price:Number(f.get('price')),stock:Number(f.get('stock')),min:Number(f.get('min')),image});}}>
     <label>Nombre<input name="name" required/></label><div className="form-grid"><label>Categoría<input name="category" required/></label><label>Presentación<input name="size" defaultValue="750 ml" required/></label>
     <label>Costo (Bs)<input name="cost" type="number" min="0" step=".01" required/></label><label>Precio (Bs)<input name="price" type="number" min=".01" step=".01" required/></label>
     <label>Stock inicial<input name="stock" type="number" min="0" defaultValue="0" required/></label><label>Stock mínimo<input name="min" type="number" min="0" defaultValue="5" required/></label></div>
-    <label>Foto en Cloudinary (opcional)<input type="file" accept="image/*" onChange={e=>upload(e.target.files[0])}/></label>{uploadError&&<p className="error">{uploadError}</p>}
+    <label>Foto en Cloudinary (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>{uploadError&&<p className="error">{uploadError}</p>}
     <button className="primary full" disabled={busy||uploading}>{uploading?'Subiendo…':'Guardar producto'}</button></form>;
 }
