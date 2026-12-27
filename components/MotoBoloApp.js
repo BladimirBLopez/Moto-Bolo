@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons';
+import { duplicateProductGroups } from '../lib/catalog';
 
 import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
@@ -109,6 +110,7 @@ export default function Home() {
   const todayTotal = today.reduce((n,s) => n+s.total,0);
   const profit = today.reduce((n,s) => n+s.items.reduce((v,i) => v+(i.price-i.cost)*i.qty,0),0);
   const low = data?.products.filter(p => p.stock <= p.min) || [];
+  const duplicateGroups=data&&page==='products'?duplicateProductGroups(data.products):[];
   const recent = [...(data?.sales || [])].sort((a,b) => new Date(b.date)-new Date(a.date));
   const filtered = (data?.products || []).filter(p => (p.name+' '+p.category+' '+(p.barcode||'')).toLowerCase().includes(search.toLowerCase()));
   const cartItems = Object.entries(cart).map(([id,qty]) => ({ product: data?.products.find(p => p.id === Number(id)), qty })).filter(i => i.product && i.qty > 0);
@@ -158,6 +160,10 @@ export default function Home() {
         {data && ['products','stock','sales'].includes(page) && <>
           <div className="page-head"><div><div className="kicker">MOTO BOLO</div><h1>{nav.find(n=>n[0]===page)[1]}</h1><p>{page==='sales'?'Agrega productos al carrito y registra la venta.':page==='products'?'Administra el catálogo de tu negocio.':'Consulta existencias y registra entradas o salidas.'}</p></div>
             {page==='products' && <button className="primary" onClick={() => setModal('product')}><Icon name="plus" size={18}/> Nuevo producto</button>}</div>
+          {!!duplicateGroups.length&&<details className="card duplicate-review"><summary>Posibles duplicados · {duplicateGroups.length}</summary>
+            <p>Coinciden en nombre y presentación. Revisa los registros antes de modificarlos.</p>
+            {duplicateGroups.map(group=><div className="business-entry" key={group[0].id}>{group.map(p=><div key={p.id}>#{p.id} · {p.name} · {p.size||'Sin presentación'}</div>)}</div>)}
+          </details>}
           {page==='sales'&&cartItems.length>0&&<button className="mobile-cart-jump" onClick={()=>document.getElementById('sale-cart')?.scrollIntoView({behavior:'smooth'})}>
             <Icon name="sales"/> Ver carrito <b>{money(total)}</b> <Icon name="arrow" size={17}/></button>}
           <div className={page==='sales'?'pos-layout':''}><section className="card catalog"><div className="search"><Icon name="search" size={19}/><input placeholder="Buscar producto o categoría…" value={search} onChange={e=>setSearch(e.target.value)}/></div>

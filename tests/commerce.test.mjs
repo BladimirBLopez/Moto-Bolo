@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createDemo } from '../lib/demo.js';
 import { applyCommerceAction, effectivePrice, purchaseBalance } from '../lib/commerce.js';
 import { publicBanners } from '../lib/banners.js';
+import { catalogCategories, duplicateProductGroups, normalizeCatalogText } from '../lib/catalog.js';
 
 test('descuentos y saldos en modo demo',()=>{
   let s=createDemo();
@@ -25,6 +26,17 @@ test('banners respetan fechas y orden',()=>{
   assert.deepEqual(publicBanners(banners,'2027-01-01').map(b=>b.id),[1]);
   const s=applyCommerceAction(createDemo(),{type:'bannerSave',name:'Portada',image:'https://example.com/banner.webp',target:'catalog',startsOn:'2026-01-01'});
   assert.equal(s.banners.length,1);
+});
+
+test('categorías y posibles duplicados se agrupan sin alterar productos',()=>{
+  const products=[{id:1,name:'Ron Reserva',size:'750 ml',category:'Ron'},
+    {id:2,name:' ron  reserva ',size:'750 ML',category:' RON '},
+    {id:3,name:'Ron Reserva',size:'1 L',category:'Ron'},
+    {id:4,name:'Vino',size:'700 ml',category:'VÍNO'}];
+  assert.equal(normalizeCatalogText(' VÍNO '),'vino');
+  assert.equal(catalogCategories(products).length,2);
+  assert.deepEqual(duplicateProductGroups(products).map(g=>g.map(p=>p.id)),[[1,2]]);
+  assert.equal(products.length,4);
 });
 
 test('clientes, promociones, pagos y pedidos integrados en PostgreSQL',async()=>{
