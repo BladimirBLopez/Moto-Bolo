@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { Moon, Sun } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import { Icon } from '../lib/icons';
 import { duplicateProductGroups } from '../lib/catalog';
@@ -66,6 +67,17 @@ function SalesTable({ sales,onReceipt }) {
     <tbody>{sales.length ? sales.map(s => <tr key={s.id}><td><b>#{s.id}</b></td><td>{shortDate(s.date)} · {time(s.date)}</td><td><span className="pill">{s.payment}</span></td><td className="right"><b>{money(s.total)}</b></td><td><button className="subtle" onClick={()=>onReceipt(s)}>Imprimir</button></td></tr>) : <tr><td colSpan="5">Todavía no hay ventas.</td></tr>}</tbody></table></div>;
 }
 export default function Home() {
+  const [theme,setTheme]=useState('light');
+  useEffect(()=>{
+    try {if(localStorage.getItem('mb-admin-theme')==='dark')setTheme('dark');} catch {}
+    return ()=>{delete document.documentElement.dataset.adminTheme;};
+  },[]);
+  useEffect(()=>{document.documentElement.dataset.adminTheme=theme;},[theme]);
+  function toggleTheme(){
+    const next=theme==='light'?'dark':'light';
+    setTheme(next);
+    try {localStorage.setItem('mb-admin-theme',next);} catch {}
+  }
   const [data, setData] = useState(null), [mode, setMode] = useState(''), [page, setPage] = useState('dashboard');
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [modal, setModal] = useState('');
   const [search, setSearch] = useState(''), [cart, setCart] = useState({}), [payment, setPayment] = useState('Efectivo');
@@ -138,7 +150,7 @@ export default function Home() {
         <div className="side-bottom"><a className="admin-store-link" href="/" target="_blank" rel="noreferrer">Ver tienda pública ↗</a><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div><div className="profile"><div className="avatar">MB</div><div><b>Moto Bolo</b><small>Administración</small></div></div></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
-      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{nav.find(n=>n[0]===page)?.[1]}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><NotificationBell mode={mode} data={data} onNavigate={go}/><div className="top-avatar">MB</div></header>
+      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{nav.find(n=>n[0]===page)?.[1]}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button><div className="top-avatar">MB</div></header>
       <div className="content">
         {error && <div className="error">{error}<button onClick={() => setError('')} aria-label="Cerrar"><Icon name="close" size={16}/></button></div>}
         {!data && !error && <p>Cargando Moto Bolo…</p>}

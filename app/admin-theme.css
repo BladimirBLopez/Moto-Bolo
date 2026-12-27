@@ -1,0 +1,99 @@
+/* Temas exclusivos de la administración. */
+.shell{
+  --paper:#e9f0e8;--surface:#f8faf5;--ink:#20372a;--muted:#52665a;--line:#cddbd0
+}
+.shell .sidebar{background:#e1ecdf}
+.shell .topbar{background:#16452d;color:#f3f7ec;border-color:#285b3d}
+.shell .topbar .crumb,.shell .topbar .top-date{color:#d3e3d4}
+.shell .topbar .crumb b{color:#fff}
+.shell .topbar .admin-view-store,.shell .topbar .notification-trigger,.shell .theme-toggle{
+  background:#285a3e;border:1px solid #4d7658;color:#f4f8ef
+}
+.shell .topbar .admin-view-store:hover,.shell .theme-toggle:hover{background:#356b49}
+.shell .theme-toggle{
+  display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px
+}
+.shell .metric,.shell .card{background:#f8faf5}
+.shell .sidebar nav button.active{background:#c9dfc8}
+.shell .sidebar nav button:hover{background:#d1e3d0}
+.shell .topbar .top-avatar{background:#cce1c8;color:#21482d}
+
+html[data-admin-theme=dark] .shell{
+  --paper:#101b16;--surface:#1b2b22;--dark:#1b2b22;--ink:#e5eee5;
+  --muted:#a6b9aa;--line:#344b3c;--forest:#a5d4aa;background:var(--paper);color:var(--ink);
+  color-scheme:dark
+}
+html[data-admin-theme=dark] .shell .sidebar{background:#18271e;border-color:var(--line)}
+html[data-admin-theme=dark] .shell .topbar{background:#1b3023;border-color:var(--line)}
+html[data-admin-theme=dark] .shell .brand strong,
+html[data-admin-theme=dark] .shell .nav-label,
+html[data-admin-theme=dark] .shell .brand small,
+html[data-admin-theme=dark] .shell .side-status,
+html[data-admin-theme=dark] .shell .metric-label,
+html[data-admin-theme=dark] .shell .crumb{color:var(--muted)}
+html[data-admin-theme=dark] .shell .brand strong{color:#c2e1c2}
+html[data-admin-theme=dark] .shell nav button{color:#b9ccbd}
+html[data-admin-theme=dark] .shell nav button:hover,
+html[data-admin-theme=dark] .shell nav button.active{background:#304d36;color:#e2f1db}
+html[data-admin-theme=dark] .shell .metric,
+html[data-admin-theme=dark] .shell .card,
+html[data-admin-theme=dark] .shell .product-tile{background:var(--surface);border-color:var(--line)}
+html[data-admin-theme=dark] .shell .metric strong,
+html[data-admin-theme=dark] .shell .product-tile,
+html[data-admin-theme=dark] .shell label{color:var(--ink)}
+html[data-admin-theme=dark] .shell .kicker,
+html[data-admin-theme=dark] .shell .text-link,
+html[data-admin-theme=dark] .shell .product-tile strong{color:#a9d6aa}
+html[data-admin-theme=dark] .shell .period,
+html[data-admin-theme=dark] .shell .pill,
+html[data-admin-theme=dark] .shell th,
+html[data-admin-theme=dark] .shell .subtle,
+html[data-admin-theme=dark] .shell .stepper button,
+html[data-admin-theme=dark] .shell .search,
+html[data-admin-theme=dark] .shell input,
+html[data-admin-theme=dark] .shell select,
+html[data-admin-theme=dark] .dialog,
+html[data-admin-theme=dark] .dialog input,
+html[data-admin-theme=dark] .dialog select,
+html[data-admin-theme=dark] .dialog textarea{
+  background:#24372b;color:var(--ink,#e5eee5);border-color:#3b5142
+}
+html[data-admin-theme=dark] .dialog{color:#e5eee5}
+html[data-admin-theme=dark] .dialog input,
+html[data-admin-theme=dark] .dialog select,
+html[data-admin-theme=dark] .dialog textarea{color:#e5eee5}
+html[data-admin-theme=dark] .dialog .subtle{background:#344b3c;color:#e5eee5;border-color:#49614e}
+html[data-admin-theme=dark] .dialog input::placeholder,
+html[data-admin-theme=dark] .shell input::placeholder{color:#a6b9aa}
+html[data-admin-theme=dark] .dialog label{color:#c3d3c5}
+html[data-admin-theme=dark] .shell .search input{background:transparent}
+html[data-admin-theme=dark] .shell td,
+html[data-admin-theme=dark] .shell .low-row,
+html[data-admin-theme=dark] .shell .business-entry{border-color:var(--line)}
+html[data-admin-theme=dark] .shell .axis{fill:#a6b9aa}
+html[data-admin-theme=dark] .shell .chart-wrap svg line{stroke:#3b5142}
+html[data-admin-theme=dark] .shell .notification-panel,
+html[data-admin-theme=dark] .shell .notification-item{background:#1b2b22;color:#e5eee5;border-color:#344b3c}
+html[data-admin-theme=dark] .shell .notification-item.unread,
+html[data-admin-theme=dark] .shell .notification-item:hover{background:#304937}
+html[data-admin-theme=dark] .shell .notification-panel small,
+html[data-admin-theme=dark] .shell .notification-message{color:#a6b9aa}
+html[data-admin-theme=dark] .shell .notification-panel header,
+html[data-admin-theme=dark] .shell .notification-item{border-color:#344b3c}
+html[data-admin-theme=dark] .shell .notification-panel header button{color:#a9d6aa}
+html[data-admin-theme=dark] .shell .notification-icon{background:#344d39;color:#c2e1c2}
+html[data-admin-theme=dark] .shell .mobile-dock,
+html[data-admin-theme=dark] .shell .mobile-dock button,
+html[data-admin-theme=dark] .shell .sidebar-close{background:#1b2b22;color:#b9ccbd;border-color:#344b3c}
+html[data-admin-theme=dark] .shell .mobile-dock button.active{background:#304d36;color:#e2f1db}
+html[data-admin-theme=dark] .shell .amber,
+html[data-admin-theme=dark] .shell .count{background:#49381e;color:#f1c77c}
+html[data-admin-theme=dark] .shell .blue{background:#243b50;color:#abd0f3}
+html[data-admin-theme=dark] .shell .mint,
+html[data-admin-theme=dark] .shell .pill{background:#2b4432;color:#b8dcb9}
+html[data-admin-theme=dark] .shell .rose,
+html[data-admin-theme=dark] .shell .stock-pill{background:#493328;color:#f2b99a}
+@media(max-width:360px){
+  .shell .topbar{gap:6px}
+  .shell .theme-toggle,.shell .notification-trigger{width:34px;height:34px}
+}
