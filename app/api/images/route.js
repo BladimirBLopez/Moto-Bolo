@@ -21,7 +21,7 @@ export async function POST(req) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const result = await new Promise((resolve,reject) => {
       const stream = cloudinary.uploader.upload_stream(
-        {resource_type:'image',folder:'moto-bolo/productos'},
+        {resource_type:'image',folder:form.get('kind')==='banner'?'moto-bolo/banners':'moto-bolo/productos'},
         (error, result) => error ? reject(error) : resolve(result)
       );
       stream.end(buffer);

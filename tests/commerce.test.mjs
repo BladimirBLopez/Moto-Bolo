@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { createDemo } from '../lib/demo.js';
 import { applyCommerceAction, effectivePrice, purchaseBalance } from '../lib/commerce.js';
+import { publicBanners } from '../lib/banners.js';
 
 test('descuentos y saldos en modo demo',()=>{
   let s=createDemo();
@@ -16,12 +17,29 @@ test('descuentos y saldos en modo demo',()=>{
   assert.throws(()=>applyCommerceAction(s,{type:'customer',name:'Otro',phone:'1234 5678'}));
 });
 
+test('banners respetan fechas y orden',()=>{
+  const banners=[{id:1,active:true,startsOn:'2026-01-01',endsOn:null,position:2},
+    {id:2,active:true,startsOn:'2026-01-01',endsOn:'2026-12-31',position:1},
+    {id:3,active:false,startsOn:'2026-01-01',position:0}];
+  assert.deepEqual(publicBanners(banners,'2026-06-01').map(b=>b.id),[2,1]);
+  assert.deepEqual(publicBanners(banners,'2027-01-01').map(b=>b.id),[1]);
+  const s=applyCommerceAction(createDemo(),{type:'bannerSave',name:'Portada',image:'https://example.com/banner.webp',target:'catalog',startsOn:'2026-01-01'});
+  assert.equal(s.banners.length,1);
+});
+
 test('clientes, promociones, pagos y pedidos integrados en PostgreSQL',async()=>{
   const db=new PGlite();
   try {
-    for(const file of ['schema.sql','002_business.sql','003_employees.sql','004_commerce.sql','004_commerce.sql','005_catalog.sql','005_catalog.sql'])
+    for(const file of ['schema.sql','002_business.sql','003_employees.sql','004_commerce.sql','004_commerce.sql','005_catalog.sql','005_catalog.sql','006_banners.sql','006_banners.sql'])
       await db.exec(await readFile(new URL('../db/'+file,import.meta.url),'utf8'));
     const apply=async a=>(await db.query('SELECT mb_business_apply($1::jsonb) AS result',[JSON.stringify(a)])).rows[0].result;
+    const bannerApply=async a=>(await db.query('SELECT mb_banner_apply($1::jsonb) AS result',[JSON.stringify(a)])).rows[0].result;
+    const banner={type:'bannerSave',requestId:'banner-1',name:'Portada',image:'https://example.com/banner.webp',target:'offers',startsOn:'2000-01-01',active:true};
+    const saved=await bannerApply(banner);
+    assert.deepEqual(await bannerApply(banner),saved);
+    assert.equal((await db.query('SELECT mb_public_banners() AS b')).rows[0].b.length,1);
+    await bannerApply({type:'bannerActive',id:saved.id,active:false});
+    assert.equal((await db.query('SELECT mb_public_banners() AS b')).rows[0].b.length,0);
     await apply({type:'product',product:{name:'Producto',category:'Prueba',size:'Unidad',cost:10,price:20,stock:20,min:2}});
     const content={type:'productContent',productId:1,brand:'Marca',description:'Presentación de prueba',requestId:'ficha'};
     await apply(content);await apply(content);

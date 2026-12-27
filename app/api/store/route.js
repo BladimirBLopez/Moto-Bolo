@@ -14,11 +14,17 @@ async function handle(req,action) {
     const [ready]=await sql`SELECT to_regprocedure('mb_business_state()') IS NOT NULL AS business,
       to_regprocedure('mb_employee_state()') IS NOT NULL AS staff,
       to_regprocedure('mb_commerce_state()') IS NOT NULL AS commerce,
-      to_regprocedure('mb_product_content_state()') IS NOT NULL AS content`;
+      to_regprocedure('mb_product_content_state()') IS NOT NULL AS content,
+      to_regprocedure('mb_banner_state()') IS NOT NULL AS banners`;
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff,...commerce,'productContent'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!body||![...core,...commercial,...staff,...commerce,'productContent','bannerSave','bannerActive'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(['bannerSave','bannerActive'].includes(body.type)) {
+        if(!ready.banners)return Response.json({error:'Ejecuta db/006_banners.sql en Neon.'},{status:503,headers});
+        const rows=await sql`SELECT mb_banner_apply(${JSON.stringify(body)}::jsonb) AS result`;
+        result=rows[0].result;
+      } else {
       if(!ready.content&&body.type==='productContent')return Response.json({error:'Ejecuta db/005_catalog.sql en Neon.'},{status:503,headers});
       if(!ready.commerce&&(commerce.includes(body.type)||body.customerId))return Response.json({error:'Ejecuta db/004_commerce.sql en Neon.'},{status:503,headers});
       if(!ready.business&&commercial.includes(body.type))return Response.json({error:'Ejecuta db/002_business.sql en Neon.'},{status:503,headers});
@@ -27,6 +33,7 @@ async function handle(req,action) {
         const rows=await sql`SELECT mb_business_apply(${JSON.stringify(body)}::jsonb) AS result`;
         result=rows[0].result;
       } else await sql`SELECT mb_apply(${JSON.stringify(body)}::jsonb)`;
+      }
     }
     const rows=await sql`SELECT mb_state() AS data`;
     const data=rows[0].data;
@@ -48,6 +55,10 @@ async function handle(req,action) {
       const [c]=await sql`SELECT mb_product_content_state() AS data`;
       data.products.forEach(p=>Object.assign(p,c.data[p.id]||{}));
       data.catalogContent=true;
+    }
+    if(ready.banners) {
+      const [b]=await sql`SELECT mb_banner_state() AS data`;
+      data.banners=b.data;
     }
     return Response.json({mode:'neon',data,result},{headers});
   } catch(e) {

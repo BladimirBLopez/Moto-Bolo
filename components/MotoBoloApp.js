@@ -5,11 +5,13 @@ import { Icon } from '../lib/icons';
 import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
 import CommercePanel, { CustomerSelect } from './CommercePanel';
+import BannersPanel from './BannersPanel';
 import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
 
 const nav = [
+  ['banners','Banners web','stock'],
   ['customers','Clientes','people'], ['payables','Cuentas por pagar','cash'], ['promotions','Promociones','box'],
   ['dashboard', 'Resumen', 'dashboard'], ['sales', 'Punto de venta', 'sales'],
   ['products', 'Productos', 'box'], ['stock', 'Inventario', 'stock'],
@@ -18,7 +20,7 @@ const nav = [
 const navigationGroups = [
   ['General', ['dashboard']],
   ['Comercial', ['sales','orders','customers','promotions','purchases','payables','returns']],
-  ['Gestión', ['products','stock','cash','expenses','employees']],
+  ['Gestión', ['products','stock','cash','expenses','employees','banners']],
   ['Análisis', ['reports']]
 ];
 const money = n => 'Bs ' + Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -177,6 +179,9 @@ export default function Home() {
         {data&&['customers','payables','promotions'].includes(page)&&<>
           <div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div></div>
           <CommercePanel key={page} page={page} data={data} act={act} busy={busy}/></>}
+        {data&&page==='banners'&&<>
+          <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Banners web</h1></div></div>
+          <BannersPanel data={data} act={act} busy={busy} demo={mode==='demo'}/></>}
         {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
         {data&&['purchases','orders','expenses','returns'].includes(page)&&<>
           <div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div></div>

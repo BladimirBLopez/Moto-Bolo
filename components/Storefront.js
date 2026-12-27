@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { HeroIllustration } from './ShopArtwork';
 import ProductDetails from './ProductDetails';
+import StoreBanner from './StoreBanner';
+import { publicBanners } from '../lib/banners';
 
 import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
@@ -72,6 +74,12 @@ const demoCatalog = () => {
     return state.products.map(p=>({id:p.id,name:p.name,category:p.category,size:p.size,brand:p.brand,description:p.description,price:effectivePrice(p,state.commerce.promotions),originalPrice:p.price,stock:p.stock,image:p.image}));
   } catch { return []; }
 };
+const demoBanners=()=>{
+  try {
+    const saved=localStorage.getItem('moto-bolo-demo-v1');
+    return publicBanners(withCommerce(saved?JSON.parse(saved):createDemo()).banners);
+  } catch {return [];}
+};
 export default function Storefront() {
   const [products,setProducts]=useState([]), [loading,setLoading]=useState(true), [error,setError]=useState('');
   const [demoMode,setDemoMode]=useState(false), [whatsapp,setWhatsapp]=useState(''), [category,setCategory]=useState('Todas'), [query,setQuery]=useState('');
@@ -80,6 +88,7 @@ export default function Storefront() {
   const [favorites,setFavorites]=useState([]), [storageReady,setStorageReady]=useState(false);
   const [filter,setFilter]=useState('all'), [sort,setSort]=useState('name'), [selectedId,setSelectedId]=useState(null);
   const [brand,setBrand]=useState(''), [minPrice,setMinPrice]=useState(''), [maxPrice,setMaxPrice]=useState('');
+  const [banners,setBanners]=useState([]);
   const requestId=useRef(null), submitting=useRef(false);
   useEffect(()=>{
     try {
@@ -101,9 +110,10 @@ export default function Storefront() {
       demo=result.mode==='demo';
       setDemoMode(demo);
       setProducts(demo?demoCatalog():result.products);
+      setBanners(demo?demoBanners():result.banners||[]);
       setWhatsapp(result.whatsapp || '');
     }).catch(e=>setError(e.message || 'No se pudo cargar el catálogo.')).finally(()=>setLoading(false));
-    const refresh=()=>{if(demo)setProducts(demoCatalog());};
+    const refresh=()=>{if(demo){setProducts(demoCatalog());setBanners(demoBanners());}};
     window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);
     return ()=>{window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh);};
   },[]);
@@ -127,6 +137,11 @@ export default function Storefront() {
     const url=new URL(window.location.href);url.searchParams.delete('producto');window.history.replaceState(null,'',url);
   }
   function toggleFavorite(id) {setFavorites(xs=>xs.includes(id)?xs.filter(x=>x!==id):[...xs,id]);}
+  function navigateBanner(b) {
+    setCategory(b.target==='category'?b.category:'Todas');setFilter(b.target==='offers'?'offers':'all');
+    setQuery('');setBrand('');setMinPrice('');setMaxPrice('');
+    document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});
+  }
   const items=Object.entries(cart).map(([id,qty])=>({p:products.find(p=>p.id===Number(id)),qty})).filter(i=>i.p&&i.qty>0);
   const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.p.price,0);
   function change(p,delta) {
@@ -165,33 +180,35 @@ export default function Storefront() {
     <div className="shop-strip"><div className="shop-container"><span>{demoMode ? "Catálogo de demostración" : "Catálogo de bebidas"} · Moto Bolo</span><span>Venta responsable · +18</span></div></div>
     <header className="shop-header"><div className="shop-container shop-header-inner">
       <a className="shop-brand" href="/"><span className="shop-brand-mark"><img src="/motobolo-logo.webp" alt="" width="58" height="58"/></span><span><b>MotoBolo</b><small>LICORERÍA</small></span></a>
-      <nav className="shop-nav"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a><Link href="/admin">Administración</Link></nav>
+      <form className="shop-header-search" role="search" onSubmit={e=>{e.preventDefault();setCategory('Todas');setFilter('all');document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}}>
+        <SIcon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="¿Qué estás buscando?" aria-label="Buscar bebidas"/>
+        <button type="submit" aria-label="Buscar en catálogo"><SIcon name="arrow" size={18}/></button>
+      </form>
       <button className="shop-cart-button" onClick={()=>setDrawer(true)}><SIcon name="bag"/><span>Mi pedido</span><b>{count}</b></button>
     </div></header>
     <main className="shop-container shop-main">
-      <section className="shop-hero" id="inicio">
+      {!loading&&!error&&products.length>0&&<nav className="shop-category-nav" aria-label="Filtrar por categoría">
+        <span className="category-nav-label">Categorías</span>
+        <div className="category-nav-scroll">{categories.map(c=><button key={c} className={category===c?'chosen':''}
+          onClick={()=>navigateBanner({target:c==='Todas'?'catalog':'category',category:c})} aria-pressed={category===c}>
+          {c==='Todas'?'Todas':c}</button>)}</div>
+      </nav>}
+      <div className="shop-quick-filters" aria-label="Filtros rápidos">
+        {[['all','Todos'],['offers','Ofertas · '+offers.length],['stock','Disponibles'],['saved','Favoritos · '+favorites.length]].map(([id,label])=>
+          <button key={id} className={filter===id?'selected':''} aria-pressed={filter===id} onClick={()=>{setFilter(id);document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}}>{label}</button>)}
+      </div>
+      <StoreBanner banners={banners} onNavigate={navigateBanner}>
+      <section className="shop-hero">
         <div className="shop-hero-copy"><div className="shop-eyebrow"><i/> MOTO BOLO · LICORERÍA</div>
           <h1>Una selección para cada <em>ocasión.</em></h1>
           <p>Descubre el catálogo de Moto Bolo y consulta tus favoritos desde tu pedido.</p>
           <a className="shop-hero-cta" href="#catalogo">Ver catálogo <SIcon name="arrow" size={19}/></a>
         </div><div className="shop-hero-illustration"><HeroIllustration/><span>SELECCIÓN MOTOBOLO</span></div>
       </section>
-      {!loading&&!error&&products.length>0&&<section className="shop-categories" aria-label="Explorar categorías">
-        <div className="shop-category-heading"><div><div className="shop-eyebrow dark"><i/> EXPLORAR</div><h2>Compra por categoría</h2></div></div>
-        <div className="shop-category-rail">{categories.map(c=><button key={c} className={category===c?'chosen':''} onClick={()=>{setCategory(c);document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}} aria-pressed={category===c}>
-          <span className="shop-category-icon"><SIcon name={c==='Todas'?'grid':'bottle'} size={23}/></span>
-          <span><b>{c==='Todas'?'Todas las bebidas':c}</b><small>{c==='Todas'?products.length:products.filter(p=>p.category===c).length} productos</small></span>
-        </button>)}</div>
-      </section>}
+      </StoreBanner>
       <section className="shop-catalog" id="catalogo">
-        <div className="shop-catalog-head"><div><div className="shop-eyebrow dark"><i/> NUESTRA SELECCIÓN</div><h2>Catálogo de bebidas</h2><p>Encuentra productos por nombre o categoría.</p></div>
-          <label className="shop-search"><SIcon name="search" size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar bebidas…" aria-label="Buscar bebidas"/></label>
-        </div>
+        <div className="shop-catalog-head"><div><div className="shop-eyebrow dark"><i/> NUESTRA SELECCIÓN</div><h2>Catálogo de bebidas</h2><p>Explora los productos de MotoBolo.</p></div></div>
         <div className="catalog-tools">
-          <div className="catalog-chips" aria-label="Filtros de catálogo">
-            {[['all','Todos'],['offers','Ofertas · '+offers.length],['stock','Disponibles'],['saved','Favoritos · '+favorites.length]].map(([id,label])=>
-              <button key={id} className={filter===id?'selected':''} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}</button>)}
-          </div>
           <label className="catalog-sort">Ordenar
             <select value={sort} onChange={e=>setSort(e.target.value)}>
               <option value="name">Nombre</option><option value="priceLow">Menor precio</option>

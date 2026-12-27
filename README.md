@@ -95,3 +95,9 @@ Ejecuta **db/004_commerce.sql** después de 003_employees.sql en la misma base y
 Ejecuta **db/005_catalog.sql** después de 004_commerce.sql en la misma base y rama de Neon. En Productos, usa «Ficha web» para guardar la marca y descripción de cada bebida.
 
 La tienda incluye fichas de producto compartibles, filtros por ofertas y disponibilidad, orden por precio o incorporación y favoritos y carrito guardados en el navegador. Las fotos siguen usando las imágenes de productos de Cloudinary.
+
+## Banners de portada
+
+Ejecuta **db/006_banners.sql** después de 005_catalog.sql en la misma base de Neon. Desde Admin → Banners web puedes subir imágenes a Cloudinary, definir fechas, orden, destino y pausar publicaciones. Usa una imagen horizontal de aproximadamente 1600 × 500 px y una versión móvil opcional de 800 × 600 px.
+
+La portada muestra categorías y filtros antes del carrusel. Los banners pueden abrir el catálogo, las ofertas o una categoría. Sin banners publicados se mantiene la portada ilustrada predeterminada.
