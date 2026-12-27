@@ -136,3 +136,27 @@ label input,label select{display:block;width:100%;margin-top:6px;padding:10px;bo
 .shell .primary:hover:not(:disabled){background:#f6bc57}
 .shell .kicker{color:#80551c}
 @media(max-width:600px){.admin-hero-logo{width:70px;height:70px;right:12px;top:auto;bottom:12px;transform:none;opacity:.85}.shell .hero-copy{max-width:80%}}
+
+.business-stack{display:grid;gap:16px;margin-top:16px}
+.business-form,.business-list{margin-top:16px}
+.business-stack .business-form,.business-stack .business-list{margin-top:0}
+.business-form form{margin-top:12px}
+.business-form form>.primary{margin-top:10px}
+.business-form label,.business-lines label{max-width:520px}
+.business-lines{display:grid;gap:8px;margin:14px 0}
+.business-line{display:grid;grid-template-columns:minmax(140px,2fr) minmax(65px,.6fr) minmax(90px,.8fr) auto;gap:9px;align-items:end}
+.business-line label{margin:0}.business-line .subtle{margin-bottom:1px}
+.business-lines>.subtle{justify-self:start}
+.business-entry{padding:13px 0;border-bottom:1px solid var(--line)}
+.business-entry:last-child{border-bottom:0}
+.business-entry b,.business-entry small{display:block}
+.business-entry small,.business-empty{color:var(--muted);font-size:13px;margin-top:5px}
+.business-entry p{margin-top:7px;line-height:1.5}
+.business-entry-head,.business-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.business-entry-head{justify-content:space-between}
+.business-actions{margin-top:10px}.business-actions label{margin:0}
+.business-number{font-size:26px;font-weight:750;margin-top:8px}
+.business-check{display:flex;align-items:center;gap:8px}.business-check input{width:auto;margin:0}
+.shell .sidebar nav{overflow-y:auto;min-height:0}
+.shop-confirmation{display:grid;gap:12px;padding-top:20px}
+@media(max-width:600px){.business-line{grid-template-columns:1fr 1fr}.business-line label:first-child{grid-column:1/-1}}

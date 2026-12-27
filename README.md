@@ -55,3 +55,18 @@ Esta versión es un prototipo de desarrollo. Todavía faltan inicio de sesión y
 - El pedido abre WhatsApp con un mensaje preparado. La disponibilidad y el precio se confirman con el negocio. El carrito no descuenta inventario ni registra una venta.
 - La confirmación de edad es una declaración del visitante. Debe definirse el proceso de verificación para la operación real.
 - Antes de publicar, sigue pendiente implementar el acceso de usuarios a la administración.
+
+## Gestión comercial ampliada
+
+Después del esquema inicial, ejecuta **db/002_business.sql** en el SQL Editor de la misma base y rama de Neon. La migración es incremental y conserva los datos existentes. La versión anterior del panel sigue disponible mientras se aplica la migración.
+
+- Compras y proveedores reutilizan los productos existentes. Una compra recibida actualiza stock y costo promedio ponderado. Las compras en efectivo descuentan caja. «Por pagar» identifica compras pendientes de pago y aún no incluye liquidación de cuentas.
+- Caja registra movimientos, efectivo esperado y cierres con diferencia.
+- Los gastos en efectivo se reflejan en caja una sola vez.
+- La tienda registra solicitudes anónimas con número de pedido. El cliente puede compartir el número por WhatsApp. No se reserva stock al solicitar. Al entregar se registra una venta usando el precio de la solicitud y se descuenta stock.
+- Las devoluciones reingresan productos aptos al inventario. La devolución de una venta en efectivo afecta el efectivo esperado.
+- Reportes muestran resultados acumulados estimados. La reposición sugerida usa mínimos y ventas netas de los últimos 30 días.
+- Los códigos de barras pueden asignarse desde Productos y utilizarse en el buscador del panel.
+- Sigue pendiente el acceso de empleados, facturación fiscal, liquidación de compras por pagar, clientes y sucursales. El panel actual es un prototipo y no debe usarse con datos reales sin acceso de usuarios.
+
+Las pruebas incluyen operaciones de la migración sobre PostgreSQL local mediante PGlite.

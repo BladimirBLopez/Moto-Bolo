@@ -1,14 +1,15 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons';
 
 import { createDemo } from '../lib/demo';
-import { applyAction } from '../lib/operations';
+import { applyBusinessAction, withBusiness } from '../lib/business';
+import BusinessPanel from './BusinessPanel';
 
 const nav = [
   ['dashboard', 'Resumen', 'dashboard'], ['sales', 'Punto de venta', 'sales'],
   ['products', 'Productos', 'box'], ['stock', 'Inventario', 'stock'],
-  ['cash', 'Caja', 'cash'], ['reports', 'Reportes', 'chart']
+  ['purchases', 'Compras y proveedores', 'box'], ['orders', 'Pedidos web', 'receipt'], ['cash', 'Caja', 'cash'], ['expenses', 'Gastos', 'cash'], ['returns', 'Devoluciones', 'stock'], ['reports', 'Reportes', 'chart']
 ];
 const money = n => 'Bs ' + Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
@@ -54,20 +55,26 @@ export default function Home() {
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [modal, setModal] = useState('');
   const [search, setSearch] = useState(''), [cart, setCart] = useState({}), [payment, setPayment] = useState('Efectivo');
   const [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
+  const pending = useRef(null), inFlight = useRef(false);
   useEffect(() => {
     fetch('/api/store').then(r => r.json()).then(result => {
       if (result.error) throw Error(result.error);
       if (result.mode === 'neon') { setMode('neon'); setData(result.data); }
       else {
         setMode('demo');
-        try { const saved = localStorage.getItem(storageKey); setData(saved ? JSON.parse(saved) : createDemo()); }
-        catch { setData(createDemo()); }
+        try { const saved = localStorage.getItem(storageKey); setData(withBusiness(saved ? JSON.parse(saved) : createDemo())); }
+        catch { setData(withBusiness(createDemo())); }
       }
     }).catch(e => setError(e.message || 'No se pudo cargar el sistema.'));
   }, []);
   useEffect(() => { if (notice) { const t = setTimeout(() => setNotice(''), 3500); return () => clearTimeout(t); } }, [notice]);
   const go = p => { setPage(p); setSearch(''); setMenu(false); setError(''); };
   async function act(action, message) {
+    if(inFlight.current)return false;
+    inFlight.current=true;
+    const key=JSON.stringify(action);
+    if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};
+    action={...action,requestId:pending.current.id};
     setBusy(true); setError('');
     try {
       if (mode === 'neon') {
@@ -75,17 +82,17 @@ export default function Home() {
         const result = await r.json(); if (!r.ok || result.error) throw Error(result.error || 'No se pudo guardar.');
         setData(result.data);
       } else {
-        const next = applyAction(data, action); localStorage.setItem(storageKey, JSON.stringify(next)); setData(next);
+        const next = applyBusinessAction(data, action); localStorage.setItem(storageKey, JSON.stringify(next)); setData(next);
       }
-      setModal(''); setNotice(message); return true;
-    } catch (e) { setError(e.message); return false; } finally { setBusy(false); }
+      pending.current=null; setModal(''); setNotice(message); return true;
+    } catch (e) { setError(e.message); return false; } finally { inFlight.current=false; setBusy(false); }
   }
   const today = data?.sales.filter(s => sameDay(s.date, new Date())) || [];
   const todayTotal = today.reduce((n,s) => n+s.total,0);
   const profit = today.reduce((n,s) => n+s.items.reduce((v,i) => v+(i.price-i.cost)*i.qty,0),0);
   const low = data?.products.filter(p => p.stock <= p.min) || [];
   const recent = [...(data?.sales || [])].sort((a,b) => new Date(b.date)-new Date(a.date));
-  const filtered = (data?.products || []).filter(p => (p.name+' '+p.category).toLowerCase().includes(search.toLowerCase()));
+  const filtered = (data?.products || []).filter(p => (p.name+' '+p.category+' '+(p.barcode||'')).toLowerCase().includes(search.toLowerCase()));
   const cartItems = Object.entries(cart).map(([id,qty]) => ({ product: data?.products.find(p => p.id === Number(id)), qty })).filter(i => i.product && i.qty > 0);
   const total = cartItems.reduce((n,i) => n+i.qty*i.product.price,0);
   function add(p, delta) { setCart(c => ({...c, [p.id]: Math.max(0, Math.min(p.stock, (c[p.id] || 0)+delta))})); }
@@ -130,7 +137,7 @@ export default function Home() {
             {page==='products' && <button className="primary" onClick={() => setModal('product')}><Icon name="plus" size={18}/> Nuevo producto</button>}</div>
           <div className={page==='sales'?'pos-layout':''}><section className="card catalog"><div className="search"><Icon name="search" size={19}/><input placeholder="Buscar producto o categoría…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
             {page==='sales' ? <div className="product-grid">{filtered.map(p => <button key={p.id} className="product-tile" disabled={!p.stock} onClick={() => add(p,1)}><ProductVisual product={p}/><b>{p.name}</b><small>{p.size} · {p.stock} uds.</small><strong>{money(p.price)}</strong></button>)}</div> :
-            <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{page==='stock'&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
+            <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{['stock','products'].includes(page)&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}{page==='products'&&<td>{data.business&&<button className="subtle" onClick={()=>setModal('barcode:'+p.id)}>Código</button>}</td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
           </section>
           {page==='sales' && <section className="card cart"><h3>Carrito de venta</h3>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
             {cartItems.length ? cartItems.map(({product:p,qty})=><div className="cart-row" key={p.id}><div><b>{p.name}</b><small>{money(p.price*qty)}</small></div><div className="stepper"><button onClick={()=>add(p,-1)}>−</button>{qty}<button onClick={()=>add(p,1)}>+</button></div></div>) : <p>Selecciona un producto para comenzar.</p>}
@@ -144,20 +151,27 @@ export default function Home() {
           <section className="card recent"><h3>Ventas de hoy</h3><SalesTable sales={recent.filter(s=>sameDay(s.date,new Date()))}/></section></>}
         {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes</h1><p>Consulta y exporta el historial de ventas.</p></div><button className="primary" onClick={exportSales}><Icon name="download" size={18}/> Exportar CSV</button></div>
           <section className="card chart-card"><h3>Ventas de la semana</h3><Chart sales={data.sales}/></section><section className="card recent"><h3>Historial de ventas</h3><SalesTable sales={recent}/></section></>}
+        {data&&['purchases','orders','expenses','returns'].includes(page)&&<>
+          <div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div></div>
+          <BusinessPanel key={page} page={page} data={data} act={act} busy={busy}/>
+        </>}
+        {data?.business&&['cash','stock','reports'].includes(page)&&<BusinessPanel key={page} page={page} data={data} act={act} busy={busy}/>}
       </div></main>
     </div>
-    {modal && data && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><div className="dialog"><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):'Ajustar inventario'}</h3><button className="subtle" onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>
+    {modal && data && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><div className="dialog"><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):modal.startsWith('barcode:')?'Código de barras':'Ajustar inventario'}</h3><button className="subtle" onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>
       {error&&<div className="error">{error}</div>}
-      {modal==='product' && <ProductForm busy={busy} onSave={p=>act({type:'product',product:p},'Producto creado.')}/>}
+      {modal==='product' && <ProductForm busy={busy} barcodeEnabled={!!data.business} onSave={p=>act({type:'product',product:p},'Producto creado.')}/>}
+      {modal.startsWith('barcode:') && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'productDetails',productId:Number(modal.split(':')[1]),barcode:f.get('barcode')},'Código actualizado.')}}>
+        <label>Código de barras<input name="barcode" defaultValue={data.products.find(p=>p.id===Number(modal.split(':')[1]))?.barcode||''}/></label><button className="primary" disabled={busy}>Guardar</button></form>}
       {modal.startsWith('stock:') && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'stock',productId:Number(modal.split(':')[1]),qty:Number(f.get('qty')),reason:f.get('reason')},'Inventario actualizado.')}}>
         <p>{data.products.find(p=>p.id===Number(modal.split(':')[1]))?.name}</p><label>Cantidad (+ entrada, − salida)<input name="qty" type="number" required step="1"/></label><label>Motivo<input name="reason" required placeholder="Compra, rotura…"/></label><button className="primary full" disabled={busy}>Guardar ajuste</button></form>}
-      {modal==='cash' && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'cash',initial:Number(f.get('initial')||0)},data.cash.open?'Caja cerrada.':'Caja abierta.')}}>
-        {data.cash.open?<p>¿Confirmas el cierre de la caja actual?</p>:<label>Monto inicial (Bs)<input name="initial" type="number" min="0" step=".01" required defaultValue="0"/></label>}
+      {modal==='cash' && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'cash',initial:Number(f.get('initial')||0),counted:data.cash.open&&data.business?Number(f.get('counted')):undefined},data.cash.open?'Caja cerrada.':'Caja abierta.')}}>
+        {data.cash.open?<><p>¿Confirmas el cierre de la caja actual?</p>{data.business&&<label>Efectivo contado (Bs)<input name="counted" type="number" min="0" step=".01" required/></label>}</>:<label>Monto inicial (Bs)<input name="initial" type="number" min="0" step=".01" required defaultValue="0"/></label>}
         <button className="primary full" disabled={busy}>Confirmar</button></form>}
     </div></div>}
   </>;
 }
-function ProductForm({ onSave, busy }) {
+function ProductForm({ onSave, busy, barcodeEnabled }) {
   const [image,setImage]=useState(''), [uploadError,setUploadError]=useState(''), [uploading,setUploading]=useState(false);
   async function upload(file) {
     if (!file) return;
@@ -171,10 +185,11 @@ function ProductForm({ onSave, busy }) {
     }
     catch(e){setUploadError(e.message||'No se pudo subir la imagen.');}finally{setUploading(false);}
   }
-  return <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave({name:f.get('name'),category:f.get('category'),size:f.get('size'),cost:Number(f.get('cost')),price:Number(f.get('price')),stock:Number(f.get('stock')),min:Number(f.get('min')),image});}}>
+  return <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave({name:f.get('name'),category:f.get('category'),size:f.get('size'),cost:Number(f.get('cost')),price:Number(f.get('price')),stock:Number(f.get('stock')),min:Number(f.get('min')),barcode:String(f.get('barcode')||''),image});}}>
     <label>Nombre<input name="name" required/></label><div className="form-grid"><label>Categoría<input name="category" required/></label><label>Presentación<input name="size" defaultValue="750 ml" required/></label>
     <label>Costo (Bs)<input name="cost" type="number" min="0" step=".01" required/></label><label>Precio (Bs)<input name="price" type="number" min=".01" step=".01" required/></label>
     <label>Stock inicial<input name="stock" type="number" min="0" defaultValue="0" required/></label><label>Stock mínimo<input name="min" type="number" min="0" defaultValue="5" required/></label></div>
+    {barcodeEnabled&&<label>Código de barras (opcional)<input name="barcode"/></label>}
     <label>Foto en Cloudinary (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>{uploadError&&<p className="error">{uploadError}</p>}
     <button className="primary full" disabled={busy||uploading}>{uploading?'Subiendo…':'Guardar producto'}</button></form>;
 }

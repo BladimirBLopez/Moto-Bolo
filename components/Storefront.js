@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { createDemo } from '../lib/demo';
+import { applyBusinessAction, withBusiness } from '../lib/business';
 
 const icons = {
   bottle: <><path d="M9 2h6v7l3 4v8H6v-8l3-4V2ZM9 6h6M6 15h12"/></>,
@@ -78,6 +79,8 @@ export default function Storefront() {
   const [products,setProducts]=useState([]), [loading,setLoading]=useState(true), [error,setError]=useState('');
   const [demoMode,setDemoMode]=useState(false), [whatsapp,setWhatsapp]=useState(''), [category,setCategory]=useState('Todas'), [query,setQuery]=useState('');
   const [cart,setCart]=useState({}), [drawer,setDrawer]=useState(false), [adult,setAdult]=useState(false), [copied,setCopied]=useState(false);
+  const [confirmation,setConfirmation]=useState(null), [orderError,setOrderError]=useState(''), [sending,setSending]=useState(false);
+  const requestId=useRef(null), submitting=useRef(false);
   useEffect(()=>{
     let demo=false;
     fetch('/api/catalog').then(r=>r.json()).then(result=>{
@@ -96,12 +99,35 @@ export default function Storefront() {
   const items=Object.entries(cart).map(([id,qty])=>({p:products.find(p=>p.id===Number(id)),qty})).filter(i=>i.p&&i.qty>0);
   const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.p.price,0);
   function change(p,delta) {
+    if(delta>0){setConfirmation(null);setOrderError('');}
     setCart(c=>({...c,[p.id]:Math.max(0,Math.min(p.stock,(c[p.id]||0)+delta))}));
   }
   const order='Hola Moto Bolo, quisiera consultar este pedido:\n'+items.map(({p,qty})=>qty+' × '+p.name+' ('+p.size+') — '+money(p.price*qty)).join('\n')+'\nTotal estimado: '+money(total);
   const available=items.every(({p,qty})=>qty<=p.stock);
+  async function submitOrder() {
+    if(submitting.current||!adult||!available||!items.length)return;
+    submitting.current=true;setSending(true);setOrderError('');
+    requestId.current ||= crypto.randomUUID();
+    const action={type:'order',requestId:requestId.current,customer:'Cliente web',phone:'',adult:true,
+      items:items.map(({p,qty})=>({productId:p.id,qty}))};
+    try {
+      let id;
+      if(demoMode) {
+        const saved=localStorage.getItem('moto-bolo-demo-v1');
+        const next=applyBusinessAction(withBusiness(saved?JSON.parse(saved):createDemo()),action);
+        localStorage.setItem('moto-bolo-demo-v1',JSON.stringify(next));
+        id=next.business.orders[0].id;
+      } else {
+        const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action)});
+        const j=await r.json();if(!r.ok||!j.orderId)throw Error(j.error||'No se pudo registrar el pedido.');
+        id=j.orderId;
+      }
+      setConfirmation({id,text:'Pedido #'+id+'\n'+order});setCart({});setAdult(false);setCopied(false);requestId.current=null;
+    } catch(e){setOrderError(e.message||'No se pudo registrar el pedido.');}
+    finally{submitting.current=false;setSending(false);}
+  }
   async function copyOrder() {
-    try {await navigator.clipboard.writeText(order);setCopied(true);} catch {setCopied(false);}
+    try {await navigator.clipboard.writeText(confirmation.text);setCopied(true);} catch {setCopied(false);}
   }
   return <div className="shop">
     <div className="shop-strip"><div className="shop-container"><span>{demoMode ? "Catálogo de demostración" : "Catálogo de bebidas"} · Moto Bolo</span><span>Venta responsable · +18</span></div></div>
@@ -135,14 +161,14 @@ export default function Storefront() {
     {drawer&&<div className="shop-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setDrawer(false);}}>
       <aside className="shop-drawer" role="dialog" aria-modal="true" aria-label="Mi pedido">
         <div className="shop-drawer-head"><div><div className="shop-eyebrow dark"><i/> MOTO BOLO</div><h2>Mi pedido</h2></div><button onClick={()=>setDrawer(false)} aria-label="Cerrar pedido"><SIcon name="close"/></button></div>
-        {items.length ? <>
+        {confirmation ? <div className="shop-confirmation"><h3>Solicitud # {confirmation.id} registrada</h3><p>El negocio puede consultar tu pedido en administración.</p>{whatsapp&&<a className="shop-send" href={'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(confirmation.text)} target="_blank" rel="noreferrer"><SIcon name="chat"/> Abrir WhatsApp</a>}<button className="subtle" onClick={copyOrder}>{copied?'Copiado':'Copiar resumen'}</button><button className="subtle" onClick={()=>{setConfirmation(null);setDrawer(false);}}>Seguir comprando</button></div> : items.length ? <>
           <div className="shop-order-items">{items.map(({p,qty})=><div className="shop-order-row" key={p.id}><div><b>{p.name}</b><small>{money(p.price*qty)}</small></div>
             <div className="shop-step"><button onClick={()=>change(p,-1)}>−</button>{qty}<button disabled={qty>=p.stock} onClick={()=>change(p,1)}>+</button></div></div>)}</div>
           <div className="shop-order-total"><span>Total estimado</span><b>{money(total)}</b></div>
           <label className="shop-adult"><input type="checkbox" checked={adult} onChange={e=>setAdult(e.target.checked)}/> Confirmo que tengo 18 años o más.</label>
           {!available&&<p className="shop-message">La disponibilidad cambió. Ajusta las cantidades.</p>}
-          {whatsapp ? <a className={'shop-send '+(!adult||!available?'disabled':'')} href={adult&&available?'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(order):undefined} target="_blank" rel="noreferrer"><SIcon name="chat"/> Consultar por WhatsApp</a> :
-            <><p className="shop-message">WhatsApp aún no está configurado. Puedes copiar el pedido.</p><button className="shop-send" disabled={!adult||!available} onClick={copyOrder}>{copied?'Pedido copiado':'Copiar pedido'}</button></>}
+          {orderError&&<p className="shop-message">{orderError}</p>}
+          <button className="shop-send" disabled={!adult||!available||sending} onClick={submitOrder}>{sending?'Registrando…':'Registrar solicitud'}</button>
           <p className="shop-order-note">El pedido queda sujeto a confirmación de disponibilidad y precio.</p>
         </>:<div className="shop-empty"><SIcon name="bag" size={38}/><p>Tu pedido está vacío.</p><button onClick={()=>setDrawer(false)}>Seguir explorando</button></div>}
       </aside>

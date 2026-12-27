@@ -6,7 +6,7 @@
     "dev": "node node_modules/next/dist/bin/next dev",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start",
-    "test": "node --test tests/operations.test.mjs"
+    "test": "node --test tests/operations.test.mjs tests/business.test.mjs tests/business-sql.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
@@ -14,5 +14,8 @@
     "next": "15.5.29",
     "react": "18.3.1",
     "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
   }
 }
