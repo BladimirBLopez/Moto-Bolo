@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { Wine, Tags, ShoppingBag, MessageCircle, ChevronRight, Sparkles } from 'lucide-react';
 import { HeroIllustration } from './ShopArtwork';
 import ProductDetails from './ProductDetails';
 import StoreBanner from './StoreBanner';
@@ -68,6 +69,29 @@ function ProductArt({product, large=false}) {
     <div className="shop-art-halo"/>
     {product.image ? <img src={product.image} alt={product.name}/> : <BottleArt tone={tone} kind={product.category} label={product.name} id={'p'+product.id+(large?'l':'')}/>}
   </div>;
+}
+function FeaturedProduct({product,onDetail}) {
+  const offer=product.originalPrice>product.price;
+  return <div className="shop-feature-visual">
+    <div className="feature-photo"><img src={product.image} alt={product.name}/></div>
+    <button className="feature-caption" onClick={onDetail}>
+      <span className="feature-kicker"><Sparkles size={14}/> {offer?'Oferta vigente':'En el catálogo'}</span>
+      <span className="feature-name">{product.name}</span>
+      <span className="feature-caption-bottom"><strong>{money(product.price)}</strong><span>Ver ficha <ChevronRight size={15}/></span></span>
+    </button>
+  </div>;
+}
+function ShoppingGuide({whatsapp}) {
+  return <section className="shopping-guide" aria-labelledby="guide-title">
+    <div className="guide-heading"><span>Compra en Moto Bolo</span><h2 id="guide-title">Cómo hacer tu pedido</h2></div>
+    <div className="guide-steps">
+      {[[Wine,'Explora','Busca por categoría, marca o precio.'],[ShoppingBag,'Arma tu pedido','Agrega productos y revisa las cantidades.'],
+        [MessageCircle,'Envía tu solicitud','Regístrala y consulta su confirmación con el negocio.']].map(([StepIcon,title,description],i)=>
+        <div className="guide-step" key={title}><div className="guide-icon"><StepIcon size={21}/></div>
+          <div><small>0{i+1}</small><h3>{title}</h3><p>{description}</p></div></div>)}
+    </div>
+    {whatsapp&&<a className="guide-contact" href={'https://wa.me/'+whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={17}/> Consultar por WhatsApp</a>}
+  </section>;
 }
 const demoCatalog = () => {
   try {
@@ -157,6 +181,8 @@ export default function Storefront() {
     setCategory(null);setFilter('all');setQuery('');setBrand('');setMinPrice('');setMaxPrice('');
   }
   const hasFilters=Boolean(category||filter!=='all'||query.trim()||brand||minPrice!==''||maxPrice!=='');
+  const featured=[...products].filter(p=>p.stock>0&&p.image)
+    .sort((a,b)=>Number(b.originalPrice>b.price)-Number(a.originalPrice>a.price)||b.id-a.id)[0];
   const items=Object.entries(cart).map(([id,qty])=>({p:products.find(p=>p.id===Number(id)),qty})).filter(i=>i.p&&i.qty>0);
   const missingItems=Object.entries(cart).filter(([id,qty])=>qty>0&&!products.some(p=>p.id===Number(id)));
   const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.p.price,0);
@@ -222,13 +248,15 @@ export default function Storefront() {
       <section className="shop-hero">
         <div className="shop-hero-copy"><div className="shop-eyebrow"><i/> CATÁLOGO ONLINE</div>
           <h1>Una selección para cada <em>ocasión.</em></h1>
-          <p>Explora las bebidas y arma tu pedido.</p>
+          <p>Explora el catálogo, consulta precios y arma tu solicitud desde cualquier dispositivo.</p>
           <a className="shop-hero-cta" href="#catalogo">Ver catálogo <SIcon name="arrow" size={19}/></a>
-        </div><div className="shop-hero-illustration"><HeroIllustration/><span>SELECCIÓN MOTOBOLO</span></div>
+        </div><div className="shop-hero-illustration">
+          {featured?<FeaturedProduct product={featured} onDetail={()=>detail(featured.id)}/>:<><HeroIllustration/><span>SELECCIÓN MOTOBOLO</span></>}
+        </div>
       </section>
       </StoreBanner>
       <section className="shop-catalog" id="catalogo">
-        <div className="shop-catalog-head"><h2>Catálogo de bebidas</h2>
+        <div className="shop-catalog-head"><div><div className="catalog-eyebrow"><Tags size={15}/> Catálogo</div><h2>Catálogo de bebidas</h2></div>
           <label className="catalog-sort">Ordenar
             <select value={sort} onChange={e=>setSort(e.target.value)}>
               <option value="name">Nombre</option><option value="priceLow">Menor precio</option>
@@ -245,7 +273,7 @@ export default function Storefront() {
             <label>Hasta (Bs)<input type="number" min="0" step=".01" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder="Sin límite"/></label>
           </div>
         </details>
-        {!loading&&!error&&<div className="catalog-result-count"><span>{visible.length} productos</span>
+        {!loading&&!error&&<div className="catalog-result-count"><span>{visible.length} {visible.length===1?'producto':'productos'}</span>
           {hasFilters&&visible.length>0&&<button onClick={resetFilters}>Limpiar filtros</button>}</div>}
         {loading?<p className="shop-message">Cargando catálogo…</p>:error?<p className="shop-message">{error}</p>:!visible.length?<div className="catalog-empty"><p>No hay productos con estos filtros.</p><button className="subtle" onClick={resetFilters}>Ver todo el catálogo</button></div>:
           <div className="shop-grid">{visible.map(p=><article className="shop-card" key={p.id}>
@@ -258,7 +286,11 @@ export default function Storefront() {
                 {p.stock>0&&<button disabled={(cart[p.id]||0)>=p.stock} onClick={()=>change(p,1)} aria-label={'Agregar '+p.name}><SIcon name="plus" size={17}/> {(cart[p.id]||0)>=p.stock?'Máximo':'Agregar'}</button>}</div>
             </div></article>)}</div>}
       </section>
-      <footer className="shop-footer"><span>Venta responsable · +18</span><Link href="/admin">Administración</Link></footer>
+      {!loading&&!error&&<ShoppingGuide whatsapp={whatsapp}/>}
+      <footer className="shop-footer shop-footer-rich"><div className="footer-brand"><img src="/motobolo-logo.webp" alt="" width="42" height="42"/>
+        <div><b>Moto Bolo</b><small>Licorería · Venta responsable +18</small></div></div>
+        <div className="footer-links"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a><Link href="/admin">Administración</Link></div>
+      </footer>
     </main>
     {selected&&<ProductDetails key={selected.id} product={selected} saved={favorites.includes(selected.id)} onSave={()=>toggleFavorite(selected.id)}
       onAdd={qty=>change(selected,qty)} onClose={closeDetail}><ProductArt product={selected} large/></ProductDetails>}
