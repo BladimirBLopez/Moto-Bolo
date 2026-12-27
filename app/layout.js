@@ -1,6 +1,7 @@
 import './globals.css';
 import './storefront.css';
 import './design.css';
+import './responsive.css';
 import { Toaster } from 'sonner';
 export const metadata = {
   title: 'Moto Bolo | Tienda de bebidas',
