@@ -61,3 +61,9 @@ html[data-admin-theme=dark] .unsaved-dialog button.subtle{background:#2c3d35;col
   .staff-summary .card{padding:12px}
   .staff-filters{grid-template-columns:1fr}
 }
+.dialog .catalog-field{min-width:0}
+.dialog .catalog-field select,.dialog .catalog-field input{width:100%;min-width:0}
+.dialog .catalog-field .subtle{margin:0 0 10px;font-size:12px;padding:6px 9px}
+.dialog:has(.product-form){width:min(560px,100%)}
+.product-form .product-form-section{border:0;border-top:1px solid var(--admin-line,#dce5e9);padding:10px 0 4px;margin:12px 0;min-width:0}
+.product-form .product-form-section legend{padding:0 9px 0 0;font-size:13px;font-weight:700;color:inherit}

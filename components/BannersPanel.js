@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { businessDate } from '../lib/commerce';
+import { catalogCategories, normalizeCatalogText } from '../lib/catalog';
 function BannerImage({label,value,onChange,onUploading}) {
   const [error,setError]=useState('');
   async function upload(file) {
@@ -38,7 +39,7 @@ function BannerForm({initial,categories,act,busy,onDone}) {
       <BannerImage label="Imagen móvil (opcional)" value={mobileImage} onChange={setMobileImage} onUploading={uploading}/>
       {mobileImage&&<button type="button" className="subtle" data-mark-dirty onClick={()=>setMobileImage('')}>Quitar imagen móvil</button>}
       <label>Destino<select name="target" value={target} onChange={e=>setTarget(e.target.value)}><option value="catalog">Catálogo</option><option value="offers">Ofertas</option><option value="category">Categoría</option></select></label>
-      {target==='category'&&<label>Categoría<select name="category" required defaultValue={initial.category||''}><option value="">Seleccionar</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}
+      {target==='category'&&<label>Categoría<select name="category" required defaultValue={categories.find(c=>normalizeCatalogText(c)===normalizeCatalogText(initial.category))||''}><option value="">Seleccionar</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}
       <label>Texto del botón<input name="buttonLabel" maxLength="40" defaultValue={initial.buttonLabel||'Explorar'}/></label>
       <div className="form-grid"><label>Desde<input name="start" type="date" required defaultValue={initial.startsOn||businessDate()}/></label>
       <label>Hasta (opcional)<input name="end" type="date" defaultValue={initial.endsOn||''}/></label></div>
@@ -52,7 +53,7 @@ export default function BannersPanel({data,act,busy,demo}) {
   const [editing,setEditing]=useState(null);
   if(!data.banners&&!demo)return <section className="card"><p>Ejecuta db/006_banners.sql en Neon para administrar banners.</p></section>;
   const banners=data.banners||[];
-  const categories=Array.from(new Set(data.products.map(p=>p.category))).sort();
+  const categories=catalogCategories(data.products);
   return <div className="business-stack">
     {editing?<BannerForm key={editing.id||'new'} initial={editing} categories={categories} act={act} busy={busy} onDone={()=>setEditing(null)}/>:
       <section className="card"><button className="primary" onClick={()=>setEditing({})}>+ Nuevo banner</button></section>}

@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { productEditValues, insertProduct, updateProduct } from '../../../lib/productEdit';
+import { catalogProductFields } from '../../../lib/catalog';
 export const dynamic = 'force-dynamic';
 const core=['product','sale','stock','cash'];
 const commercial=['productDetails','supplier','purchase','expense','cashMovement','orderStatus','return'];
@@ -21,6 +22,10 @@ async function handle(req,action) {
     if(action) {
       const body=await req.json();
       if(!body||![...core,...commercial,...staff,...commerce,'productContent','productEdit','bannerSave','bannerActive'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(['product','productEdit'].includes(body.type)&&body.product&&typeof body.product==='object'){
+        const catalog=await sql`SELECT category,size FROM mb_products ORDER BY id`;
+        body.product=catalogProductFields(body.product,catalog);
+      }
       if(body.type==='product'&&ready.business&&ready.content){
         const stock=Number(body.product?.stock),key=body.requestId;
         if(!Number.isInteger(stock)||stock<0||stock>2147483647||typeof key!=='string'||!key||key.length>100)

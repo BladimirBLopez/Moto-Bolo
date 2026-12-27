@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createDemo } from '../lib/demo.js';
 import { applyCommerceAction, effectivePrice, purchaseBalance } from '../lib/commerce.js';
 import { publicBanners } from '../lib/banners.js';
-import { catalogCategories, duplicateProductGroups, normalizeCatalogText } from '../lib/catalog.js';
+import { catalogCategories, catalogPresentations, catalogProductFields, presentationKey, duplicateProductGroups, normalizeCatalogText } from '../lib/catalog.js';
 
 test('descuentos y saldos en modo demo',()=>{
   let s=createDemo();
@@ -37,6 +37,14 @@ test('categorías y posibles duplicados se agrupan sin alterar productos',()=>{
   assert.equal(catalogCategories(products).length,2);
   assert.deepEqual(duplicateProductGroups(products).map(g=>g.map(p=>p.id)),[[1,2]]);
   assert.equal(products.length,4);
+});
+test('el catálogo reutiliza categorías y presentaciones equivalentes',()=>{
+  const products=[{name:'Vino',category:'Vino',size:'750 ml'},{name:'Otro',category:'VÍNO',size:'0,75 L'}];
+  assert.equal(presentationKey('1 litro'),presentationKey('1000ML'));
+  assert.equal(presentationKey('6 x 330 ml'),presentationKey('6×330ML'));
+  assert.deepEqual(catalogPresentations(products),['750 ml']);
+  assert.deepEqual(catalogProductFields({category:' vino ',size:'0.75 L'},products),{category:'Vino',size:'750 ml'});
+  assert.equal(catalogProductFields({category:'Cerveza',size:'Lata especial'},products).size,'Lata especial');
 });
 
 test('clientes, promociones, pagos y pedidos integrados en PostgreSQL',async()=>{
