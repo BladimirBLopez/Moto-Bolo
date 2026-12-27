@@ -119,3 +119,20 @@ label input,label select{display:block;width:100%;margin-top:6px;padding:10px;bo
 .shell .primary{background:#d8b476;border-color:#bd9657;color:#30231e}
 .shell .primary:hover:not(:disabled){background:#e2c18a}
 .shell .kicker{color:#865d31}
+
+/* Identidad de la marca MotoBolo */
+.shell{--dark:#102c19;--ink:#203225;--muted:#5d6c5e;--line:#dbe2d3;--paper:#f5f6ef}
+.shell .sidebar{background:#102c19}
+.shell .brand-mark img{display:block;width:44px;height:44px;object-fit:contain}
+.shell .brand strong{font-family:"Segoe UI",Arial,sans-serif;font-style:italic;font-weight:850;letter-spacing:-.5px}
+.shell .brand{border-color:#31533a}
+.shell nav button.active{background:#2a4d2f;color:#f5c86b}
+.shell nav button:hover{background:#25442b}
+.shell .hero{background:radial-gradient(ellipse at 85% 50%,#347440,#164725 42%,#102c19 100%);border-color:#37643c}
+.shell .hero-copy{max-width:72%}
+.admin-hero-logo{position:absolute;right:5%;top:50%;transform:translateY(-50%);width:140px;height:140px;display:grid;place-items:center}
+.admin-hero-logo img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px #081d10a0)}
+.shell .primary{background:#efaa38;border-color:#d98c20;color:#18301b}
+.shell .primary:hover:not(:disabled){background:#f6bc57}
+.shell .kicker{color:#80551c}
+@media(max-width:600px){.admin-hero-logo{width:70px;height:70px;right:12px;top:auto;bottom:12px;transform:none;opacity:.85}.shell .hero-copy{max-width:80%}}

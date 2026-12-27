@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../lib/icons';
-import { BrandEmblem } from './ShopArtwork';
+
 import { createDemo } from '../lib/demo';
 import { applyAction } from '../lib/operations';
 
@@ -17,25 +17,10 @@ const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateStrin
 const storageKey = 'moto-bolo-demo-v1';
 
 function Brand() {
-  return <div className="brand"><div className="brand-mark"><BrandEmblem size={38}/></div><div><strong>MOTO BOLO</strong><small>GESTIÓN COMERCIAL</small></div></div>;
+  return <div className="brand"><div className="brand-mark"><img src="/motobolo-logo.webp" alt="" width="44" height="44"/></div><div><strong>MotoBolo</strong><small>GESTIÓN COMERCIAL</small></div></div>;
 }
 function Artwork() {
-  return <svg className="artwork" viewBox="0 0 420 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="glass" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#b99243" stopOpacity=".42"/><stop offset=".52" stopColor="#5b421d" stopOpacity=".18"/><stop offset="1" stopColor="#d3aa55" stopOpacity=".45"/></linearGradient>
-      <pattern id="lines" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v10" stroke="#e5bd68" strokeOpacity=".12" strokeWidth="1"/></pattern>
-    </defs>
-    <rect width="420" height="200" fill="url(#lines)"/>
-    <g fill="none" stroke="#cfaa5f" strokeOpacity=".27"><circle cx="290" cy="105" r="91"/><circle cx="290" cy="105" r="111"/><circle cx="290" cy="105" r="133"/></g>
-    <g transform="translate(233 10) rotate(13 35 90)" stroke="#d8b66e" strokeWidth="1.7">
-      <path d="M24 4h22v35c0 9 3 13 12 20 6 5 8 11 8 20v105q0 7-7 7H11q-7 0-7-7V79c0-9 2-15 8-20 9-7 12-11 12-20Z" fill="url(#glass)"/>
-      <rect x="22" y="4" width="26" height="13" rx="2" fill="#493821"/><path d="M10 91h50v57H10z" fill="#5c4828"/><path d="M15 97h40v45H15zM22 115h26M25 121h20" fill="none"/>
-    </g>
-    <g transform="translate(306 49) rotate(-9 28 75)" stroke="#d8b66e" strokeWidth="1.5">
-      <path d="M19 3h18v29c0 8 3 13 10 18 5 4 7 9 7 17v89H2V67c0-8 2-13 7-17 7-5 10-10 10-18Z" fill="url(#glass)"/>
-      <rect x="17" y="2" width="22" height="12" rx="2" fill="#493821"/><path d="M7 78h42v47H7zM13 85h30M13 116h30" fill="none"/>
-    </g>
-  </svg>;
+  return <div className="admin-hero-logo" aria-hidden="true"><img src="/motobolo-logo.webp" alt="" width="132" height="132"/></div>;
 }
 function ProductVisual({ product, small = false }) {
   if (product.image) return <div className={'product-visual ' + (small ? 'small' : '')}><img src={product.image} alt=""/></div>;

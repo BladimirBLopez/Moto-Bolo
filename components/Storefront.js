@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BrandEmblem, HeroIllustration } from './ShopArtwork';
+
 import { createDemo } from '../lib/demo';
 
 const icons = {
@@ -62,7 +62,10 @@ function ProductArt({product, large=false}) {
   </div>;
 }
 function HeroArt() {
-  return <div className="shop-hero-art"><HeroIllustration/><div className="art-caption"><span>FIG. 01</span><i/> SELECCIÓN MOTO BOLO</div></div>;
+  return <div className="shop-hero-art">
+    <div className="shop-logo-rings" aria-hidden="true"/>
+    <img className="shop-hero-logo" src="/motobolo-logo.webp" alt="Logo de MotoBolo Licorería" width="800" height="800"/>
+  </div>;
 }
 const demoCatalog = () => {
   try {
@@ -103,7 +106,7 @@ export default function Storefront() {
   return <div className="shop">
     <div className="shop-strip"><div className="shop-container"><span>{demoMode ? "Catálogo de demostración" : "Catálogo de bebidas"} · Moto Bolo</span><span>Venta responsable · +18</span></div></div>
     <header className="shop-header"><div className="shop-container shop-header-inner">
-      <a className="shop-brand" href="/"><span className="shop-brand-mark"><BrandEmblem size={42}/></span><span><b>MOTO BOLO</b><small>LICORERÍA</small></span></a>
+      <a className="shop-brand" href="/"><span className="shop-brand-mark"><img src="/motobolo-logo.webp" alt="" width="58" height="58"/></span><span><b>MotoBolo</b><small>LICORERÍA</small></span></a>
       <nav className="shop-nav"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a><Link href="/admin">Administración</Link></nav>
       <button className="shop-cart-button" onClick={()=>setDrawer(true)}><SIcon name="bag"/><span>Mi pedido</span><b>{count}</b></button>
     </div></header>
