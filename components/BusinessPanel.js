@@ -6,6 +6,7 @@ import { businessDay, dayKey } from '../lib/date';
 import { EmployeeSelect } from './EmployeesPanel';
 import { CustomerSelect } from './CommercePanel';
 import { RevenueChart, ProfitChart } from './ReportCharts';
+import InventoryDataTable from './InventoryDataTable';
 
 
 const date=d=>new Date(d).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'short'});
@@ -25,25 +26,6 @@ function reportWindow(period, anchor) {
   const start=new Date(selected.getFullYear(),selected.getMonth(),1);
   const end=new Date(selected.getFullYear(),selected.getMonth()+1,0);
   return {start,end,label:selected.toLocaleDateString('es-BO',{month:'long',year:'numeric'})};
-}
-function makeReportPreview() {
-  const products=[
-    {id:99001,name:'Vino Tinto Reserva',brand:'Casa Andina',category:'Vinos',size:'750 ml',cost:48,price:75,stock:8,min:5,target:12},
-    {id:99002,name:'Singani Etiqueta Negra',brand:'Casa Real',category:'Singanis',size:'750 ml',cost:62,price:95,stock:4,min:5,target:10},
-    {id:99003,name:'Singani Tradicional',brand:'Los Parrales',category:'Singanis',size:'750 ml',cost:39,price:62,stock:14,min:6,target:15},
-    {id:99004,name:'Whisky 12 años',brand:'Valle Alto',category:'Whisky',size:'750 ml',cost:155,price:215,stock:3,min:4,target:8},
-    {id:99005,name:'Coca-Cola',brand:'Coca-Cola',category:'Gaseosas',size:'2 L',cost:12,price:18,stock:5,min:5,target:15},
-  ];
-  const sales=[];
-  for(let offset=29;offset>=0;offset--){
-    const date=new Date();date.setDate(date.getDate()-offset);date.setHours(10+(offset%10),((offset*13)%6)*10,0,0);
-    for(let i=0;i<1+(offset%3);i++){
-      const p=products[(offset+i*2)%products.length],qty=1+((offset+i)%2);
-      sales.push({id:98000+offset*3+i,date:date.toISOString(),payment:['Efectivo','QR','Transferencia'][(offset+i)%3],total:qty*p.price,items:[{productId:p.id,name:p.name,qty,price:p.price,cost:p.cost}]});
-    }
-  }
-  const expenses=Array.from({length:8},(_,i)=>{const date=new Date();date.setDate(date.getDate()-i*4);date.setHours(18,0,0,0);return {id:97000+i,date:date.toISOString(),description:['Alquiler','Transporte','Servicios','Limpieza'][i%4],category:['Alquiler','Transporte','Servicios','Operación'][i%4],amount:[420,65,110,45][i%4],payment:['Efectivo','Transferencia'][i%2]};});
-  return {products,sales,commerce:{payments:[]},business:{returns:[],expenses,purchases:[],cashMovements:[],sessions:[],inventorySnapshots:[],suppliers:[],supplierProducts:[]}};
 }
 const inWindow=(date,window)=>{const key=dateFromKey(dayKey(date));return key>=window.start&&key<=window.end;};
 function MetricCard({label,value,note,tone}) {
@@ -174,7 +156,7 @@ function SupplierOrderRow({order,act,busy,supplier}) {
     </form>}
   </div>;
 }
-export default function BusinessPanel({page,data,act,busy,employeeId,setEmployeeId,reportTestMode=false,setReportTestMode=()=>{},reportSection,setReportSection}) {
+export default function BusinessPanel({page,data,act,busy,employeeId,setEmployeeId,reportSection,setReportSection}) {
   const b=data.business;
   const [saleId,setSaleId]=useState('');
   const [reportPeriod,setReportPeriod]=useState('day');
@@ -234,9 +216,8 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
       <List title="Devoluciones">{b.returns.length?b.returns.map(r=><div className="business-entry" key={r.id}><b>Venta #{r.saleId} · {money(r.total)}</b><small>{r.reason} · {date(r.date)}</small></div>):<Empty>Aún no hay devoluciones.</Empty>}</List></div>;
   }
   if(page==='reports') {
-    const preview=reportTestMode?makeReportPreview():null;
-    const reportData=preview||data;
-    const reportBusiness=preview?.business||b;
+    const reportData=data;
+    const reportBusiness=b;
     const period=reportPeriod, anchor=reportAnchor;
     const periodWindow=reportWindow(period,anchor);
     const sales=reportData.sales.filter(s=>inWindow(s.date,periodWindow));
@@ -284,8 +265,7 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
     const snapshotItems=new Map((snapshot?.items||[]).map(i=>[i.productId,i]));
     const liveCash=reportBusiness.sessions.find(c=>!c.closedAt);
     return <div className="report-stack report-print-area">
-      <section className="card report-controls no-print"><div><b>Período del reporte</b><small>{periodWindow.label} · fecha final {anchor}</small></div><div className="stock-filters report-periods">{[['day','Día'],['7','7 días'],['10','10 días'],['15','15 días'],['month','Mes']].map(([id,label])=><button key={id} className={period===id?'selected':''} onClick={()=>setReportPeriod(id)}>{label}</button>)}</div><label>Fecha final<input type="date" value={anchor} onChange={e=>setReportAnchor(e.target.value||businessDay())}/></label><button className="subtle" disabled={busy||reportTestMode} onClick={()=>act({type:'inventorySnapshot',label:`Corte ${businessDay()}`},'Corte de inventario guardado.')}>Guardar corte de inventario</button><button className="primary" onClick={()=>window.print()}>Imprimir / guardar PDF</button><button className={reportTestMode?'selected':'subtle'} onClick={()=>setReportTestMode(!reportTestMode)}>{reportTestMode?'Salir de datos de prueba':'Ver datos de prueba'}</button></section>
-      {reportTestMode&&<div className="report-demo-banner no-print">Vista de demostracion: cifras ficticias de vinos, singanis, whisky y gaseosas. Nada se guarda en Neon.</div>}
+      <section className="card report-controls no-print"><div><b>Período del reporte</b><small>{periodWindow.label} · fecha final {anchor}</small></div><div className="stock-filters report-periods">{[['day','Día'],['7','7 días'],['10','10 días'],['15','15 días'],['month','Mes']].map(([id,label])=><button key={id} className={period===id?'selected':''} onClick={()=>setReportPeriod(id)}>{label}</button>)}</div><label>Fecha final<input type="date" value={anchor} onChange={e=>setReportAnchor(e.target.value||businessDay())}/></label><button className="subtle" disabled={busy} onClick={()=>act({type:'inventorySnapshot',label:`Corte ${businessDay()}`},'Corte de inventario guardado.')}>Guardar corte de inventario</button><button className="primary" onClick={()=>window.print()}>Imprimir / guardar PDF</button></section>
       <nav className="report-section-nav no-print" aria-label="Secciones del reporte">{[['overview','Resumen'],['inventory','Inventario'],['cash','Caja y flujo']].map(([id,label])=><button type="button" key={id} className={activeReportSection===id?'active':''} aria-current={activeReportSection===id?'page':undefined} onClick={()=>changeReportSection(id)}>{label}</button>)}</nav>
       {activeReportSection==='overview'&&<>
       <div className="report-metrics"><MetricCard label="Ventas netas" value={money(netSales)} note={`${sales.length} ventas registradas`} tone="mint"/><MetricCard label="Costo vendido a reservar" value={money(cogs)} note={`${unitsSold} unidades vendidas`} tone="blue"/><MetricCard label="Utilidad neta estimada" value={money(netProfit)} note="Después de gastos del período" tone={netProfit>=0?'amber':'rose'}/><MetricCard label="Inventario a costo" value={money(stockValue)} note={`${reportData.products.length} productos`} tone="violet"/></div>
@@ -296,7 +276,7 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
       <section className="card"><div className="card-head"><div><div className="kicker">VENTAS E INVENTARIO POR CATEGORÍA</div><h3>Categorías y marcas</h3></div></div><div className="table-scroll"><table><thead><tr><th>Categoría</th><th className="right">Venta neta período</th><th className="right">Costo vendido</th><th className="right">Utilidad bruta</th><th className="right">Stock</th><th className="right">Inventario a costo</th><th className="right">Margen potencial*</th></tr></thead><tbody>{categoryRows.map(r=><tr key={r.category}><td>{r.category}</td><td className="right">{money(r.sales)}</td><td className="right">{money(r.cost)}</td><td className="right">{money(r.sales-r.cost)}</td><td className="right">{r.units}</td><td className="right">{money(r.value)}</td><td className="right">{money(r.margin)}</td></tr>)}</tbody></table></div><small className="report-note">*Margen potencial si se vende todo el stock al precio actual; no es utilidad realizada. La tabla siguiente desglosa cada marca/producto.</small></section>
       </>}
       {activeReportSection==='inventory'&&<>
-      <section className="card inventory-report"><div className="card-head"><div><div className="kicker">INVENTARIO ACTUAL</div><h3>Stock, marca, costo y utilidad</h3></div><label className="report-category">Categoría<select value={reportCategory} onChange={e=>setReportCategory(e.target.value)}><option value="all">Todas</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div><div className="table-scroll"><table><thead><tr><th>Categoría / marca / producto</th><th className="right">Stock</th><th className="right">Alerta / meta</th><th className="right">Compra (Bs)</th><th className="right">Venta (Bs)</th><th className="right">Utilidad/unidad</th><th className="right">Vendidas período</th><th className="right">Utilidad bruta período</th><th>Reposición</th></tr></thead><tbody>{inventory.map(p=>{const sold=performance.get(p.id)||{units:0,revenue:0,cost:0};return <tr key={p.id}><td><b>{p.category}</b><small className="report-subline">{p.brand||'Sin marca'} · {p.name} · {p.size}</small></td><td className="right">{p.stock}</td><td className="right">{p.min} / {p.target||p.min*2}</td><td className="right">{money(p.cost)}</td><td className="right">{money(p.price)}</td><td className="right">{money(p.price-p.cost)} ({p.price?Math.round((p.price-p.cost)/p.price*100):0}%)</td><td className="right">{sold.units}</td><td className="right">{money(sold.revenue-sold.cost)}</td><td><form className="reorder-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'inventorySettings',productId:p.id,min:Number(f.get('min')),target:Number(f.get('target'))},'Alerta y meta de inventario actualizadas.');}}><input aria-label={`Alertar ${p.name} al llegar a`} name="min" type="number" min="0" defaultValue={p.min} required disabled={reportTestMode}/><input aria-label={`Reponer ${p.name} hasta`} name="target" type="number" min={p.min} defaultValue={p.target||p.min*2} required disabled={reportTestMode}/><button className="subtle" disabled={busy||reportTestMode}>Guardar</button></form>{p.stock<=p.min&&<small className="reorder-warning">Comprar {Math.max(0,(p.target||p.min*2)-p.stock)}</small>}</td></tr>;})}</tbody></table></div></section>
+      <section className="card inventory-report"><div className="card-head"><div><div className="kicker">INVENTARIO ACTUAL</div><h3>Stock, marca, costo y utilidad</h3><p className="report-note">Busca, ordena y revisa tus productos por páginas.</p></div><label className="report-category">Categoría<select value={reportCategory} onChange={e=>setReportCategory(e.target.value)}><option value="all">Todas</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div><InventoryDataTable products={inventory} performance={performance} act={act} busy={busy}/></section>
       <section className="card"><div className="card-head"><div><div className="kicker">CAMBIOS DE EXISTENCIA</div><h3>Comparar con un corte guardado</h3></div><label>Corte<select value={snapshot?.id||''} onChange={e=>setReportSnapshotId(e.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.label} · {new Date(s.date).toLocaleDateString('es-BO')}</option>)}</select></label></div>{snapshot?<div className="table-scroll"><table><thead><tr><th>Producto</th><th className="right">Antes (corte)</th><th className="right">Ahora</th><th className="right">Variación</th></tr></thead><tbody>{reportData.products.map(p=>{const before=snapshotItems.get(p.id)?.qty||0,delta=p.stock-before;return <tr key={p.id}><td>{p.category} · {p.brand||p.name} · {p.name}</td><td className="right">{before}</td><td className="right">{p.stock}</td><td className="right">{delta>0?'+':''}{delta}</td></tr>})}</tbody></table></div>:<Empty>Guarda un corte para comparar el inventario en futuras consultas.</Empty>}</section>
       </>}
       {activeReportSection==='cash'&&<>

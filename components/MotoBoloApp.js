@@ -87,7 +87,6 @@ export default function Home() {
   const pending = useRef(null), inFlight = useRef(false);
   const revision=useRef(0), lastPage=useRef({});
   const [employeeId,setEmployeeId]=useState('');
-  const [reportTestMode,setReportTestMode]=useState(false);
   const [reportSection,setReportSection]=useState('overview');
   const [customerId,setCustomerId]=useState(''), [receipt,setReceipt]=useState(null);
   useEffect(() => {
@@ -246,8 +245,8 @@ export default function Home() {
           <section className="card cash-card"><span className="metric-icon amber"><Icon name="cash"/></span><h3>Caja {data.cash.open?'abierta':'cerrada'}</h3><p>{data.cash.open?'Monto inicial: '+money(data.cash.initial):'Abre una caja para registrar ventas.'}</p>
           <button className="primary" onClick={()=>setModal('cash')}>{data.cash.open?'Cerrar caja':'Abrir caja'}</button></section>
           <section className="card recent"><h3>Ventas de hoy</h3><SalesTable sales={recent.filter(s=>sameBusinessDay(s.date,new Date()))} onReceipt={setReceipt}/></section></>}
-        {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes de gestión</h1><p>Ventas, utilidad, reposición e inventario por período.</p></div><button className="primary" onClick={exportSales} disabled={reportTestMode} title={reportTestMode?'La vista de prueba no se exporta como ventas reales.':undefined}><Icon name="download" size={18}/> Exportar ventas CSV</button></div>
-          {data.business&&<BusinessPanel page="reports" data={data} act={act} busy={busy} reportTestMode={reportTestMode} setReportTestMode={setReportTestMode} reportSection={reportSection} setReportSection={setReportSection}/>}
+        {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes de gestión</h1><p>Ventas, utilidad, reposición e inventario por período.</p></div><button className="primary" onClick={exportSales}><Icon name="download" size={18}/> Exportar ventas CSV</button></div>
+          {data.business&&<BusinessPanel page="reports" data={data} act={act} busy={busy} reportSection={reportSection} setReportSection={setReportSection}/>}
           {reportSection==='overview'&&<section className="card recent"><h3>Historial de ventas</h3><SalesTable sales={recent} onReceipt={setReceipt}/></section>}</>}
         {data&&['customers','payables','promotions'].includes(page)&&<>
           <div className="page-head"><div><h1>{moduleInfo(page)?.label}</h1></div></div>
