@@ -11,19 +11,11 @@ import { catalogCategories, normalizeCatalogText } from '../lib/catalog';
 import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
 import { money } from '../lib/format';
+import { Icon } from '../lib/icons';
 
-const icons = {
-  grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
-  bottle: <><path d="M9 2h6v7l3 4v8H6v-8l3-4V2ZM9 6h6M6 15h12"/></>,
-  bag: <><path d="M4 8h16l-1 13H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></>,
-  search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
-  arrow: <path d="M4 12h16m-6-6 6 6-6 6"/>,
-  plus: <path d="M12 5v14M5 12h14"/>,
-  close: <path d="m6 6 12 12M18 6 6 18"/>,
-  chat: <><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.8-5.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8M8 14h5"/></>
-};
 function SIcon({name, size=20}) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
+  const iconName = name === 'arrow' ? 'arrow' : name;
+  return <Icon name={iconName} size={size}/>;
 }
 
 function BottleArt({tone='amber', kind='Whisky', label='MOTO BOLO', id='bottle'}) {

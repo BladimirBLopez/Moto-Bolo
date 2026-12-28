@@ -2,19 +2,8 @@
 
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { Icon } from '../../lib/icons';
 import './login.css';
-
-function UserIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.7-3.5 3-5.5 7-5.5s6.3 2 7 5.5" /></svg>;
-}
-
-function LockIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>;
-}
-
-function ArrowIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h13M13 6l6 6-6 6" /></svg>;
-}
 
 export default function LoginPage() {
   const [error, setError] = useState('');
@@ -76,13 +65,13 @@ export default function LoginPage() {
           <form onSubmit={submit} className="login-form">
             <label htmlFor="username">Usuario</label>
             <div className="login-input-wrap">
-              <UserIcon />
+              <Icon name="user" size={19} />
               <input id="username" name="username" autoComplete="username" placeholder="Tu usuario" required autoFocus />
             </div>
 
             <label htmlFor="password">Contraseña</label>
             <div className="login-input-wrap">
-              <LockIcon />
+              <Icon name="lock" size={19} />
               <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Tu contraseña" required />
               <button className="password-toggle" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
                 {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
@@ -93,10 +82,10 @@ export default function LoginPage() {
 
             <button className="login-submit" disabled={busy} type="submit">
               <span>{busy ? 'Verificando…' : 'Ingresar al panel'}</span>
-              {!busy && <ArrowIcon />}
+              {!busy && <Icon name="arrow" size={18} />}
             </button>
           </form>
-          <p className="login-note"><span className="shield-icon">✓</span> Tus datos se transmiten de forma segura</p>
+          <p className="login-note"><span className="shield-icon"><Icon name="secure" size={13}/></span> Tus datos se transmiten de forma segura</p>
         </div>
         <footer className="login-copyright">© {new Date().getFullYear()} MotoBolo <span>·</span> Administración interna</footer>
       </section>
