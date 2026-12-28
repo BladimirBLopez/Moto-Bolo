@@ -1,3 +1,4 @@
+import { requireAdmin } from '../../../lib/auth';
 import { neon } from '@neondatabase/serverless';
 import { productEditValues, insertProduct, updateProduct } from '../../../lib/productEdit';
 import { catalogProductFields } from '../../../lib/catalog';
@@ -7,6 +8,7 @@ const commercial=['productDetails','supplier','purchase','expense','cashMovement
 const staff=['employee','employeeActive','shiftStart','shiftEnd'];
 const commerce=['customer','supplierPayment','promotion','promotionActive'];
 async function handle(req,action) {
+  const denied=await requireAdmin(req);if(denied)return denied;
   const headers={'Cache-Control':'no-store'};
   if(!process.env.DATABASE_URL)return action
     ? Response.json({error:'Configura DATABASE_URL para usar Neon.'},{status:400,headers})

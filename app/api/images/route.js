@@ -1,8 +1,10 @@
+import { requireAdmin } from '../../../lib/auth';
 import { v2 as cloudinary } from 'cloudinary';
 
 export const runtime = 'nodejs';
 
 export async function POST(req) {
+  const denied=await requireAdmin(req);if(denied)return denied;
   const cloud_name = process.env.CLOUDINARY_CLOUD_NAME;
   const api_key = process.env.CLOUDINARY_API_KEY;
   const api_secret = process.env.CLOUDINARY_API_SECRET;

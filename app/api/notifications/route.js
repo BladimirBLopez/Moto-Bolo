@@ -1,7 +1,9 @@
+import { requireAdmin } from '../../../lib/auth';
 import { neon } from '@neondatabase/serverless';
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'no-store'};
-export async function GET(){
+export async function GET(req){
+  const denied=await requireAdmin(req);if(denied)return denied;
   if(!process.env.DATABASE_URL)return Response.json({demo:true,items:[]},{headers});
   try {
     const sql=neon(process.env.DATABASE_URL);
@@ -14,6 +16,7 @@ export async function GET(){
   } catch {return Response.json({error:'No se pudieron cargar las notificaciones.'},{status:500,headers});}
 }
 export async function POST(req){
+  const denied=await requireAdmin(req);if(denied)return denied;
   if(!process.env.DATABASE_URL)return Response.json({error:'Modo demostración.'},{status:400,headers});
   try {
     const body=await req.json();
