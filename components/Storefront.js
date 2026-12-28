@@ -10,6 +10,7 @@ import { catalogCategories, normalizeCatalogText } from '../lib/catalog';
 
 import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
+import { money } from '../lib/format';
 
 const icons = {
   grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
@@ -24,7 +25,6 @@ const icons = {
 function SIcon({name, size=20}) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
 }
-const money = n => 'Bs ' + Number(n).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 function BottleArt({tone='amber', kind='Whisky', label='MOTO BOLO', id='bottle'}) {
   const colors = {

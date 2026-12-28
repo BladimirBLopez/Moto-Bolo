@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons';
-const money=n=>'Bs '+Number(n).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
+import { money } from '../lib/format';
+
 export default function ProductDetails({product,children,saved,onSave,onAdd,onClose}) {
   const dialog=useRef(null);
   const [qty,setQty]=useState(1), [shared,setShared]=useState(false);

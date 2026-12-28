@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
-const money=n=>'Bs '+Number(n||0).toFixed(2);
+import { money } from '../lib/format';
+
 export default function SaleReceipt({sale,customer,onClose}) {
   useEffect(()=>{
     if(!sale)return;

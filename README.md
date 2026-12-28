@@ -44,7 +44,7 @@ npm run build
 
 ## Alcance actual
 
-Esta versión es un prototipo de desarrollo. Todavía faltan inicio de sesión y permisos por usuario, cierres de caja con arqueo, compras y proveedores, comprobantes imprimibles y facturación fiscal. No publiques información comercial real ni habilites el uso público antes de completar el acceso por usuarios y validar el sistema. El modo Neon requiere ejecutar el esquema SQL y aún debe probarse con tu proyecto de Neon.
+El sistema ya incluye inicio de sesión administrativo, gestión de caja con arqueo, compras, proveedores, reportes e impresión de recibos comerciales. La identidad de empleados se selecciona manualmente y no sustituye cuentas individuales. La facturación fiscal y algunas funciones contables siguen fuera del alcance. Antes de operar en producción, aplica todas las migraciones y valida la configuración de Neon.
 
 ## Tienda pública
 
@@ -54,7 +54,7 @@ Esta versión es un prototipo de desarrollo. Todavía faltan inicio de sesión y
 - Con Neon, el catálogo consulta productos y existencias de la misma base. En modo demo utiliza los datos locales del navegador.
 - El pedido abre WhatsApp con un mensaje preparado. La disponibilidad y el precio se confirman con el negocio. El carrito no descuenta inventario ni registra una venta.
 - La confirmación de edad es una declaración del visitante. Debe definirse el proceso de verificación para la operación real.
-- Antes de publicar, sigue pendiente implementar el acceso de usuarios a la administración.
+- La administración requiere una sesión válida; protege las credenciales y configura HTTPS al publicar.
 
 ## Gestión comercial ampliada
 
@@ -67,7 +67,7 @@ Después del esquema inicial, ejecuta **db/002_business.sql** en el SQL Editor d
 - Las devoluciones reingresan productos aptos al inventario. La devolución de una venta en efectivo afecta el efectivo esperado.
 - Reportes muestran resultados acumulados estimados. La reposición sugerida usa mínimos y ventas netas de los últimos 30 días.
 - Los códigos de barras pueden asignarse desde Productos y utilizarse en el buscador del panel.
-- Sigue pendiente el acceso de empleados, facturación fiscal, liquidación de compras por pagar, clientes y sucursales. El panel actual es un prototipo y no debe usarse con datos reales sin acceso de usuarios.
+- La selección de empleado es manual; no autentica la identidad del operador. Siguen fuera de alcance la facturación fiscal y la liquidación formal de cuentas por pagar.
 
 Las pruebas incluyen operaciones de la migración sobre PostgreSQL local mediante PGlite.
 
@@ -78,7 +78,7 @@ Después de 002_business.sql, ejecuta **db/003_employees.sql** en el SQL Editor 
 - En Empleados puedes crear fichas con código único, activar o desactivar y abrir o cerrar turnos.
 - En Punto de venta y Pedidos web puedes seleccionar manualmente un operador con turno abierto.
 - La actividad acumulada muestra ventas y neto después de devoluciones por operador.
-- La selección es manual y no verifica la identidad del empleado. El panel sigue siendo un prototipo sin inicio de sesión.
+- La selección de empleado es manual y no verifica su identidad; el acceso al panel administrativo sí requiere inicio de sesión.
 
 ## Clientes, pagos y promociones
 
@@ -107,3 +107,18 @@ La portada muestra categorías y filtros antes del carrusel. Los banners pueden 
 Después de 007_notifications.sql, ejecuta **db/008_operation_retries.sql** en la misma rama de Neon. La función conserva el resultado de una operación ya registrada cuando se reintenta, incluso si cambió el precio del producto.
 
 En Productos, **Editar** reúne los datos del catálogo y conserva las existencias actuales. Los ajustes de stock se registran desde Inventario. Los formularios avisan antes de cerrar o cambiar de módulo con cambios pendientes.
+
+## Autenticación, QR e inventario histórico
+
+Aplica las migraciones en orden, después de `db/008_operation_retries.sql` y sobre la misma base Neon:
+
+- `db/009_auth.sql`: usuarios y autenticación administrativa.
+- `db/010_payment_qr.sql`: configuración del QR de cobro.
+- `db/011_inventory_reporting.sql`: datos de proveedor por producto, metas de stock, cortes históricos e informes.
+- `db/012_stock_alerts.sql`: avisos de reposición cuando las existencias alcanzan el mínimo configurado.
+- `db/013_supplier_orders.sql`: órdenes a proveedores con seguimiento; al confirmar recepción registra la compra y actualiza existencias/costos.
+- `db/014_capital_and_daily_reports.sql`: aportes/retiros del dueño y corte diario idempotente de inventario con notificación dentro del panel.
+
+Los reportes incluyen períodos diarios, acumulados, estado de resultados estimado, flujo por medio de pago e inventario valorizado. Los datos de prueba del reporte son una vista local y no deben exportarse como ventas reales.
+
+En Compras, los productos que están bajo el mínimo permiten crear una orden pendiente para el proveedor; avanza por enviado, confirmado y en tránsito. La recepción permite informar las cantidades realmente recibidas y registra la compra una sola vez. En Caja se pueden registrar aportes y retiros de capital, reflejando efectivo en la sesión abierta. El sistema crea el corte y aviso diario la primera vez que el panel autenticado carga los datos ese día; esto no es un proceso en segundo plano mientras la aplicación no recibe visitas.

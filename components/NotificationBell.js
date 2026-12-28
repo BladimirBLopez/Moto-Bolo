@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, Package, ShoppingBag } from 'lucide-react';
+import { Bell, CheckCheck, FileText, Package, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function NotificationBell({mode,data,onNavigate}) {
@@ -59,7 +59,7 @@ export default function NotificationBell({mode,data,onNavigate}) {
   }
   async function visit(n){
     if(!n.readAt&&!await mark(n.id))return;
-    setOpen(false);onNavigate(n.kind==='order'?'orders':'stock');
+    setOpen(false);onNavigate(n.kind==='order'?'orders':n.kind==='report'?'reports':'stock');
   }
   return <div className="notification-root" ref={root}>
     <button className="notification-trigger" aria-label={'Notificaciones, '+unread+' sin leer'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
@@ -71,7 +71,7 @@ export default function NotificationBell({mode,data,onNavigate}) {
       {message&&<p className="notification-message">{message}</p>}
       {!message&&!items.length&&<p className="notification-message">No hay notificaciones.</p>}
       <div className="notification-list">{items.map(n=><button key={n.id} className={'notification-item '+(!n.readAt?'unread':'')} onClick={()=>visit(n)}>
-        <span className="notification-icon">{n.kind==='order'?<ShoppingBag size={18}/>:<Package size={18}/>}</span>
+        <span className="notification-icon">{n.kind==='order'?<ShoppingBag size={18}/>:n.kind==='report'?<FileText size={18}/>:<Package size={18}/>}</span>
         <span><b>{n.message}</b><small>{n.createdAt?new Date(n.createdAt).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'short'}):'Inventario'}</small></span>
       </button>)}</div>
     </section>}

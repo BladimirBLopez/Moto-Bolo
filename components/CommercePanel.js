@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { businessDate, purchaseBalance } from '../lib/commerce';
-const money=n=>'Bs '+Number(n||0).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
+import { money } from '../lib/format';
+
 const date=d=>new Date(d).toLocaleDateString('es-BO');
 export function CustomerSelect({commerce,value,onChange}) {
   if(!commerce?.customers.length)return null;

@@ -5,6 +5,8 @@ import { Moon, Sun } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import { useUnsavedForms, UnsavedPrompt } from './useUnsavedForms';
 import { Icon } from '../lib/icons';
+import { money } from '../lib/format';
+import { sameBusinessDay } from '../lib/date';
 import { duplicateProductGroups, catalogCategories, catalogPresentations, catalogProductFields, normalizeCatalogText, presentationKey } from '../lib/catalog';
 import CatalogField from './CatalogField';
 import { adminGroups, moduleInfo, groupFor } from '../lib/adminNavigation';
@@ -20,10 +22,9 @@ import BusinessPanel from './BusinessPanel';
 import LogoutButton from './LogoutButton';
 
 const navigationAreas=['Operación','Gestión','Análisis'];
-const money = n => 'Bs ' + Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
 const time = d => new Date(d).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
-const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const storageKey = 'moto-bolo-demo-v1';
 
 function Brand() {
@@ -37,7 +38,7 @@ function ProductVisual({ product, small = false }) {
 }
 function Chart({ sales }) {
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
-  const values = days.map(d => sales.filter(s => sameDay(s.date, d)).reduce((n, s) => n + s.total, 0));
+  const values = days.map(d => sales.filter(s => sameBusinessDay(s.date, d)).reduce((n, s) => n + s.total, 0));
   const max = Math.max(1000, Math.ceil(Math.max(...values) / 1000) * 1000);
   const pts = values.map((v, i) => [54 + i * 83, 160 - v / max * 132]);
   const line = pts.map(([x,y],i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ');
@@ -86,6 +87,8 @@ export default function Home() {
   const pending = useRef(null), inFlight = useRef(false);
   const revision=useRef(0), lastPage=useRef({});
   const [employeeId,setEmployeeId]=useState('');
+  const [reportTestMode,setReportTestMode]=useState(false);
+  const [reportSection,setReportSection]=useState('overview');
   const [customerId,setCustomerId]=useState(''), [receipt,setReceipt]=useState(null);
   useEffect(() => {
     fetch('/api/store').then(r => r.json()).then(result => {
@@ -154,7 +157,7 @@ export default function Home() {
       return clean;
     } catch (e) { failed();setError(e.message); return false; } finally { inFlight.current=false; setBusy(false); }
   }
-  const today = data?.sales.filter(s => sameDay(s.date, new Date())) || [];
+  const today = data?.sales.filter(s => sameBusinessDay(s.date, new Date())) || [];
   const todayTotal = today.reduce((n,s) => n+s.total,0);
   const profit = today.reduce((n,s) => n+s.items.reduce((v,i) => v+(i.price-i.cost)*i.qty,0),0);
   const low = data?.products.filter(p => p.stock <= p.min) || [];
@@ -242,10 +245,10 @@ export default function Home() {
         {data && page==='cash' && <><div className="page-head"><div><div className="kicker">OPERACIONES</div><h1>Caja</h1><p>Controla la apertura y el cierre de caja.</p></div></div>
           <section className="card cash-card"><span className="metric-icon amber"><Icon name="cash"/></span><h3>Caja {data.cash.open?'abierta':'cerrada'}</h3><p>{data.cash.open?'Monto inicial: '+money(data.cash.initial):'Abre una caja para registrar ventas.'}</p>
           <button className="primary" onClick={()=>setModal('cash')}>{data.cash.open?'Cerrar caja':'Abrir caja'}</button></section>
-          <section className="card recent"><h3>Ventas de hoy</h3><SalesTable sales={recent.filter(s=>sameDay(s.date,new Date()))} onReceipt={setReceipt}/></section></>}
-        {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes</h1><p>Consulta y exporta el historial de ventas.</p></div><button className="primary" onClick={exportSales}><Icon name="download" size={18}/> Exportar CSV</button></div>
-          {data.business&&<BusinessPanel page="reports" data={data} act={act} busy={busy}/>}
-          <section className="card chart-card"><h3>Ventas de la semana</h3><Chart sales={data.sales}/></section><section className="card recent"><h3>Historial de ventas</h3><SalesTable sales={recent} onReceipt={setReceipt}/></section></>}
+          <section className="card recent"><h3>Ventas de hoy</h3><SalesTable sales={recent.filter(s=>sameBusinessDay(s.date,new Date()))} onReceipt={setReceipt}/></section></>}
+        {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes de gestión</h1><p>Ventas, utilidad, reposición e inventario por período.</p></div><button className="primary" onClick={exportSales} disabled={reportTestMode} title={reportTestMode?'La vista de prueba no se exporta como ventas reales.':undefined}><Icon name="download" size={18}/> Exportar ventas CSV</button></div>
+          {data.business&&<BusinessPanel page="reports" data={data} act={act} busy={busy} reportTestMode={reportTestMode} setReportTestMode={setReportTestMode} reportSection={reportSection} setReportSection={setReportSection}/>}
+          {reportSection==='overview'&&<section className="card recent"><h3>Historial de ventas</h3><SalesTable sales={recent} onReceipt={setReceipt}/></section>}</>}
         {data&&['customers','payables','promotions'].includes(page)&&<>
           <div className="page-head"><div><h1>{moduleInfo(page)?.label}</h1></div></div>
           <CommercePanel key={page} page={page} data={data} act={act} busy={busy}/></>}
@@ -298,7 +301,7 @@ function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null }) {
       setImage(result.url);
     } catch(e){setUploadError(e.message||'No se pudo subir la imagen.');}finally{setUploading(false);}
   }
-  return <form className="product-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave(catalogProductFields({name:f.get('name'),category,size,cost:Number(f.get('cost')),price:Number(f.get('price')),...(!initial?{stock:Number(f.get('stock'))}:{}),min:Number(f.get('min')),barcode:String(f.get('barcode')||''),brand:String(f.get('brand')||''),description:String(f.get('description')||''),image},products));}}>
+  return <form className="product-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave(catalogProductFields({name:f.get('name'),category,size,cost:Number(f.get('cost')),price:Number(f.get('price')),...(!initial?{stock:Number(f.get('stock'))}:{}),min:Number(f.get('min')),target:Number(f.get('target')),barcode:String(f.get('barcode')||''),brand:String(f.get('brand')||''),description:String(f.get('description')||''),image},products));}}>
     <fieldset className="product-form-section"><legend>Datos del producto</legend>
     <label>Nombre<input name="name" maxLength="200" defaultValue={initial?.name||''} required/></label>
     <div className="form-grid"><CatalogField label="Categoría" name="category" value={category} onChange={setCategory} options={catalogCategories(products)} normalize={normalizeCatalogText}/>
@@ -311,7 +314,8 @@ function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null }) {
     <label>Costo (Bs)<input name="cost" type="number" min="0" step=".01" defaultValue={initial?.cost??''} required/></label>
     <label>Precio (Bs)<input name="price" type="number" min=".01" step=".01" defaultValue={initial?.price??''} required/></label>
     {!initial&&<label>Stock inicial<input name="stock" type="number" min="0" step="1" defaultValue="0" required/></label>}
-    <label>Stock mínimo<input name="min" type="number" min="0" step="1" defaultValue={initial?.min??5} required/></label></div>
+    <label>Alertar al llegar a<input name="min" type="number" min="0" step="1" defaultValue={initial?.min??5} required/></label>
+    <label>Reponer hasta<input name="target" type="number" min={initial?.min??5} step="1" defaultValue={initial?.target??Math.max((initial?.min??5)*2,10)} required/></label></div>
     </fieldset>
     <fieldset className="product-form-section"><legend>Contenido de la tienda</legend>
     <label>Descripción para la tienda<textarea name="description" maxLength="2000" rows="3" defaultValue={initial?.description||''}/></label>

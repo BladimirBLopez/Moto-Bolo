@@ -7,6 +7,8 @@ const core=['product','sale','stock','cash'];
 const commercial=['productDetails','supplier','purchase','expense','cashMovement','orderStatus','return'];
 const staff=['employee','employeeActive','shiftStart','shiftEnd'];
 const commerce=['customer','supplierPayment','promotion','promotionActive'];
+const reporting=['supplier','supplierSave','supplierProduct','inventorySettings','inventorySnapshot'];
+const supplierOrders=['supplierOrderCreate','supplierOrderStatus','supplierOrderReceive'];
 async function handle(req,action) {
   const denied=await requireAdmin(req);if(denied)return denied;
   const headers={'Cache-Control':'no-store'};
@@ -20,11 +22,15 @@ async function handle(req,action) {
       to_regprocedure('mb_commerce_state()') IS NOT NULL AS commerce,
       to_regprocedure('mb_product_content_state()') IS NOT NULL AS content,
       to_regprocedure('mb_banner_state()') IS NOT NULL AS banners,
-      to_regprocedure('mb_store_settings_state()') IS NOT NULL AS settings`;
+      to_regprocedure('mb_store_settings_state()') IS NOT NULL AS settings,
+      to_regprocedure('mb_reporting_state()') IS NOT NULL AS reporting,
+      to_regprocedure('mb_supplier_order_apply(jsonb)') IS NOT NULL AS supplier_orders,
+      to_regprocedure('mb_capital_apply(jsonb)') IS NOT NULL AS capital,
+      to_regprocedure('mb_daily_operations_run()') IS NOT NULL AS daily_operations`;
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff,...commerce,'productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
       if(['product','productEdit'].includes(body.type)&&body.product&&typeof body.product==='object'){
         const catalog=await sql`SELECT category,size FROM mb_products ORDER BY id`;
         body.product=catalogProductFields(body.product,catalog);
@@ -51,23 +57,50 @@ async function handle(req,action) {
         if(!ready.settings)return Response.json({error:'Ejecuta db/010_payment_qr.sql en Neon.'},{status:503,headers});
         const rows=await sql`SELECT mb_store_settings_apply(${JSON.stringify(body)}::jsonb) AS result`;
         result=rows[0].result;
+      } else if(supplierOrders.includes(body.type)) {
+        if(!ready.supplier_orders)return Response.json({error:'Ejecuta db/013_supplier_orders.sql en Neon.'},{status:503,headers});
+        const rows=await sql`SELECT mb_supplier_order_apply(${JSON.stringify(body)}::jsonb) AS result`;
+        result=rows[0].result;
+      } else if(body.type==='capitalEntry') {
+        if(!ready.capital)return Response.json({error:'Ejecuta db/014_capital_and_daily_reports.sql en Neon.'},{status:503,headers});
+        const rows=await sql`SELECT mb_capital_apply(${JSON.stringify(body)}::jsonb) AS result`;
+        result=rows[0].result;
       } else {
       if(!ready.content&&body.type==='productContent')return Response.json({error:'Ejecuta db/005_catalog.sql en Neon.'},{status:503,headers});
+      if(reporting.includes(body.type)&&!ready.reporting)return Response.json({error:'Ejecuta db/011_inventory_reporting.sql en Neon.'},{status:503,headers});
       if(!ready.commerce&&(commerce.includes(body.type)||body.customerId))return Response.json({error:'Ejecuta db/004_commerce.sql en Neon.'},{status:503,headers});
       if(!ready.business&&commercial.includes(body.type))return Response.json({error:'Ejecuta db/002_business.sql en Neon.'},{status:503,headers});
       if(!ready.staff&&(staff.includes(body.type)||body.employeeId))return Response.json({error:'Ejecuta db/003_employees.sql en Neon.'},{status:503,headers});
-      if(ready.business) {
-        const rows=await sql`SELECT mb_business_apply(${JSON.stringify(body)}::jsonb) AS result`;
+      if(ready.reporting||ready.business) {
+        const rows=ready.reporting
+          ?await sql`SELECT mb_reporting_apply(${JSON.stringify(body)}::jsonb) AS result`
+          :await sql`SELECT mb_business_apply(${JSON.stringify(body)}::jsonb) AS result`;
         result=rows[0].result;
       } else await sql`SELECT mb_apply(${JSON.stringify(body)}::jsonb)`;
       }
     }
+    if(!action&&ready.daily_operations)await sql`SELECT mb_daily_operations_run()`;
     const rows=await sql`SELECT mb_state() AS data`;
     const data=rows[0].data;
     if(ready.business) {
       const [b]=await sql`SELECT mb_business_state() AS data`;
       data.business=b.data;data.products.forEach(p=>{p.barcode=data.business.barcodes[p.id]||'';});
     }
+    if(ready.reporting) {
+      const [r]=await sql`SELECT mb_reporting_state() AS data`;
+      data.reporting=r.data;
+      data.products.forEach(p=>{p.target=Number(r.data.targets?.[p.id]??Math.max(Number(p.min||0)*2,Number(p.stock||0)));});
+      data.business.supplierProducts=r.data.supplierProducts;
+      data.business.inventorySnapshots=r.data.inventorySnapshots;
+    }
+    if(ready.supplier_orders) {
+      const [o]=await sql`SELECT mb_supplier_order_state() AS data`;
+      data.business.supplierOrders=o.data;
+    } else data.business.supplierOrders=[];
+    if(ready.capital) {
+      const [c]=await sql`SELECT mb_capital_state() AS data`;
+      data.business.capital=c.data;
+    } else data.business.capital={entries:[],contributions:0,withdrawals:0,netCapital:0};
     if(ready.staff) {
       const [s]=await sql`SELECT mb_employee_state() AS data`;
       data.staff=s.data;

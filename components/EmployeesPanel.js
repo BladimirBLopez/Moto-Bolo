@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { employeeActivity } from '../lib/employees';
-const money=n=>'Bs '+Number(n||0).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
+import { money } from '../lib/format';
+
 const date=d=>new Date(d).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'short'});
 export function EmployeeSelect({staff,value,onChange}) {
   const ids=new Set((staff?.shifts||[]).filter(s=>!s.endedAt).map(s=>s.employeeId));
