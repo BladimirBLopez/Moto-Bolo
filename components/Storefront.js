@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import Link from 'next/link';
 import { Wine, Tags, ShoppingBag, MessageCircle, ChevronRight, Sparkles } from 'lucide-react';
 import { HeroIllustration } from './ShopArtwork';
 import ProductDetails from './ProductDetails';
@@ -289,7 +288,7 @@ export default function Storefront() {
       {!loading&&!error&&<ShoppingGuide whatsapp={whatsapp}/>}
       <footer className="shop-footer shop-footer-rich"><div className="footer-brand"><img src="/motobolo-logo.webp" alt="" width="42" height="42"/>
         <div><b>Moto Bolo</b><small>Licorería · Venta responsable +18</small></div></div>
-        <div className="footer-links"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a><Link href="/admin">Administración</Link></div>
+        <div className="footer-links"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a></div>
       </footer>
     </main>
     {selected&&<ProductDetails key={selected.id} product={selected} saved={favorites.includes(selected.id)} onSave={()=>toggleFavorite(selected.id)}
@@ -302,7 +301,7 @@ export default function Storefront() {
     {drawer&&<div className="shop-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setDrawer(false);}}>
       <aside className="shop-drawer" role="dialog" aria-modal="true" aria-label="Mi pedido">
         <div className="shop-drawer-head"><div><div className="shop-eyebrow dark"><i/> MOTO BOLO</div><h2>Mi pedido</h2></div><button onClick={()=>setDrawer(false)} aria-label="Cerrar pedido"><SIcon name="close"/></button></div>
-        {confirmation ? <div className="shop-confirmation"><h3>Solicitud # {confirmation.id} registrada</h3><p>El negocio puede consultar tu pedido en administración.</p>{whatsapp&&<a className="shop-send" href={'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(confirmation.text)} target="_blank" rel="noreferrer"><SIcon name="chat"/> Abrir WhatsApp</a>}<button className="subtle" onClick={copyOrder}>{copied?'Copiado':'Copiar resumen'}</button><button className="subtle" onClick={()=>{setConfirmation(null);setDrawer(false);}}>Seguir comprando</button></div> : items.length||missingItems.length ? <>
+        {confirmation ? <div className="shop-confirmation"><h3>Solicitud # {confirmation.id} registrada</h3><p>Tu solicitud fue recibida. Puedes compartir el resumen por WhatsApp.</p>{whatsapp&&<a className="shop-send" href={'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(confirmation.text)} target="_blank" rel="noreferrer"><SIcon name="chat"/> Abrir WhatsApp</a>}<button className="subtle" onClick={copyOrder}>{copied?'Copiado':'Copiar resumen'}</button><button className="subtle" onClick={()=>{setConfirmation(null);setDrawer(false);}}>Seguir comprando</button></div> : items.length||missingItems.length ? <>
           <div className="shop-order-items">{items.map(({p,qty})=><div className="shop-order-row" key={p.id}><div><b>{p.name}</b><small>{money(p.price*qty)}</small></div>
             <div className="shop-step"><button onClick={()=>change(p,-1)}>−</button>{qty}<button disabled={qty>=p.stock} onClick={()=>change(p,1)}>+</button></div></div>)}</div>
           {missingItems.map(([id])=><div className="shop-order-row" key={id}><span>Producto ya no disponible</span>

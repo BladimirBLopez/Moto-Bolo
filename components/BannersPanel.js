@@ -18,6 +18,33 @@ function BannerImage({label,value,onChange,onUploading}) {
     {value&&<div className="banner-preview"><img src={value} alt="Vista previa"/></div>}
     {error&&<p className="error">{error}</p>}</div>;
 }
+function PaymentQrConfig({value,act,busy}) {
+  const [image,setImage]=useState(value||''), [error,setError]=useState(''), [uploading,setUploading]=useState(false);
+  async function upload(file) {
+    if(!file)return;
+    setError('');setUploading(true);
+    try {
+      const form=new FormData();form.append('file',file);form.append('kind','payment-qr');
+      const r=await fetch('/api/images',{method:'POST',body:form});const j=await r.json();
+      if(!r.ok||!j.url)throw Error(j.error||'No se pudo subir el QR.');
+      setImage(j.url);
+    } catch(e){setError(e.message);} finally{setUploading(false);}
+  }
+  async function submit(e) {
+    e.preventDefault();
+    if(!image){setError('Selecciona una imagen del QR antes de guardar.');return;}
+    await act({type:'paymentQrSave',paymentQr:image},'QR de cobro guardado.');
+  }
+  return <section className="card payment-qr-settings" data-form-scope><div className="card-head"><div><h3>QR de cobro</h3><p className="business-empty">Configura el QR que verá la cajera al elegir este método de pago.</p></div></div>
+    <form onSubmit={submit}><input type="hidden" name="paymentQr" value={image}/>
+      {image&&<div className="payment-qr-preview"><img src={image} alt="Vista previa del QR de cobro"/><button type="button" className="subtle" data-mark-dirty onClick={()=>setImage('')}>Quitar QR</button></div>}
+      <label>Imagen del QR<input name="paymentQrFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>
+      <p className="business-empty">Usa una imagen nítida, preferiblemente cuadrada, en PNG o JPG de hasta 4 MB.</p>
+      {error&&<p className="error">{error}</p>}
+      <button className="primary" disabled={busy||uploading||!image}>{uploading?'Subiendo…':'Guardar QR'}</button>
+    </form>
+  </section>;
+}
 function BannerForm({initial,categories,act,busy,onDone}) {
   const [image,setImage]=useState(initial.image||''), [mobileImage,setMobileImage]=useState(initial.mobileImage||'');
   const [target,setTarget]=useState(initial.target||'catalog'), [uploads,setUploads]=useState(0);
@@ -51,19 +78,21 @@ function BannerForm({initial,categories,act,busy,onDone}) {
 }
 export default function BannersPanel({data,act,busy,demo}) {
   const [editing,setEditing]=useState(null);
-  if(!data.banners&&!demo)return <section className="card"><p>Ejecuta db/006_banners.sql en Neon para administrar banners.</p></section>;
   const banners=data.banners||[];
   const categories=catalogCategories(data.products);
   return <div className="business-stack">
-    {editing?<BannerForm key={editing.id||'new'} initial={editing} categories={categories} act={act} busy={busy} onDone={()=>setEditing(null)}/>:
-      <section className="card"><button className="primary" onClick={()=>setEditing({})}>+ Nuevo banner</button></section>}
-    <section className="card business-list"><h3>Banners de la tienda</h3>
-      {!banners.length&&<p className="business-empty">Sin banners. Se muestra la portada predeterminada.</p>}
-      {banners.map(b=><div className="business-entry" key={b.id}><div className="banner-list-row">
-        <img src={b.image} alt=""/><div><b>{b.name}</b><small>Orden {b.position} · {b.startsOn} a {b.endsOn||'sin fecha final'} · {b.active?'Publicado':'Pausado'}</small></div></div>
-        <div className="business-actions"><button className="subtle" disabled={!!editing||busy} onClick={()=>setEditing(b)}>Editar</button>
-        <button className="subtle" disabled={busy} onClick={()=>act({type:'bannerActive',id:b.id,active:!b.active},'Banner actualizado.')}>{b.active?'Pausar':'Publicar'}</button></div>
-      </div>)}
-    </section>
+    <PaymentQrConfig key={data.paymentQr||'empty'} value={data.paymentQr} act={act} busy={busy}/>
+    {!data.banners&&!demo ? <section className="card"><p>Ejecuta db/006_banners.sql en Neon para administrar banners.</p></section> : <>
+      {editing?<BannerForm key={editing.id||'new'} initial={editing} categories={categories} act={act} busy={busy} onDone={()=>setEditing(null)}/>:
+        <section className="card"><button className="primary" onClick={()=>setEditing({})}>+ Nuevo banner</button></section>}
+      <section className="card business-list"><h3>Banners de la tienda</h3>
+        {!banners.length&&<p className="business-empty">Sin banners. Se muestra la portada predeterminada.</p>}
+        {banners.map(b=><div className="business-entry" key={b.id}><div className="banner-list-row">
+          <img src={b.image} alt=""/><div><b>{b.name}</b><small>Orden {b.position} · {b.startsOn} a {b.endsOn||'sin fecha final'} · {b.active?'Publicado':'Pausado'}</small></div></div>
+          <div className="business-actions"><button className="subtle" disabled={!!editing||busy} onClick={()=>setEditing(b)}>Editar</button>
+          <button className="subtle" disabled={busy} onClick={()=>act({type:'bannerActive',id:b.id,active:!b.active},'Banner actualizado.')}>{b.active?'Pausar':'Publicar'}</button></div>
+        </div>)}
+      </section>
+    </>}
   </div>;
 }

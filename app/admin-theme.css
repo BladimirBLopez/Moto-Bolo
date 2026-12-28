@@ -19,6 +19,22 @@ html[data-admin-theme=dark] .shell{
   background:var(--surface);border-color:var(--line);color:var(--ink)
 }
 .shell .brand,.shell .side-bottom{border-color:var(--line)}
+.shell .side-bottom{display:flex;flex-direction:column;gap:14px}
+.shell .logout-button{
+  display:flex;align-items:center;gap:9px;width:100%;padding:10px 11px;
+  border:1px solid var(--line);border-radius:9px;background:var(--surface-alt);
+  color:var(--muted);font-size:12px;font-weight:700;text-align:left;
+  transition:background .15s,color .15s,border-color .15s
+}
+.shell .logout-button:hover:not(:disabled){background:#fff0ef;color:#b54a3b;border-color:#efc8c1}
+.shell .logout-button:disabled{opacity:.6;cursor:wait}
+.shell .payment-qr{margin-top:14px;padding:14px;border:1px solid #cbded0;border-radius:12px;background:#f4faf4;text-align:center}
+.shell .payment-qr-head{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.shell .payment-qr-head b,.shell .payment-qr-head small{display:block}.shell .payment-qr-head b{color:var(--ink);font-size:14px}.shell .payment-qr-head small{margin-top:3px;color:var(--muted);font-size:11px}.shell .payment-qr-head strong{color:var(--accent-ink);font-size:18px}
+.shell .payment-qr>img{display:block;width:min(210px,100%);height:auto;aspect-ratio:1;margin:14px auto 10px;border:8px solid #fff;border-radius:10px;box-shadow:0 3px 12px #173c2514;object-fit:contain}
+.shell .payment-qr-empty{display:grid;place-items:center;gap:5px;min-height:170px;margin:14px auto 10px;border:1px dashed #a9c5ae;border-radius:9px;background:#fff;color:var(--accent-ink)}
+.shell .payment-qr-empty small{color:var(--muted);font-size:11px}.shell .payment-qr-empty code{font-size:10px}.shell .payment-qr>p{margin:0;color:#58705d;font-size:11px}
+.shell .payment-qr-settings .card-head{margin-bottom:10px}.shell .payment-qr-settings .card-head p{margin-top:5px}.shell .payment-qr-preview{display:flex;align-items:center;gap:12px;margin:10px 0 14px}.shell .payment-qr-preview img{width:112px;height:112px;object-fit:contain;padding:5px;border:1px solid var(--line);border-radius:9px;background:#fff}
 .shell .brand strong{color:var(--ink);letter-spacing:-1.1px;font-weight:800}
 .shell .brand small,.shell .nav-label,.shell .side-status{color:var(--muted)}
 .shell .nav-label{font-size:10px;font-weight:700;letter-spacing:1.2px}

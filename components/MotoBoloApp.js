@@ -17,6 +17,7 @@ import BannersPanel from './BannersPanel';
 import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
+import LogoutButton from './LogoutButton';
 
 const navigationAreas=['Operación','Gestión','Análisis'];
 const money = n => 'Bs ' + Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -54,6 +55,15 @@ function Metric({ icon, label, value, note, tone }) {
 function SalesTable({ sales,onReceipt }) {
   return <div className="table-scroll"><table><thead><tr><th>Venta</th><th>Fecha</th><th>Pago</th><th className="right">Total</th><th>Recibo</th></tr></thead>
     <tbody>{sales.length ? sales.map(s => <tr key={s.id}><td><b>#{s.id}</b></td><td>{shortDate(s.date)} · {time(s.date)}</td><td><span className="pill">{s.payment}</span></td><td className="right"><b>{money(s.total)}</b></td><td><button className="subtle" onClick={()=>onReceipt(s)}>Imprimir</button></td></tr>) : <tr><td colSpan="5">Todavía no hay ventas.</td></tr>}</tbody></table></div>;
+}
+function PaymentQr({ total, qr }) {
+  const [imageError, setImageError] = useState(false);
+  return <div className="payment-qr" aria-label="Cobro mediante código QR">
+    <div className="payment-qr-head"><div><b>Cobro por QR</b><small>Escanea para pagar</small></div><strong>{money(total)}</strong></div>
+    {!imageError ? <img src={qr||'/payment-qr.png'} alt="Código QR para realizar el pago" onError={() => setImageError(true)} /> :
+      <div className="payment-qr-empty"><Icon name="qr" size={28}/><b>Falta cargar el QR de cobro</b><small>Agrega la imagen en <code>public/payment-qr.png</code>.</small></div>}
+    <p>Verifica el pago antes de confirmar la venta.</p>
+  </div>;
 }
 export default function Home() {
   const {confirmLeave,saved,failed,prompt,answer}=useUnsavedForms();
@@ -177,12 +187,11 @@ export default function Home() {
   return <>
     <div className="shell">
       <aside className={'sidebar '+(menu?'show':'')}><Brand/>
-        {menu&&<button className="sidebar-close" onClick={()=>setMenu(false)}><Icon name="close" size={17}/> Cerrar menú</button>}
         <nav aria-label="Navegación administrativa">{navigationAreas.map(area=><div className="nav-group" key={area}>
           <div className="nav-label">{area}</div>
           {adminGroups.filter(g=>g.area===area).map(g=><button key={g.id} aria-current={currentGroup?.id===g.id?'true':undefined} className={currentGroup?.id===g.id?'active':''} onClick={() => go(lastPage.current[g.id]||g.pages[0])}><Icon name={g.icon}/><span>{g.label}</span>{currentGroup?.id===g.id && <i/>}</button>)}
         </div>)}</nav>
-        <div className="side-bottom"><div className="side-status"><span className="dot"/> {mode==='neon'?'Conectado a Neon':'Modo demostración'}</div></div>
+        <div className="side-bottom"><LogoutButton/></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
       <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb">Moto Bolo <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="stock" size={17}/><span>Ver tienda</span><span aria-hidden="true">↗</span></a><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button></header>
@@ -226,6 +235,7 @@ export default function Home() {
           {page==='sales' && <section className="card cart" id="sale-cart"><h3>Carrito de venta</h3><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/><CustomerSelect commerce={data.commerce} value={customerId} onChange={setCustomerId}/>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
             {cartItems.length ? cartItems.map(({product:p,qty})=><div className="cart-row" key={p.id}><div><b>{p.name}</b><small>{money(priceOf(p)*qty)}</small></div><div className="stepper"><button onClick={()=>add(p,-1)}>−</button>{qty}<button onClick={()=>add(p,1)}>+</button></div></div>) : <p>Selecciona un producto para comenzar.</p>}
             <div className="cart-total"><span>Total</span><strong>{money(total)}</strong></div><label>Método de pago<select value={payment} onChange={e=>setPayment(e.target.value)}>{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</select></label>
+            {payment==='QR'&&<PaymentQr total={total} qr={data.paymentQr}/>}
             <button className="primary full" disabled={!cartItems.length||busy||!data.cash.open} onClick={checkout}><Icon name="check" size={18}/> Confirmar venta</button></section>}
           </div>
         </>}

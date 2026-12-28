@@ -19,11 +19,12 @@ async function handle(req,action) {
       to_regprocedure('mb_employee_state()') IS NOT NULL AS staff,
       to_regprocedure('mb_commerce_state()') IS NOT NULL AS commerce,
       to_regprocedure('mb_product_content_state()') IS NOT NULL AS content,
-      to_regprocedure('mb_banner_state()') IS NOT NULL AS banners`;
+      to_regprocedure('mb_banner_state()') IS NOT NULL AS banners,
+      to_regprocedure('mb_store_settings_state()') IS NOT NULL AS settings`;
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff,...commerce,'productContent','productEdit','bannerSave','bannerActive'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!body||![...core,...commercial,...staff,...commerce,'productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
       if(['product','productEdit'].includes(body.type)&&body.product&&typeof body.product==='object'){
         const catalog=await sql`SELECT category,size FROM mb_products ORDER BY id`;
         body.product=catalogProductFields(body.product,catalog);
@@ -45,6 +46,10 @@ async function handle(req,action) {
       } else if(['bannerSave','bannerActive'].includes(body.type)) {
         if(!ready.banners)return Response.json({error:'Ejecuta db/006_banners.sql en Neon.'},{status:503,headers});
         const rows=await sql`SELECT mb_banner_apply(${JSON.stringify(body)}::jsonb) AS result`;
+        result=rows[0].result;
+      } else if(body.type==='paymentQrSave') {
+        if(!ready.settings)return Response.json({error:'Ejecuta db/010_payment_qr.sql en Neon.'},{status:503,headers});
+        const rows=await sql`SELECT mb_store_settings_apply(${JSON.stringify(body)}::jsonb) AS result`;
         result=rows[0].result;
       } else {
       if(!ready.content&&body.type==='productContent')return Response.json({error:'Ejecuta db/005_catalog.sql en Neon.'},{status:503,headers});
@@ -81,6 +86,10 @@ async function handle(req,action) {
     if(ready.banners) {
       const [b]=await sql`SELECT mb_banner_state() AS data`;
       data.banners=b.data;
+    }
+    if(ready.settings) {
+      const [s]=await sql`SELECT mb_store_settings_state() AS data`;
+      data.paymentQr=s.data?.paymentQr||'';
     }
     return Response.json({mode:'neon',data,result},{headers});
   } catch(e) {
