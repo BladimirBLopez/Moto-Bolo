@@ -423,3 +423,12 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
   .shell .movement-table td:first-child{position:static;grid-column:1/-1;background:none}
   .shell .movement-table td[data-label]::before{content:attr(data-label);display:block;font-size:10px;color:var(--muted)}
 }
+.shell .reserve-fund{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center;border-left:6px solid #20a779}
+.shell .reserve-main strong{display:block;font-size:clamp(28px,4vw,40px);font-variant-numeric:tabular-nums;margin:6px 0 12px}
+.shell .reserve-main strong.over{color:#c95b55}
+.shell .reserve-bar{height:8px;border-radius:8px;background:#c7e8d9;overflow:hidden}
+.shell .reserve-bar i{display:block;height:100%;background:#538fd5}
+.shell .reserve-fund dl{margin:0}
+.shell .reserve-fund dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.shell .reserve-fund dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.shell .reserve-fund{grid-template-columns:1fr;gap:14px}}
