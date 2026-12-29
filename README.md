@@ -122,3 +122,11 @@ Aplica las migraciones en orden, después de `db/008_operation_retries.sql` y so
 Los reportes incluyen períodos diarios, acumulados, estado de resultados estimado, flujo por medio de pago e inventario valorizado. Los reportes usan los datos reales registrados en el sistema.
 
 En Compras, los productos que están bajo el mínimo permiten crear una orden pendiente para el proveedor; avanza por enviado, confirmado y en tránsito. La recepción permite informar las cantidades realmente recibidas y registra la compra una sola vez. En Caja se pueden registrar aportes y retiros de capital, reflejando efectivo en la sesión abierta. El sistema crea el corte y aviso diario la primera vez que el panel autenticado carga los datos ese día; esto no es un proceso en segundo plano mientras la aplicación no recibe visitas.
+
+## Migraciones recientes
+
+Después de `db/014_capital_and_daily_reports.sql`, ejecuta en orden sobre la misma base Neon:
+
+- `db/015_box_units.sql`: unidades por caja de cada producto.
+- `db/016_investment.sql`: compras marcadas como inversión nueva.
+- `db/017_order_limit.sql`: máximo de 5 pedidos web por visitante cada 10 minutos.

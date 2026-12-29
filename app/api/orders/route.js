@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 export const dynamic='force-dynamic';
 export async function POST(req) {
@@ -10,6 +11,14 @@ export async function POST(req) {
     if(items.some(i=>!Number.isInteger(i.productId)||!Number.isInteger(i.qty)||i.qty<1))
       return Response.json({error:'Revisa las cantidades.'},{status:400});
     const sql=neon(process.env.DATABASE_URL);
+    const [limit]=await sql`SELECT to_regprocedure('mb_order_allow(text,text)') IS NOT NULL AS ready`;
+    if(limit.ready){
+      // Se guarda un resumen de la IP, no la IP.
+      const ip=req.headers.get('x-real-ip')||req.headers.get('x-forwarded-for')?.split(',')[0].trim()||'desconocida';
+      const visitor=createHash('sha256').update(ip).digest('hex');
+      const [check]=await sql`SELECT mb_order_allow(${visitor},${body.requestId}) AS ok`;
+      if(!check.ok)return Response.json({error:'Recibimos varios pedidos seguidos. Espera 10 minutos e inténtalo de nuevo.'},{status:429});
+    }
     const action={type:'order',requestId:body.requestId,customer:'Cliente web',phone:'',adult:true,items};
     const rows=await sql`SELECT mb_business_apply(${JSON.stringify(action)}::jsonb) AS result`;
     const orderId=rows[0].result.orderId;
