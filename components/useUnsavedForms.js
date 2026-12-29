@@ -32,7 +32,17 @@ export function useUnsavedForms(){
   },[]);
   const failed=useCallback(()=>{submitted.current=null;},[]);
   useEffect(()=>{
+    const focused=new WeakSet();
+    // Al abrir una ventana, el cursor queda listo en el primer campo (en celular no, para no abrir el teclado).
+    function focusDialog(){
+      const dialog=document.querySelector('.overlay .dialog');
+      if(!dialog||focused.has(dialog))return;
+      focused.add(dialog);
+      if(matchMedia('(pointer: fine)').matches&&!dialog.contains(document.activeElement))
+        dialog.querySelector('form input:not([type=hidden]):not([type=file]):not([type=checkbox]),form textarea,form .admin-select-trigger')?.focus();
+    }
     function register(){
+      focusDialog();
       document.querySelectorAll('form').forEach(form=>{if(!baseline.current.has(form))baseline.current.set(form,snapshot(form));});
       for(const form of dirty.current)if(!form.isConnected)dirty.current.delete(form);
     }

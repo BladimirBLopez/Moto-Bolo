@@ -125,7 +125,7 @@ html[data-admin-theme=dark] .shell {
   transition: background-color .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
 }
 .shell .primary { padding: 9px 14px; box-shadow: 0 2px 5px #087b681f; }
-.shell .primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 12px #087b682b; }
+.shell .primary:hover:not(:disabled) { box-shadow: 0 5px 12px #087b682b; }
 .shell .subtle { padding: 8px 12px; }
 .shell button:focus-visible,
 .shell input:focus-visible,
