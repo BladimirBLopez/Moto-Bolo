@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { businessDate } from '../lib/commerce';
 import { catalogCategories, normalizeCatalogText } from '../lib/catalog';
+import { FormDialog } from './PanelForm';
 function BannerImage({label,value,onChange,onUploading}) {
   const [error,setError]=useState('');
   async function upload(file) {
@@ -55,8 +56,7 @@ function BannerForm({initial,categories,act,busy,onDone}) {
       image,mobileImage,target,category:target==='category'?f.get('category'):'',buttonLabel:f.get('buttonLabel'),
       position:Number(f.get('position')),startsOn:f.get('start'),endsOn:f.get('end')||null,active:f.get('active')==='on'},'Banner guardado.'))onDone();
   }
-  return <section className="card business-form" data-form-scope><h3>{initial.id?'Editar banner':'Nuevo banner'}</h3>
-    <form onSubmit={submit}>
+  return <FormDialog title={initial.id?'Editar banner':'Nuevo banner'} busy={busy} blocked={uploads>0||!image} submitLabel="Guardar banner" onSubmit={submit} onClose={onDone}>
       <input type="hidden" name="image" value={image}/><input type="hidden" name="mobileImage" value={mobileImage}/>
       <label>Nombre interno<input name="name" required maxLength="100" defaultValue={initial.name||''}/></label>
       <label>Título visible (opcional)<input name="title" maxLength="100" defaultValue={initial.title||''}/></label>
@@ -72,9 +72,7 @@ function BannerForm({initial,categories,act,busy,onDone}) {
       <label>Hasta (opcional)<input name="end" type="date" defaultValue={initial.endsOn||''}/></label></div>
       <label>Orden<input name="position" type="number" step="1" defaultValue={initial.position??0} required/></label>
       <label className="business-check"><input name="active" type="checkbox" defaultChecked={initial.active!==false}/> Publicado</label>
-      <div className="business-actions"><button className="primary" disabled={busy||uploads>0||!image}>Guardar banner</button>
-        <button type="button" className="subtle" data-discard onClick={onDone}>Cancelar</button></div>
-    </form></section>;
+  </FormDialog>;
 }
 export default function BannersPanel({data,act,busy,demo}) {
   const [editing,setEditing]=useState(null);

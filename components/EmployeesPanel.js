@@ -1,4 +1,5 @@
 'use client';
+import PanelForm from './PanelForm';
 import { useState } from 'react';
 import { employeeActivity } from '../lib/employees';
 import { money } from '../lib/format';
@@ -16,14 +17,11 @@ export function EmployeeSelect({staff,value,onChange}) {
   </label>;
 }
 export default function EmployeesPanel({data,act,busy}) {
-  const [form,setForm]=useState(false), [query,setQuery]=useState(''), [filter,setFilter]=useState('all');
+  const [query,setQuery]=useState(''), [filter,setFilter]=useState('all');
   const [historyLimit,setHistoryLimit]=useState(10);
   const staff=data.staff;
   if(!staff)return <section className="card"><p>Ejecuta db/003_employees.sql en Neon para habilitar empleados y turnos.</p></section>;
-  async function create(e) {
-    e.preventDefault();const f=new FormData(e.currentTarget);
-    if(await act({type:'employee',code:String(f.get('code')).trim(),name:String(f.get('name')).trim()},'Ficha registrada.'))setForm(false);
-  }
+  const create=f=>act({type:'employee',code:String(f.get('code')).trim(),name:String(f.get('name')).trim()},'Ficha registrada.');
   const openShifts=staff.shifts.filter(s=>!s.endedAt);
   const activeCount=staff.employees.filter(e=>e.active).length;
   const visible=staff.employees.filter(e=>
@@ -35,12 +33,8 @@ export default function EmployeesPanel({data,act,busy}) {
       <div className="card"><small>Turnos abiertos</small><strong>{openShifts.length}</strong></div>
       <div className="card"><small>Fichas inactivas</small><strong>{staff.employees.length-activeCount}</strong></div>
     </div>
-    <section className="card business-form" data-form-scope>
-      <button className={form?'subtle':'primary'} data-discard={form?'':undefined} onClick={()=>setForm(!form)}>{form?'Cerrar formulario':'+ Nueva ficha'}</button>
-      {form&&<form onSubmit={create}><label>Código interno<input name="code" required maxLength="30"/></label>
-        <label>Nombre visible<input name="name" required maxLength="80"/></label>
-        <button className="primary" disabled={busy}>Guardar ficha</button></form>}
-    </section>
+    <PanelForm title="Nueva ficha" busy={busy} onSubmit={create}><label>Código interno<input name="code" required maxLength="30"/></label>
+        <label>Nombre visible<input name="name" required maxLength="80"/></label></PanelForm>
     <section className="card business-list"><h3>Equipo y turnos</h3>
       <div className="staff-filters">
         <label>Buscar empleado<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nombre o código"/></label>

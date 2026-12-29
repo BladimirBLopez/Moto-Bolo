@@ -3,7 +3,7 @@ import { useState } from 'react';
 import ReserveFund from './ReserveFund';
 import CatalogField from './CatalogField';
 import { normalizeCatalogText } from '../lib/catalog';
-import { formUx } from './formUx';
+import PanelForm from './PanelForm';
 import { VoidButton, VoidHistory } from './Voids';
 import { inBoxes } from '../lib/boxes';
 import { groupByBrand } from '../lib/brands';
@@ -64,14 +64,6 @@ function ExpenseCategory({used}) {
   const [value,setValue]=useState('');
   const options=[...new Set(['Alquiler','Servicios','Sueldos','Transporte','Impuestos',...used])];
   return <CatalogField label="Categoría" name="category" value={value} onChange={setValue} options={options} normalize={normalizeCatalogText}/>;
-}
-function PanelForm({title,children,onSubmit,busy,disabled=false}) {
-  const [open,setOpen]=useState(false);
-  async function submit(e){e.preventDefault();const form=e.currentTarget;const ok=await onSubmit(new FormData(form));if(ok){form.reset();setOpen(false);}}
-  return <><button className="primary" type="button" onClick={()=>setOpen(true)} disabled={disabled}>+ {title}</button>
-    {open&&<div className="overlay"><div className="dialog" data-form-scope role="dialog" aria-modal="true" aria-label={title}><div className="dialog-head"><h3>{title}</h3></div>
-      <form className="business-form" onSubmit={submit} {...formUx}>{children}<div className="form-actions"><button type="button" className="subtle" data-discard="" onClick={()=>setOpen(false)}>Cancelar</button><button className="primary" disabled={busy}>Guardar</button></div></form>
-    </div></div>}</>;
 }
 function Empty({children}){return <p className="business-empty">{children}</p>;}
 function List({title,children}){return <section className="card business-list"><h3>{title}</h3>{children}</section>;}

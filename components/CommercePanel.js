@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { businessDate, purchaseBalance } from '../lib/commerce';
 import { money } from '../lib/format';
+import PanelForm from './PanelForm';
 
 const date=d=>new Date(d).toLocaleDateString('es-BO');
 export function CustomerSelect({commerce,value,onChange}) {
@@ -11,15 +12,13 @@ export function CustomerSelect({commerce,value,onChange}) {
   </select></label>;
 }
 export default function CommercePanel({page,data,act,busy}) {
-  const [open,setOpen]=useState(false), [purchaseId,setPurchaseId]=useState(''), [amount,setAmount]=useState(''), [paymentVersion,setPaymentVersion]=useState(0);
+  const [purchaseId,setPurchaseId]=useState(''), [amount,setAmount]=useState(''), [paymentVersion,setPaymentVersion]=useState(0);
   const c=data.commerce;
   if(!c)return <section className="card"><p>Ejecuta db/004_commerce.sql en Neon para habilitar estos módulos.</p></section>;
   if(page==='customers')return <div className="business-stack">
-    <section className="card business-form" data-form-scope><button className="subtle" data-discard={open?'':undefined} onClick={()=>setOpen(!open)}>{open?'Cerrar formulario':'+ Nuevo cliente'}</button>
-      {open&&<form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);
-        if(await act({type:'customer',name:f.get('name'),phone:f.get('phone')},'Cliente registrado.'))setOpen(false);}}>
+    <PanelForm title="Nuevo cliente" busy={busy} onSubmit={f=>act({type:'customer',name:f.get('name'),phone:f.get('phone')},'Cliente registrado.')}>
         <label>Nombre<input name="name" required maxLength="100"/></label><label>Teléfono<input name="phone" type="tel" required minLength="6" maxLength="25"/></label>
-        <button className="primary" disabled={busy}>Guardar cliente</button></form>}</section>
+        </PanelForm>
     <section className="card business-list"><h3>Clientes e historial</h3>
       {!c.customers.length&&<p className="business-empty">Todavía no hay clientes registrados.</p>}
       {c.customers.map(x=>{const sales=data.sales.filter(s=>s.customerId===x.id);
@@ -43,14 +42,12 @@ export default function CommercePanel({page,data,act,busy}) {
       <section className="card business-list"><h3>Pagos realizados</h3>{c.payments.length?c.payments.map(p=><div className="business-entry" key={p.id}><b>Compra #{p.purchaseId} · {money(p.amount)}</b><small>{date(p.date)} · {p.payment}</small></div>):<p className="business-empty">Sin pagos registrados.</p>}</section></div>;
   }
   if(page==='promotions')return <div className="business-stack">
-    <section className="card business-form" data-form-scope><button className="subtle" data-discard={open?'':undefined} onClick={()=>setOpen(!open)}>{open?'Cerrar formulario':'+ Nueva promoción'}</button>
-      {open&&<form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);
-        if(await act({type:'promotion',productId:Number(f.get('product')),percent:Number(f.get('percent')),startsOn:f.get('start'),endsOn:f.get('end')},'Promoción creada.'))setOpen(false);}}>
+    <PanelForm title="Nueva promoción" disabled={!data.products.length} busy={busy} onSubmit={f=>act({type:'promotion',productId:Number(f.get('product')),percent:Number(f.get('percent')),startsOn:f.get('start'),endsOn:f.get('end')},'Promoción creada.')}>
         <label>Producto<select name="product" required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label>Descuento (%)<input name="percent" type="number" min="1" max="99" step="1" required/></label>
         <div className="form-grid"><label>Desde<input name="start" type="date" defaultValue={businessDate()} required/></label>
         <label>Hasta<input name="end" type="date" defaultValue={businessDate()} required/></label></div>
-        <button className="primary" disabled={busy||!data.products.length}>Guardar promoción</button></form>}</section>
+        </PanelForm>
     <section className="card business-list"><h3>Promociones</h3>{c.promotions.length?c.promotions.map(p=><div className="business-entry" key={p.id}>
       <b>{data.products.find(x=>x.id===p.productId)?.name} · −{p.percent}%</b><small>{p.startsOn} a {p.endsOn} · {p.active?'Habilitada':'Deshabilitada'}</small>
       <button className="subtle" disabled={busy} onClick={()=>act({type:'promotionActive',promotionId:p.id,active:!p.active},'Promoción actualizada.')}>{p.active?'Deshabilitar':'Habilitar'}</button>
