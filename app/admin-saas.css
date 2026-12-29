@@ -586,3 +586,40 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 
 .shell .staff-check{display:flex;flex-direction:row;align-items:center;gap:8px}
 .shell .staff-check input{width:18px;height:18px;min-height:0;margin:0}
+
+/* Pulido transversal: jerarquía, estados y densidad de trabajo. */
+.shell .section-heading{align-items:flex-end;margin:2px 0 22px;gap:20px}
+.shell .section-heading h1{font-size:clamp(25px,2.3vw,31px);line-height:1.16;letter-spacing:-.9px}
+.shell .section-heading p{margin-top:7px;color:var(--muted);font-size:13px}
+.shell .metric{position:relative;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.shell .metric::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--accent);opacity:.85}
+.shell .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 30%,var(--line));box-shadow:0 5px 12px #17344114,0 18px 36px #17344112}
+.shell .card-head h3{line-height:1.25}
+.shell .table-scroll{border:1px solid var(--line);border-radius:12px;background:var(--surface);scrollbar-color:var(--line) transparent}
+.shell table th{position:relative;white-space:nowrap;background:var(--surface-alt);border-bottom:1px solid var(--line)}
+.shell table td{background:transparent}
+.shell table tbody tr{transition:background-color .14s ease}
+.shell table tbody tr:hover{background:var(--accent-soft)}
+.shell .movement-table{border-radius:11px}
+.shell .search{min-height:45px;margin-bottom:16px;background:var(--surface);transition:border-color .16s ease,box-shadow .16s ease}
+.shell .search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent)}
+.shell .stock-filters{margin:0 0 16px;padding:4px;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface-alt)}
+.shell .stock-filters button{border-color:transparent;background:transparent;min-height:34px}
+.shell .stock-filters button.selected{background:var(--accent);box-shadow:0 2px 6px #087b6833}
+.shell .work-alert{box-shadow:0 3px 10px #8b661b14}
+.shell .duplicate-review{margin-bottom:16px;border-left:4px solid #d69a2d}
+.shell .duplicate-review summary{cursor:pointer;font-weight:750;color:var(--ink)}
+.shell .business-form,.shell .business-list{box-shadow:var(--shadow)}
+.shell .business-list h3{font-size:17px}
+.shell .business-entry{transition:background-color .14s ease;padding-inline:8px;margin-inline:-8px;border-radius:9px}
+.shell .business-entry:hover{background:var(--surface-alt)}
+.shell .error{border:1px solid color-mix(in srgb,#c95b55 25%,var(--line));box-shadow:0 3px 10px #c95b5512}
+.shell .page-head > .primary,.shell .section-heading > .primary{flex:0 0 auto}
+
+@media(max-width:600px){
+  .shell .section-heading{align-items:flex-start;flex-wrap:wrap}
+  .shell .section-heading > .primary{width:100%}
+  .shell .stock-filters{width:100%;overflow-x:auto}
+  .shell .stock-filters button{flex:1 0 auto}
+  .shell .table-scroll{border-radius:10px}
+}
