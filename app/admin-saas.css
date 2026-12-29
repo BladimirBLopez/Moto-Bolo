@@ -432,3 +432,5 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .shell .reserve-fund dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
 .shell .reserve-fund dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.shell .reserve-fund{grid-template-columns:1fr;gap:14px}}
+.shell .brand-row th{text-align:left;border-bottom:2px solid var(--line);padding-top:14px;font-size:13px}
+.shell .print-only tr{break-inside:avoid}
