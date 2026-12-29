@@ -440,3 +440,8 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .shell .brand-list td:first-child{font-weight:700}
 .shell .movement-table tbody tr:nth-child(odd){background:var(--surface)}
 .shell .movement-table td:first-child{background:inherit}
+.shell .void-box summary,.shell .void-history summary{cursor:pointer;font-size:12px;font-weight:700;padding:6px 0}
+.shell .void-box summary{color:#c95b55}
+.shell .void-box form{display:flex;flex-wrap:wrap;gap:8px}
+.shell .void-box input{flex:1 1 180px;min-width:0}
+.shell .void-box input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);color:inherit;font-size:16px}

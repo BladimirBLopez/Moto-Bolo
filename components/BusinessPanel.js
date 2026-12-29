@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import ReserveFund from './ReserveFund';
+import { VoidButton, VoidHistory } from './Voids';
 import { inBoxes } from '../lib/boxes';
 import { groupByBrand } from '../lib/brands';
 import { replacementFund, accumulate } from '../lib/reserve';
@@ -179,14 +180,14 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
       <label>Referencia de factura (opcional)<input name="reference"/></label><label>Pago<select name="payment"><option>Por pagar</option>{payments.map(p=><option key={p}>{p}</option>)}</select></label><Lines key={selectedSupplier} products={data.products} supplierProducts={b.supplierProducts||[]} supplierId={selectedSupplier}/></PanelForm>
     <List title="Proveedores y productos">{b.suppliers.length?b.suppliers.map(s=><SupplierCard key={s.id} supplier={s} products={data.products} supplierProducts={b.supplierProducts||[]} act={act} busy={busy}/>):<Empty>Registra un proveedor para comenzar.</Empty>}</List>
     <List title="Órdenes a proveedores">{(b.supplierOrders||[]).length?[...b.supplierOrders].map(o=><SupplierOrderRow key={o.id} order={o} supplier={b.suppliers.find(s=>s.id===o.supplierId)} act={act} busy={busy}/>):<Empty>Las órdenes creadas desde productos por reponer aparecerán aquí.</Empty>}</List>
-    <List title="Compras registradas">{b.purchases.length?b.purchases.map(p=><div className="business-entry" key={p.id}><b>Compra #{p.id} · {b.suppliers.find(s=>s.id===p.supplierId)?.name}</b><small>{date(p.date)} · {p.reference||'Sin referencia'} · {p.payment||'Por pagar'} · {money(p.total)}</small><label className="investment-check"><input type="checkbox" checked={!!p.investment} disabled={busy} onChange={e=>act({type:'purchaseInvestment',purchaseId:p.id,investment:e.target.checked},'Fondo de reposición actualizado.')}/> Inversión nueva (no sale del fondo)</label></div>):<Empty>Aún no hay compras.</Empty>}</List>
+    <List title="Compras registradas">{b.purchases.length?b.purchases.map(p=><div className="business-entry" key={p.id}><b>Compra #{p.id} · {b.suppliers.find(s=>s.id===p.supplierId)?.name}</b><small>{date(p.date)} · {p.reference||'Sin referencia'} · {p.payment||'Por pagar'} · {money(p.total)}</small><label className="investment-check"><input type="checkbox" checked={!!p.investment} disabled={busy} onChange={e=>act({type:'purchaseInvestment',purchaseId:p.id,investment:e.target.checked},'Fondo de reposición actualizado.')}/> Inversión nueva (no sale del fondo)</label>{b.voids&&<VoidButton kind="purchase" id={p.id} act={act} busy={busy}/>}</div>):<Empty>Aún no hay compras.</Empty>}<VoidHistory voids={b.voids} kind="purchase"/></List>
   </div>;
   if(page==='orders')return <div className="business-stack">{data.staff?.employees.some(e=>e.active&&data.staff.shifts.some(s=>s.employeeId===e.id&&!s.endedAt))&&<section className="card"><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/></section>}<OrdersList orders={b.orders} act={act} busy={busy} cashOpen={data.cash.open} commerce={data.commerce}/></div>;
   if(page==='expenses')return <div className="business-stack">
     <PanelForm title="Registrar gasto" busy={busy} onSubmit={f=>act({type:'expense',description:field(f,'description'),category:field(f,'category'),amount:number(f,'amount'),payment:field(f,'payment')},'Gasto registrado.')}>
       <label>Descripción<input name="description" required/></label><label>Categoría<input name="category" required placeholder="Transporte, alquiler…"/></label>
       <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Pago<Payment/></label></PanelForm>
-    <List title="Gastos">{b.expenses.length?b.expenses.map(e=><div className="business-entry" key={e.id}><b>{e.description} · {money(e.amount)}</b><small>{e.category} · {e.payment} · {date(e.date)}</small></div>):<Empty>Aún no hay gastos.</Empty>}</List>
+    <List title="Gastos">{b.expenses.length?b.expenses.map(e=><div className="business-entry" key={e.id}><b>{e.description} · {money(e.amount)}</b><small>{e.category} · {e.payment} · {date(e.date)}</small>{b.voids&&<VoidButton kind="expense" id={e.id} act={act} busy={busy}/>}</div>):<Empty>Aún no hay gastos.</Empty>}<VoidHistory voids={b.voids} kind="expense"/></List>
   </div>;
   if(page==='cash') {
     const current=b.sessions.find(c=>!c.closedAt);
