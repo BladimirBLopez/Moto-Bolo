@@ -400,3 +400,26 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 }
 .shell .data-table-scroll td{white-space:nowrap}
 .shell .data-table-scroll td:first-child{white-space:normal;min-width:180px}
+
+/* Movimiento de inventario e impresión completa */
+.print-only{display:none}
+.shell .movement-table td:first-child{position:sticky;left:0;background:var(--surface);min-width:140px}
+.shell .movement-table td small{display:block;color:var(--muted)}
+.shell .movement-total td{border-top:2px solid var(--line)}
+@media print{
+  .print-only{display:block}
+  .report-print-area .long-card{break-inside:auto!important}
+  .report-print-area .movement-table td:first-child{position:static}
+  .report-print-area thead{display:table-header-group}
+  .report-print-area tr{break-inside:avoid}
+}
+@media print{.report-print-area .report-category{display:none}}
+@media screen and (max-width:600px){
+  .shell .movement-table{overflow:visible}
+  .shell .movement-table table,.shell .movement-table tbody{display:block;width:100%;min-width:0}
+  .shell .movement-table thead{display:none}
+  .shell .movement-table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+  .shell .movement-table td{display:block;padding:0;border:0;text-align:left;height:auto}
+  .shell .movement-table td:first-child{position:static;grid-column:1/-1;background:none}
+  .shell .movement-table td[data-label]::before{content:attr(data-label);display:block;font-size:10px;color:var(--muted)}
+}
