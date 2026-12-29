@@ -280,14 +280,17 @@ export default function Home() {
       {modal.startsWith('content:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'productContent',productId:p.id,brand:f.get('brand'),description:f.get('description')},'Ficha web actualizada.')}}>
         <p>{p.name}</p><label>Marca<input name="brand" maxLength="100" defaultValue={p.brand||''}/></label>
         <label>Descripción<textarea name="description" maxLength="2000" defaultValue={p.description||''} rows="5"/></label>
-        <button className="primary full" disabled={busy}>Guardar ficha</button></form>;})()}
+        <div className="form-actions"><button type="button" className="subtle" data-discard="" disabled={busy} onClick={()=>setModal('')}>Cancelar</button>
+        <button className="primary" disabled={busy}>Guardar ficha</button></div></form>;})()}
       {modal.startsWith('barcode:') && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'productDetails',productId:Number(modal.split(':')[1]),barcode:f.get('barcode')},'Código actualizado.')}}>
         <label>Código de barras<input name="barcode" defaultValue={data.products.find(p=>p.id===Number(modal.split(':')[1]))?.barcode||''}/></label><button className="primary" disabled={busy}>Guardar</button></form>}
       {modal.startsWith('stock:') && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'stock',productId:Number(modal.split(':')[1]),qty:Number(f.get('qty')),reason:f.get('reason')},'Inventario actualizado.')}}>
-        <p>{data.products.find(p=>p.id===Number(modal.split(':')[1]))?.name}</p><label>Cantidad (+ entrada, − salida)<input name="qty" type="number" required step="1"/></label><label>Motivo<input name="reason" required placeholder="Compra, rotura…"/></label><button className="primary full" disabled={busy}>Guardar ajuste</button></form>}
+        <p>{data.products.find(p=>p.id===Number(modal.split(':')[1]))?.name}</p><label>Cantidad (+ entrada, − salida)<input name="qty" type="number" required step="1"/></label><label>Motivo<input name="reason" required placeholder="Compra, rotura…"/></label><div className="form-actions"><button type="button" className="subtle" data-discard="" disabled={busy} onClick={()=>setModal('')}>Cancelar</button>
+        <button className="primary" disabled={busy}>Guardar ajuste</button></div></form>}
       {modal==='cash' && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'cash',initial:Number(f.get('initial')||0),counted:data.cash.open&&data.business?Number(f.get('counted')):undefined},data.cash.open?'Caja cerrada.':'Caja abierta.')}}>
         {data.cash.open?<><p>¿Confirmas el cierre de la caja actual?</p>{data.business&&<label>Efectivo contado (Bs)<input name="counted" type="number" min="0" step=".01" required/></label>}</>:<label>Monto inicial (Bs)<input name="initial" type="number" min="0" step=".01" required defaultValue="0"/></label>}
-        <button className="primary full" disabled={busy}>Confirmar</button></form>}
+        <div className="form-actions"><button type="button" className="subtle" data-discard="" disabled={busy} onClick={()=>setModal('')}>Cancelar</button>
+        <button className="primary" disabled={busy}>Confirmar</button></div></form>}
     </div></div>}
     {prompt&&<UnsavedPrompt answer={answer}/>}
   </>;
@@ -330,5 +333,6 @@ function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null, box
     <label>Foto en Cloudinary (opcional)<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>
     </fieldset>
     {uploadError&&<p className="error">{uploadError}</p>}
-    <button className="primary full" disabled={busy||uploading}>{uploading?'Subiendo…':initial?'Guardar cambios':'Guardar producto'}</button></form>;
+    <div className="form-actions"><button type="button" className="subtle" data-discard="" disabled={busy} onClick={()=>setModal('')}>Cancelar</button>
+        <button className="primary" disabled={busy||uploading}>{uploading?'Subiendo…':initial?'Guardar cambios':'Guardar producto'}</button></div></form>;
 }

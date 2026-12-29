@@ -820,3 +820,27 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .overlay .dialog form :is(input,textarea,.admin-select-trigger):focus-visible{outline:3px solid #087b6840;outline-offset:1px;border-color:#087b68}
 .overlay .dialog form .form-actions{border-top:1px solid var(--line,#dce5e9);margin-top:6px}
 .overlay .dialog form .form-actions button{min-height:44px;min-width:112px}
+
+/* Compras sin desborde en celular */
+.shell .purchase-workspace,.shell .purchase-workspace > *{min-width:0;max-width:100%}
+.shell .purchase-workspace{grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){
+  .shell .purchase-workspace .purchase-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .shell .purchase-workspace .purchase-kpis > *{min-width:0}
+  .shell .purchase-workspace :has(> [role=tab]),.shell .purchase-workspace [class*=tabs]{overflow-x:auto;flex-wrap:wrap}
+  .shell .purchase-workspace button.primary{max-width:100%}
+}
+/* Ventanas: mismos botones y dos columnas en PC cuando hay muchos campos */
+.overlay .dialog .form-actions{grid-column:1/-1}
+@media(min-width:760px){
+  .overlay .dialog:has(form>label~label~label~label):not(:has(.business-lines,fieldset,.supplier-form-section)){width:min(680px,100%);max-width:680px}
+  .overlay .dialog form:has(>label~label~label~label):not(:has(.business-lines,fieldset,.supplier-form-section)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+  .overlay .dialog form:has(>label~label~label~label) > :not(label){grid-column:1/-1}
+}
+@media(max-width:700px){
+  .shell .purchase-workspace :has(> .purchase-panel-card){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+}
+.overlay .dialog form label:has(>input[type=checkbox]){flex-direction:row;align-items:center;gap:8px}
+.overlay .dialog form label>input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0}
+.overlay .dialog .product-form .form-actions{width:100%;background:var(--surface,#fffdf8);padding-left:0;padding-right:0}
+html[data-admin-theme=dark] .overlay .dialog .product-form .form-actions{background:#14202b}
