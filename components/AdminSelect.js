@@ -10,6 +10,10 @@ const textOf = option => {
 export default function AdminSelect({ children, value, defaultValue, onChange, name, required, disabled, className = '', ...rest }) {
   const root = useRef(null);
   const options = useMemo(() => Children.toArray(children).filter(child => isValidElement(child) && child.type === 'option'), [children]);
+  const menuOptions = useMemo(() => options.map((option, index) => ({ option, index })).filter(({ option }) => {
+    const optionValue = String(option.props.value ?? textOf(option));
+    return !(option.props.disabled && optionValue === '');
+  }), [options]);
   const firstValue = options[0] ? String(options[0].props.value ?? textOf(options[0])) : '';
   const controlled = value !== undefined;
   const [internalValue, setInternalValue] = useState(String(defaultValue ?? firstValue));
@@ -26,7 +30,9 @@ export default function AdminSelect({ children, value, defaultValue, onChange, n
     return () => document.removeEventListener('pointerdown', close);
   }, []);
 
-  useEffect(() => { if (open) setHighlighted(selectedIndex); }, [open, selectedIndex]);
+  useEffect(() => {
+    if (open) setHighlighted(Math.max(0, menuOptions.findIndex(item => item.index === selectedIndex)));
+  }, [open, selectedIndex, menuOptions]);
 
   function choose(option, index) {
     if (option.props.disabled) return;
@@ -42,13 +48,14 @@ export default function AdminSelect({ children, value, defaultValue, onChange, n
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!open) { setOpen(true); return; }
+      if (!menuOptions.length) return;
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      setHighlighted(index => (index + step + options.length) % options.length);
+      setHighlighted(index => (index + step + menuOptions.length) % menuOptions.length);
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       if (!open) setOpen(true);
-      else if (options[highlighted]) choose(options[highlighted], highlighted);
+      else if (menuOptions[highlighted]) choose(menuOptions[highlighted].option, menuOptions[highlighted].index);
     }
   }
 
@@ -61,10 +68,10 @@ export default function AdminSelect({ children, value, defaultValue, onChange, n
       <span className="admin-select-chevron" aria-hidden="true" />
     </button>
     {open && <div className="admin-select-menu" role="listbox" aria-label={rest['aria-label']}>
-      {options.map((option, index) => {
+      {menuOptions.map(({ option, index }, menuIndex) => {
         const optionValue = String(option.props.value ?? textOf(option));
         const active = optionValue === currentValue;
-        return <button key={option.key ?? index} type="button" role="option" aria-selected={active} disabled={option.props.disabled} className={`admin-select-option ${active ? 'is-selected' : ''} ${highlighted === index ? 'is-highlighted' : ''}`} onMouseEnter={() => setHighlighted(index)} onClick={() => choose(option, index)}>
+        return <button key={option.key ?? index} type="button" role="option" aria-selected={active} disabled={option.props.disabled} className={`admin-select-option ${active ? 'is-selected' : ''} ${highlighted === menuIndex ? 'is-highlighted' : ''}`} onMouseEnter={() => setHighlighted(menuIndex)} onClick={() => choose(option, index)}>
           <span>{textOf(option)}</span>{active && <span className="admin-select-check" aria-hidden="true">✓</span>}
         </button>;
       })}
