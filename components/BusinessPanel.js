@@ -1,6 +1,9 @@
 'use client';
 import { useState } from 'react';
 import ReserveFund from './ReserveFund';
+import CatalogField from './CatalogField';
+import { normalizeCatalogText } from '../lib/catalog';
+import { formUx } from './formUx';
 import { VoidButton, VoidHistory } from './Voids';
 import { inBoxes } from '../lib/boxes';
 import { groupByBrand } from '../lib/brands';
@@ -57,13 +60,18 @@ function Lines({products,supplierProducts=[],supplierId=0}) {
     <button type="button" className="subtle" disabled={lines.length>=products.length} onClick={add}>Añadir producto</button>
   </div>;
 }
+function ExpenseCategory({used}) {
+  const [value,setValue]=useState('');
+  const options=[...new Set(['Alquiler','Servicios','Sueldos','Transporte','Impuestos',...used])];
+  return <CatalogField label="Categoría" name="category" value={value} onChange={setValue} options={options} normalize={normalizeCatalogText}/>;
+}
 function PanelForm({title,children,onSubmit,busy,disabled=false}) {
   const [open,setOpen]=useState(false);
   async function submit(e){e.preventDefault();const form=e.currentTarget;const ok=await onSubmit(new FormData(form));if(ok){form.reset();setOpen(false);}}
-  return <section className={'card business-form'+(open?'':' closed')} data-form-scope>
-    <button className={open?'subtle':'primary'} type="button" data-discard={open?'':undefined} onClick={()=>setOpen(!open)} disabled={disabled}>{open?'Cerrar formulario':'+ '+title}</button>
-    {open&&<form onSubmit={submit}>{children}<button className="primary" disabled={busy}>Guardar</button></form>}
-  </section>;
+  return <><button className="primary" type="button" onClick={()=>setOpen(true)} disabled={disabled}>+ {title}</button>
+    {open&&<div className="overlay"><div className="dialog" data-form-scope role="dialog" aria-modal="true" aria-label={title}><div className="dialog-head"><h3>{title}</h3></div>
+      <form className="business-form" onSubmit={submit} {...formUx}>{children}<div className="form-actions"><button type="button" className="subtle" data-discard="" onClick={()=>setOpen(false)}>Cancelar</button><button className="primary" disabled={busy}>Guardar</button></div></form>
+    </div></div>}</>;
 }
 function Empty({children}){return <p className="business-empty">{children}</p>;}
 function List({title,children}){return <section className="card business-list"><h3>{title}</h3>{children}</section>;}
@@ -131,8 +139,8 @@ function SupplierCard({supplier,products,supplierProducts,act,busy}) {
     <details className="supplier-edit"><summary>Editar contacto y catálogo</summary>
       <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'supplierSave',supplierId:supplier.id,name:field(f,'name'),phone:field(f,'phone'),address:field(f,'address'),whatsapp:field(f,'whatsapp')},'Proveedor actualizado.');}}>
         <label>Nombre<input name="name" defaultValue={supplier.name} required/></label>
-        <div className="form-grid"><label>Teléfono<input name="phone" type="tel" defaultValue={supplier.phone||''}/></label><label>WhatsApp (con código de país)<input name="whatsapp" type="tel" defaultValue={supplier.whatsapp||''} placeholder="591..."/></label></div>
-        <label>Dirección<input name="address" defaultValue={supplier.address||''}/></label><button className="subtle" disabled={busy}>Guardar contacto</button>
+        <div className="form-grid"><label>Teléfono (opcional)<input name="phone" type="tel" defaultValue={supplier.phone||''}/></label><label>WhatsApp (con código de país)<input name="whatsapp" type="tel" defaultValue={supplier.whatsapp||''} placeholder="591..."/></label></div>
+        <label>Dirección (opcional)<input name="address" defaultValue={supplier.address||''}/></label><button className="subtle" disabled={busy}>Guardar contacto</button>
       </form>
       {products.length>0&&<form className="supplier-product-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'supplierProduct',supplierId:supplier.id,productId:Number(f.get('productId')),cost:Number(f.get('cost'))},'Precio del proveedor guardado.');}}>
         <label>Producto<select name="productId" value={productId} onChange={e=>setProductId(Number(e.target.value))}>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -174,7 +182,7 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
   if(!b)return <section className="card"><p>Para habilitar estos módulos ejecuta db/002_business.sql en Neon.</p></section>;
   if(page==='purchases')return <div className="business-stack">
     <PanelForm title="Nuevo proveedor" busy={busy} onSubmit={f=>act({type:'supplier',name:field(f,'name'),phone:field(f,'phone'),address:field(f,'address'),whatsapp:field(f,'whatsapp')},'Proveedor registrado.')}>
-      <label>Nombre<input name="name" maxLength="150" required/></label><div className="form-grid"><label>Teléfono<input name="phone" type="tel" maxLength="40"/></label><label>WhatsApp<input name="whatsapp" type="tel" maxLength="40" placeholder="591..."/></label></div><label>Dirección<input name="address" maxLength="250"/></label></PanelForm>
+      <label>Nombre<input name="name" maxLength="150" required/></label><div className="form-grid"><label>Teléfono (opcional)<input name="phone" type="tel" maxLength="40"/></label><label>WhatsApp (opcional)<input name="whatsapp" type="tel" maxLength="40" placeholder="591..."/></label></div><label>Dirección (opcional)<input name="address" maxLength="250"/></label></PanelForm>
     <PanelForm title="Registrar compra / recepción" busy={busy} disabled={!b.suppliers.length||!data.products.length} onSubmit={f=>act({type:'purchase',supplierId:number(f,'supplier'),reference:field(f,'reference'),payment:field(f,'payment'),items:JSON.parse(f.get('lines'))},'Compra registrada, costos y existencias actualizados.')}>
       <label>Proveedor<select name="supplier" value={b.suppliers.some(s=>s.id===selectedSupplier)?selectedSupplier:b.suppliers[0]?.id||''} onChange={e=>setSelectedSupplier(Number(e.target.value))} required>{b.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <label>Referencia de factura (opcional)<input name="reference"/></label><label>Pago<select name="payment"><option>Por pagar</option>{payments.map(p=><option key={p}>{p}</option>)}</select></label><Lines key={selectedSupplier} products={data.products} supplierProducts={b.supplierProducts||[]} supplierId={selectedSupplier}/></PanelForm>
@@ -185,7 +193,7 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
   if(page==='orders')return <div className="business-stack">{data.staff?.employees.some(e=>e.active&&data.staff.shifts.some(s=>s.employeeId===e.id&&!s.endedAt))&&<section className="card"><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/></section>}<OrdersList orders={b.orders} act={act} busy={busy} cashOpen={data.cash.open} commerce={data.commerce}/></div>;
   if(page==='expenses')return <div className="business-stack">
     <PanelForm title="Registrar gasto" busy={busy} onSubmit={f=>act({type:'expense',description:field(f,'description'),category:field(f,'category'),amount:number(f,'amount'),payment:field(f,'payment')},'Gasto registrado.')}>
-      <label>Descripción<input name="description" required/></label><label>Categoría<input name="category" required placeholder="Transporte, alquiler…"/></label>
+      <label>Descripción<input name="description" required/></label><ExpenseCategory used={b.expenses.map(e=>e.category)}/>
       <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Pago<Payment/></label></PanelForm>
     <List title="Gastos">{b.expenses.length?b.expenses.map(e=><div className="business-entry" key={e.id}><b>{e.description} · {money(e.amount)}</b><small>{e.category} · {e.payment} · {date(e.date)}</small>{b.voids&&<VoidButton kind="expense" id={e.id} act={act} busy={busy}/>}</div>):<Empty>Aún no hay gastos.</Empty>}<VoidHistory voids={b.voids} kind="expense"/></List>
   </div>;

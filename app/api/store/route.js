@@ -34,7 +34,7 @@ async function handle(req,action) {
     if(action) {
       const body=await req.json();
       if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'purchaseInvestment','void','capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
-      const box=body.type==='inventorySettings'?Number(body.box||0):0;
+      const box=['inventorySettings','product','productEdit'].includes(body.type)?Number(body.box||0):0;
       if(box&&(!Number.isInteger(box)||box<2||box>1000))return Response.json({error:'Una caja debe traer entre 2 y 1000 unidades.'},{status:400,headers});
       if(box&&!ready.boxes)return Response.json({error:'Ejecuta db/015_box_units.sql en Neon.'},{status:503,headers});
       if(body.type==='void'){
@@ -95,9 +95,11 @@ async function handle(req,action) {
       } else await sql`SELECT mb_apply(${JSON.stringify(body)}::jsonb)`;
       }
       // Se guarda después de que la alerta y la meta se validaron sin errores.
-      if(body.type==='inventorySettings'&&ready.boxes&&body.box!==undefined) {
-        const id=Number(body.productId);
-        if(box)await sql`INSERT INTO mb_product_boxes(product_id,units) VALUES(${id},${box}) ON CONFLICT(product_id) DO UPDATE SET units=EXCLUDED.units`;
+      if(['inventorySettings','product','productEdit'].includes(body.type)&&ready.boxes&&body.box!==undefined) {
+        const id=body.type==='product'
+          ?(await sql`SELECT id FROM mb_products WHERE name=${body.product.name} ORDER BY id DESC LIMIT 1`)[0]?.id
+          :Number(body.productId);
+        if(id&&box)await sql`INSERT INTO mb_product_boxes(product_id,units) VALUES(${id},${box}) ON CONFLICT(product_id) DO UPDATE SET units=EXCLUDED.units`;
         else await sql`DELETE FROM mb_product_boxes WHERE product_id=${id}`;
       }
     }

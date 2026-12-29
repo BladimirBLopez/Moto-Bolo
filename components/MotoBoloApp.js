@@ -20,7 +20,7 @@ import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
 import LogoutButton from './LogoutButton';
-import ReorderForm from './ReorderForm';
+import { formUx } from './formUx';
 
 const navigationAreas=['Operación','Gestión','Análisis'];
 
@@ -274,8 +274,8 @@ export default function Home() {
     {receipt&&<SaleReceipt sale={receipt} customer={data?.commerce?.customers.find(c=>c.id===receipt.customerId)} onClose={()=>setReceipt(null)}/>}
     {modal && data && <div className="overlay" onClick={async e=>{if(!busy&&e.target===e.currentTarget&&await confirmLeave(e.currentTarget))setModal('')}}><div className="dialog" data-form-scope><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal.startsWith('edit:')?'Editar producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):modal.startsWith('content:')?'Ficha de tienda':modal.startsWith('barcode:')?'Código de barras':'Ajustar inventario'}</h3><button className="subtle" data-discard disabled={busy} onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>
       {error&&<div className="error">{error}</div>}
-      {modal==='product' && <ProductForm products={data.products} busy={busy} barcodeEnabled={!!data.business} onSave={p=>act({type:'product',product:p},'Producto creado.')}/>}
-      {modal.startsWith('edit:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<><ProductForm key={p.id} products={data.products} initial={p} busy={busy} barcodeEnabled onSave={v=>act({type:'productEdit',productId:p.id,product:v},'Producto actualizado.')}/>{data.reporting&&<ReorderForm key={'r'+p.id} product={p} busy={busy} act={act}/>}</>;})()}
+      {modal==='product' && <ProductForm products={data.products} busy={busy} barcodeEnabled={!!data.business} boxes={!!data.reporting} onSave={(p,box)=>act({type:'product',product:p,box},'Producto creado.')}/>}
+      {modal.startsWith('edit:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<><ProductForm boxes={!!data.reporting} key={p.id} products={data.products} initial={p} busy={busy} barcodeEnabled onSave={(v,box)=>act({type:'productEdit',box,productId:p.id,product:v},'Producto actualizado.')}/></>;})()}
       {modal.startsWith('content:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'productContent',productId:p.id,brand:f.get('brand'),description:f.get('description')},'Ficha web actualizada.')}}>
         <p>{p.name}</p><label>Marca<input name="brand" maxLength="100" defaultValue={p.brand||''}/></label>
         <label>Descripción<textarea name="description" maxLength="2000" defaultValue={p.description||''} rows="5"/></label>
@@ -291,7 +291,7 @@ export default function Home() {
     {prompt&&<UnsavedPrompt answer={answer}/>}
   </>;
 }
-function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null }) {
+function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null, boxes=false }) {
   const [image,setImage]=useState(initial?.image||''), [uploadError,setUploadError]=useState(''), [uploading,setUploading]=useState(false);
   const [category,setCategory]=useState(initial?.category||''), [size,setSize]=useState(initial?.size||'750 ml');
   async function upload(file) {
@@ -305,13 +305,13 @@ function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null }) {
       setImage(result.url);
     } catch(e){setUploadError(e.message||'No se pudo subir la imagen.');}finally{setUploading(false);}
   }
-  return <form className="product-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave(catalogProductFields({name:f.get('name'),category,size,cost:Number(f.get('cost')),price:Number(f.get('price')),...(!initial?{stock:Number(f.get('stock'))}:{}),min:Number(f.get('min')),target:Number(f.get('target')),barcode:String(f.get('barcode')||''),brand:String(f.get('brand')||''),description:String(f.get('description')||''),image},products));}}>
+  return <form className="product-form" {...formUx} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onSave(catalogProductFields({name:f.get('name'),category,size,cost:Number(f.get('cost')),price:Number(f.get('price')),...(!initial?{stock:Number(f.get('stock'))}:{}),min:Number(f.get('min')),target:Number(f.get('target')),barcode:String(f.get('barcode')||''),brand:String(f.get('brand')||''),description:String(f.get('description')||''),image},products),f.has('box')?Number(f.get('box')||0):undefined);}}>
     <fieldset className="product-form-section"><legend>Datos del producto</legend>
     <label>Nombre<input name="name" maxLength="200" defaultValue={initial?.name||''} required/></label>
     <div className="form-grid"><CatalogField label="Categoría" name="category" value={category} onChange={setCategory} options={catalogCategories(products)} normalize={normalizeCatalogText}/>
     <CatalogField label="Presentación" name="size" value={size} onChange={setSize} options={catalogPresentations(products,true)} normalize={presentationKey}/></div>
     {barcodeEnabled&&<label>Código de barras (opcional)<input name="barcode" maxLength="100" defaultValue={initial?.barcode||''}/></label>}
-    <label>Marca<input name="brand" maxLength="100" defaultValue={initial?.brand||''}/></label>
+    <label>Marca (opcional)<input name="brand" maxLength="100" defaultValue={initial?.brand||''}/></label>
     </fieldset>
     <fieldset className="product-form-section"><legend>Precio e inventario</legend>
     <div className="form-grid">
@@ -319,10 +319,11 @@ function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null }) {
     <label>Precio (Bs)<input name="price" type="number" min=".01" step=".01" defaultValue={initial?.price??''} required/></label>
     {!initial&&<label>Stock inicial<input name="stock" type="number" min="0" step="1" defaultValue="0" required/></label>}
     <label>Alertar al llegar a<input name="min" type="number" min="0" step="1" defaultValue={initial?.min??5} required/></label>
-    <label>Reponer hasta<input name="target" type="number" min={initial?.min??5} step="1" defaultValue={initial?.target??Math.max((initial?.min??5)*2,10)} required/></label></div>
+    <label>Reponer hasta<input name="target" type="number" min={initial?.min??5} step="1" defaultValue={initial?.target??Math.max((initial?.min??5)*2,10)} required/></label>
+    {boxes&&<label>Unidades por caja (opcional)<input name="box" type="number" min="2" max="1000" step="1" defaultValue={initial?.box||''}/></label>}</div>
     </fieldset>
     <fieldset className="product-form-section"><legend>Contenido de la tienda</legend>
-    <label>Descripción para la tienda<textarea name="description" maxLength="2000" rows="3" defaultValue={initial?.description||''}/></label>
+    <label>Descripción para la tienda (opcional)<textarea name="description" maxLength="2000" rows="3" defaultValue={initial?.description||''}/></label>
     <input type="hidden" name="image" value={image}/>
     {image&&<div className="business-actions"><img src={image} alt="Foto actual" width="56" height="56" style={{objectFit:'contain'}}/><button type="button" className="subtle" data-mark-dirty onClick={()=>setImage('')}>Quitar foto</button></div>}
     <label>Foto en Cloudinary (opcional)<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>
