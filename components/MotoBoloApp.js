@@ -9,6 +9,7 @@ import { money } from '../lib/format';
 import { sameBusinessDay } from '../lib/date';
 import { duplicateProductGroups, catalogCategories, catalogPresentations, catalogProductFields, normalizeCatalogText, presentationKey } from '../lib/catalog';
 import CatalogField from './CatalogField';
+import AdminSelect from './AdminSelect';
 import { adminGroups, moduleInfo, groupFor } from '../lib/adminNavigation';
 import { replenishment } from '../lib/business';
 
@@ -241,7 +242,7 @@ export default function Home() {
           </section>
           {page==='sales' && <section className="card cart" id="sale-cart"><h3>Carrito de venta</h3><EmployeeSelect staff={data.staff} value={employeeId} onChange={setEmployeeId}/><CustomerSelect commerce={data.commerce} value={customerId} onChange={setCustomerId}/>{!data.cash.open&&<p className="error">Abre la caja para vender.</p>}
             {cartItems.length ? cartItems.map(({product:p,qty})=><div className="cart-row" key={p.id}><div><b>{p.name}</b><small>{money(priceOf(p)*qty)}</small></div><div className="stepper"><button onClick={()=>add(p,-1)}>−</button>{qty}<button onClick={()=>add(p,1)}>+</button></div></div>) : <p>Selecciona un producto para comenzar.</p>}
-            <div className="cart-total"><span>Total</span><strong>{money(total)}</strong></div><label>Método de pago<select value={payment} onChange={e=>setPayment(e.target.value)}>{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</select></label>
+            <div className="cart-total"><span>Total</span><strong>{money(total)}</strong></div><label>Método de pago<AdminSelect value={payment} onChange={e=>setPayment(e.target.value)}>{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</AdminSelect></label>
             {payment==='QR'&&<PaymentQr total={total} qr={data.paymentQr}/>}
             <button className="primary full" disabled={!cartItems.length||busy||!data.cash.open} onClick={checkout}><Icon name="check" size={18}/> Confirmar venta</button></section>}
           </div>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { businessDate } from '../lib/commerce';
 import { catalogCategories, normalizeCatalogText } from '../lib/catalog';
 import { FormDialog } from './PanelForm';
+import AdminSelect from './AdminSelect';
 function BannerImage({label,value,onChange,onUploading}) {
   const [error,setError]=useState('');
   async function upload(file) {
@@ -65,8 +66,8 @@ function BannerForm({initial,categories,act,busy,onDone}) {
       <BannerImage label="Imagen principal" value={image} onChange={setImage} onUploading={uploading}/>
       <BannerImage label="Imagen móvil (opcional)" value={mobileImage} onChange={setMobileImage} onUploading={uploading}/>
       {mobileImage&&<button type="button" className="subtle" data-mark-dirty onClick={()=>setMobileImage('')}>Quitar imagen móvil</button>}
-      <label>Destino<select name="target" value={target} onChange={e=>setTarget(e.target.value)}><option value="catalog">Catálogo</option><option value="offers">Ofertas</option><option value="category">Categoría</option></select></label>
-      {target==='category'&&<label>Categoría<select name="category" required defaultValue={categories.find(c=>normalizeCatalogText(c)===normalizeCatalogText(initial.category))||''}><option value="">Seleccionar</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}
+      <label>Destino<AdminSelect name="target" value={target} onChange={e=>setTarget(e.target.value)}><option value="catalog">Catálogo</option><option value="offers">Ofertas</option><option value="category">Categoría</option></AdminSelect></label>
+      {target==='category'&&<label>Categoría<AdminSelect name="category" required defaultValue={categories.find(c=>normalizeCatalogText(c)===normalizeCatalogText(initial.category))||''}><option value="">Seleccionar</option>{categories.map(c=><option key={c}>{c}</option>)}</AdminSelect></label>}
       <label>Texto del botón<input name="buttonLabel" maxLength="40" defaultValue={initial.buttonLabel||'Explorar'}/></label>
       <div className="form-grid"><label>Desde<input name="start" type="date" required defaultValue={initial.startsOn||businessDate()}/></label>
       <label>Hasta (opcional)<input name="end" type="date" defaultValue={initial.endsOn||''}/></label></div>

@@ -150,6 +150,14 @@ html[data-admin-theme=dark] .dialog select:not([multiple]){
 }
 html[data-admin-theme=dark] .shell select:not([multiple]) option,
 html[data-admin-theme=dark] .dialog select:not([multiple]) option{background:#14202b;color:#e4edf2}
+html[data-admin-theme=dark] .shell .admin-select-trigger,
+html[data-admin-theme=dark] .shell .admin-select-menu,
+html[data-admin-theme=dark] .dialog .admin-select-trigger,
+html[data-admin-theme=dark] .dialog .admin-select-menu{background:#14202b;color:#e4edf2;border-color:#304352}
+html[data-admin-theme=dark] .shell .admin-select-option:hover:not(:disabled),
+html[data-admin-theme=dark] .shell .admin-select-option.is-highlighted:not(:disabled),
+html[data-admin-theme=dark] .dialog .admin-select-option:hover:not(:disabled),
+html[data-admin-theme=dark] .dialog .admin-select-option.is-highlighted:not(:disabled){background:#21453f;color:#b8f0df}
 html[data-admin-theme=dark] .dialog .primary{background:#48b99d;color:#10271f;border-color:#65c9b0}
 html[data-admin-theme=dark] .dialog input::placeholder{color:#a5b7c3}
 @media(max-width:360px){

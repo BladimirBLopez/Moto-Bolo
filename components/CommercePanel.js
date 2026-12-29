@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { businessDate, purchaseBalance } from '../lib/commerce';
 import { money } from '../lib/format';
 import PanelForm from './PanelForm';
+import AdminSelect from './AdminSelect';
 
 const date=d=>new Date(d).toLocaleDateString('es-BO');
 export function CustomerSelect({commerce,value,onChange}) {
   if(!commerce?.customers.length)return null;
-  return <label>Cliente (opcional)<select value={value} onChange={e=>onChange(e.target.value)}>
+  return <label>Cliente (opcional)<AdminSelect value={value} onChange={e=>onChange(e.target.value)}>
     <option value="">Venta sin cliente</option>{commerce.customers.map(c=><option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
-  </select></label>;
+  </AdminSelect></label>;
 }
 export default function CommercePanel({page,data,act,busy}) {
   const [purchaseId,setPurchaseId]=useState(''), [amount,setAmount]=useState(''), [paymentVersion,setPaymentVersion]=useState(0);
@@ -32,10 +33,10 @@ export default function CommercePanel({page,data,act,busy}) {
     return <div className="business-stack"><section className="card business-form"><h3>Registrar pago</h3>
       <form key={paymentVersion} onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);
         if(await act({type:'supplierPayment',purchaseId:Number(purchaseId),amount:Number(amount),payment:f.get('payment')},'Pago registrado.')){setPurchaseId('');setAmount('');setPaymentVersion(v=>v+1);}}}>
-        <label>Compra pendiente<select name="purchase" value={purchaseId} required onChange={e=>{setPurchaseId(e.target.value);const p=purchases.find(x=>x.id===Number(e.target.value));setAmount(p?String(purchaseBalance(p,c.payments)):'');}}>
-          <option value="">Seleccionar compra</option>{purchases.filter(p=>purchaseBalance(p,c.payments)>0).map(p=><option key={p.id} value={p.id}>#{p.id} · {money(purchaseBalance(p,c.payments))}</option>)}</select></label>
+        <label>Compra pendiente<AdminSelect name="purchase" value={purchaseId} required onChange={e=>{setPurchaseId(e.target.value);const p=purchases.find(x=>x.id===Number(e.target.value));setAmount(p?String(purchaseBalance(p,c.payments)):'');}}>
+          <option value="">Seleccionar compra</option>{purchases.filter(p=>purchaseBalance(p,c.payments)>0).map(p=><option key={p.id} value={p.id}>#{p.id} · {money(purchaseBalance(p,c.payments))}</option>)}</AdminSelect></label>
         <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" max={balance||undefined} value={amount} onChange={e=>setAmount(e.target.value)} required/></label>
-        <label>Medio de pago<select name="payment">{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Medio de pago<AdminSelect name="payment">{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</AdminSelect></label>
         <button className="primary" disabled={busy||!selected||balance<=0}>Registrar pago</button></form></section>
       <section className="card business-list"><h3>Saldos por compra</h3>{purchases.length?purchases.map(p=><div className="business-entry" key={p.id}>
         <b>#{p.id} · {data.business.suppliers.find(s=>s.id===p.supplierId)?.name}</b><small>Saldo {money(purchaseBalance(p,c.payments))} de {money(p.total)}</small></div>):<p className="business-empty">Sin compras a crédito.</p>}</section>
@@ -43,7 +44,7 @@ export default function CommercePanel({page,data,act,busy}) {
   }
   if(page==='promotions')return <div className="business-stack">
     <PanelForm title="Nueva promoción" disabled={!data.products.length} busy={busy} onSubmit={f=>act({type:'promotion',productId:Number(f.get('product')),percent:Number(f.get('percent')),startsOn:f.get('start'),endsOn:f.get('end')},'Promoción creada.')}>
-        <label>Producto<select name="product" required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label>Producto<AdminSelect name="product" required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</AdminSelect></label>
         <label>Descuento (%)<input name="percent" type="number" min="1" max="99" step="1" required/></label>
         <div className="form-grid"><label>Desde<input name="start" type="date" defaultValue={businessDate()} required/></label>
         <label>Hasta<input name="end" type="date" defaultValue={businessDate()} required/></label></div>

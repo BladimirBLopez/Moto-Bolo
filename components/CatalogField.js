@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import AdminSelect from './AdminSelect';
 
 export default function CatalogField({label,name,value,onChange,options,normalize}) {
   const [adding,setAdding]=useState(false);
@@ -10,11 +11,11 @@ export default function CatalogField({label,name,value,onChange,options,normaliz
       <input value={value} maxLength={100} required placeholder={name==='size'?'Ej. 6 × 330 ml':'Ej. Whisky'}
         onChange={e=>onChange(e.target.value)}/></label>
       {!!options.length&&<button type="button" className="subtle" onClick={()=>{setAdding(false);onChange('');}}>Elegir existente</button>}
-    </>:<label>{label}<select value={selected<0?'':String(selected)} required
+    </>:<label>{label}<AdminSelect value={selected<0?'':String(selected)} required
       onChange={e=>{if(e.target.value==='new'){setAdding(true);onChange('');}else onChange(options[Number(e.target.value)]||'');}}>
       <option value="" disabled>Seleccionar</option>
       {options.map((option,i)=><option key={normalize(option)} value={i}>{option}</option>)}
       <option value="new">+ Crear {label.toLocaleLowerCase('es')}</option>
-    </select></label>}
+    </AdminSelect></label>}
   </div>;
 }

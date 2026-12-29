@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import LogoutButton from './LogoutButton';
 import PanelForm from './PanelForm';
 import { money } from '../lib/format';
+import AdminSelect from './AdminSelect';
 
 export default function CashierApp({ name }) {
   const [data, setData] = useState(null), [cart, setCart] = useState({}), [query, setQuery] = useState('');
@@ -59,7 +60,7 @@ export default function CashierApp({ name }) {
           <input type="number" inputMode="numeric" min="0" max={p.stock} aria-label={`Cantidad de ${p.name}`} value={cart[p.id]} onChange={e => change(p.id, Math.min(p.stock, Math.floor(Number(e.target.value))))}/>
           <b>{money(p.price * cart[p.id])}</b></div>) : <p>Toca un producto para agregarlo.</p>}
         <div className="cashier-line total"><span>Total</span><b>{money(total)}</b></div>
-        <select aria-label="Método de pago" value={payment} onChange={e => { setRequestId(null); setPayment(e.target.value); }}>{['Efectivo', 'QR', 'Transferencia', 'Tarjeta'].map(x => <option key={x}>{x}</option>)}</select>
+        <AdminSelect aria-label="Método de pago" value={payment} onChange={e => { setRequestId(null); setPayment(e.target.value); }}>{['Efectivo', 'QR', 'Transferencia', 'Tarjeta'].map(x => <option key={x}>{x}</option>)}</AdminSelect>
         <button type="button" className="primary" disabled={busy || !items.length} onClick={sell}>Confirmar venta</button>
         <PanelForm title="Cerrar caja" busy={busy} onSubmit={f => act({ type: 'close', counted: Number(f.get('counted')) }, 'Caja cerrada.')}>
           <label>Efectivo contado (Bs)<input name="counted" type="number" min="0" step="0.01" required/></label>

@@ -15,6 +15,7 @@ import { EmployeeSelect } from './EmployeesPanel';
 import { CustomerSelect } from './CommercePanel';
 import { RevenueChart, ProfitChart } from './ReportCharts';
 import StockMovement from './StockMovement';
+import AdminSelect from './AdminSelect';
 
 
 const date=d=>new Date(d).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'short'});
@@ -40,7 +41,7 @@ function MetricCard({label,value,note,tone}) {
   return <div className={'report-metric '+tone}><small>{label}</small><strong>{value}</strong><span>{note}</span></div>;
 }
 function Payment({name='payment'}) {
-  return <select name={name}>{payments.map(p=><option key={p}>{p}</option>)}</select>;
+  return <AdminSelect name={name}>{payments.map(p=><option key={p}>{p}</option>)}</AdminSelect>;
 }
 function Lines({products,supplierProducts=[],supplierId=0}) {
   const supplierCost=productId=>supplierProducts.find(x=>x.supplierId===supplierId&&x.productId===productId)?.cost;
@@ -50,9 +51,9 @@ function Lines({products,supplierProducts=[],supplierId=0}) {
   return <div className="business-lines">
     <input type="hidden" name="lines" value={JSON.stringify(lines)}/>
     {lines.map((l,i)=><div className="business-line" key={i}>
-      <label>Producto<select value={l.productId} onChange={e=>{const p=products.find(p=>p.id===Number(e.target.value));update(i,{productId:p.id,cost:supplierCost(p.id)||p.cost});}}>
+      <label>Producto<AdminSelect value={l.productId} onChange={e=>{const p=products.find(p=>p.id===Number(e.target.value));update(i,{productId:p.id,cost:supplierCost(p.id)||p.cost});}}>
         {products.filter(p=>p.id===l.productId||!lines.some(x=>x.productId===p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-      </select></label>
+      </AdminSelect></label>
       <label>Cantidad<input type="number" min="1" step="1" required value={l.qty} onChange={e=>update(i,{qty:Number(e.target.value)})}/></label>
       <label>Costo unitario<input type="number" min="0" step=".01" required value={l.cost} onChange={e=>update(i,{cost:Number(e.target.value)})}/></label>
       <button type="button" className="subtle" disabled={lines.length===1} onClick={()=>setLines(lines.filter((_,j)=>j!==i))}>Quitar</button>
@@ -97,7 +98,7 @@ function OrderRow({order:o,act,busy,cashOpen,commerce}) {
   const change=status=>act({type:'orderStatus',orderId:o.id,status,payment, ...(status==='Entregado'&&customer?{customerId:Number(customer)}:{})},'Pedido actualizado.');
   return <div className="business-entry"><div className="business-entry-head"><b>Pedido #{o.id}</b><span className="pill">{o.status}</span></div>
     <small>{date(o.date)} · {money(o.total)}</small><p>{o.items.map(i=>i.qty+' × '+i.name).join(' · ')}</p>
-    {next&&<div className="business-actions">{next==='Entregado'&&<><label>Pago<select value={payment} onChange={e=>setPayment(e.target.value)}>{payments.map(p=><option key={p}>{p}</option>)}</select></label><CustomerSelect commerce={commerce} value={customer} onChange={setCustomer}/></>}
+    {next&&<div className="business-actions">{next==='Entregado'&&<><label>Pago<AdminSelect value={payment} onChange={e=>setPayment(e.target.value)}>{payments.map(p=><option key={p}>{p}</option>)}</AdminSelect></label><CustomerSelect commerce={commerce} value={customer} onChange={setCustomer}/></>}
       <button className="primary" disabled={busy||(next==='Entregado'&&!cashOpen)} onClick={()=>change(next)}>{next}</button>
       <button className="subtle" disabled={busy} onClick={()=>change('Cancelado')}>Cancelar</button></div>}
     {next==='Entregado'&&!cashOpen&&<small>Abre la caja antes de entregar este pedido.</small>}
@@ -135,7 +136,7 @@ function SupplierCard({supplier,products,supplierProducts,act,busy}) {
         <label>Dirección (opcional)<input name="address" defaultValue={supplier.address||''}/></label><button className="subtle" disabled={busy}>Guardar contacto</button>
       </form>
       {products.length>0&&<form className="supplier-product-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'supplierProduct',supplierId:supplier.id,productId:Number(f.get('productId')),cost:Number(f.get('cost'))},'Precio del proveedor guardado.');}}>
-        <label>Producto<select name="productId" value={productId} onChange={e=>setProductId(Number(e.target.value))}>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label>Producto<AdminSelect name="productId" value={productId} onChange={e=>setProductId(Number(e.target.value))}>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</AdminSelect></label>
         <label>Costo ofrecido (Bs)<input name="cost" type="number" min="0" step=".01" defaultValue={relation?.cost??product?.cost??0} key={`${supplier.id}:${productId}:${relation?.cost??''}`} required/></label>
         <button className="primary" disabled={busy}>Guardar precio</button>
       </form>}
@@ -156,7 +157,7 @@ function SupplierOrderRow({order,act,busy,supplier}) {
     {next&&<div className="business-actions"><button className="primary" disabled={busy} onClick={()=>act({type:'supplierOrderStatus',supplierOrderId:order.id,status:next},'Estado de la orden actualizado.')}>{next}</button><button className="subtle" disabled={busy} onClick={()=>act({type:'supplierOrderStatus',supplierOrderId:order.id,status:'Cancelado'},'Orden cancelada.')}>Cancelar</button></div>}
     {['Confirmado','En tránsito'].includes(order.status)&&<form className="supplier-product-form" onSubmit={e=>{e.preventDefault();act({type:'supplierOrderReceive',supplierOrderId:order.id,payment,items:order.items.map(i=>({productId:i.productId,qty:Number(quantities[i.productId]??0),cost:Number(i.cost)})).filter(i=>i.qty>0)},'Recepción registrada; inventario y costo actualizados.');}}>
       <b>Registrar recepción real</b>{order.items.map(i=><label key={i.productId}>{i.name} · pedidas {i.qty}<input type="number" min="0" step="1" value={quantities[i.productId]??0} onChange={e=>setQuantities(q=>({...q,[i.productId]:Number(e.target.value)}))}/></label>)}
-      <label>Pago de esta recepción<select value={payment} onChange={e=>setPayment(e.target.value)}><option>Por pagar</option>{payments.map(p=><option key={p}>{p}</option>)}</select></label>
+      <label>Pago de esta recepción<AdminSelect value={payment} onChange={e=>setPayment(e.target.value)}><option>Por pagar</option>{payments.map(p=><option key={p}>{p}</option>)}</AdminSelect></label>
       <button className="primary" disabled={busy||!hasReceivedUnits}>Confirmar recepción y actualizar stock</button>
     </form>}
   </div>;
@@ -176,8 +177,8 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
     <PanelForm title="Nuevo proveedor" busy={busy} onSubmit={f=>act({type:'supplier',name:field(f,'name'),phone:field(f,'phone'),address:field(f,'address'),whatsapp:field(f,'whatsapp')},'Proveedor registrado.')}>
       <label>Nombre<input name="name" maxLength="150" required/></label><div className="form-grid"><label>Teléfono (opcional)<input name="phone" type="tel" maxLength="40"/></label><label>WhatsApp (opcional)<input name="whatsapp" type="tel" maxLength="40" placeholder="591..."/></label></div><label>Dirección (opcional)<input name="address" maxLength="250"/></label></PanelForm>
     <PanelForm title="Registrar compra / recepción" busy={busy} disabled={!b.suppliers.length||!data.products.length} onSubmit={f=>act({type:'purchase',supplierId:number(f,'supplier'),reference:field(f,'reference'),payment:field(f,'payment'),items:JSON.parse(f.get('lines'))},'Compra registrada, costos y existencias actualizados.')}>
-      <label>Proveedor<select name="supplier" value={b.suppliers.some(s=>s.id===selectedSupplier)?selectedSupplier:b.suppliers[0]?.id||''} onChange={e=>setSelectedSupplier(Number(e.target.value))} required>{b.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-      <label>Referencia de factura (opcional)<input name="reference"/></label><label>Pago<select name="payment"><option>Por pagar</option>{payments.map(p=><option key={p}>{p}</option>)}</select></label><Lines key={selectedSupplier} products={data.products} supplierProducts={b.supplierProducts||[]} supplierId={selectedSupplier}/></PanelForm>
+       <label>Proveedor<AdminSelect name="supplier" value={b.suppliers.some(s=>s.id===selectedSupplier)?selectedSupplier:b.suppliers[0]?.id||''} onChange={e=>setSelectedSupplier(Number(e.target.value))} required>{b.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</AdminSelect></label>
+       <label>Referencia de factura (opcional)<input name="reference"/></label><label>Pago<AdminSelect name="payment"><option>Por pagar</option>{payments.map(p=><option key={p}>{p}</option>)}</AdminSelect></label><Lines key={selectedSupplier} products={data.products} supplierProducts={b.supplierProducts||[]} supplierId={selectedSupplier}/></PanelForm>
     <List title="Proveedores y productos">{b.suppliers.length?b.suppliers.map(s=><SupplierCard key={s.id} supplier={s} products={data.products} supplierProducts={b.supplierProducts||[]} act={act} busy={busy}/>):<Empty>Registra un proveedor para comenzar.</Empty>}</List>
     <List title="Órdenes a proveedores">{(b.supplierOrders||[]).length?[...b.supplierOrders].map(o=><SupplierOrderRow key={o.id} order={o} supplier={b.suppliers.find(s=>s.id===o.supplierId)} act={act} busy={busy}/>):<Empty>Las órdenes creadas desde productos por reponer aparecerán aquí.</Empty>}</List>
     <List title="Compras registradas">{b.purchases.length?b.purchases.map(p=><div className="business-entry" key={p.id}><b>Compra #{p.id} · {b.suppliers.find(s=>s.id===p.supplierId)?.name}</b><small>{date(p.date)} · {p.reference||'Sin referencia'} · {p.payment||'Por pagar'} · {money(p.total)}</small><label className="investment-check"><input type="checkbox" checked={!!p.investment} disabled={busy} onChange={e=>act({type:'purchaseInvestment',purchaseId:p.id,investment:e.target.checked},'Fondo de reposición actualizado.')}/> Inversión nueva (no sale del fondo)</label>{b.voids&&<VoidButton kind="purchase" id={p.id} act={act} busy={busy}/>}</div>):<Empty>Aún no hay compras.</Empty>}<VoidHistory voids={b.voids} kind="purchase"/></List>
@@ -194,13 +195,13 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
     return <div className="business-stack">
       {current&&<CashSessionSummary data={data} session={current}/> }
       <PanelForm title="Movimiento de efectivo" busy={busy} disabled={!current} onSubmit={f=>act({type:'cashMovement',amount:number(f,'amount')*(field(f,'direction')==='Salida'?-1:1),reason:field(f,'reason')},'Movimiento registrado.')}>
-        <label>Tipo<select name="direction"><option>Entrada</option><option>Salida</option></select></label>
+         <label>Tipo<AdminSelect name="direction"><option>Entrada</option><option>Salida</option></AdminSelect></label>
         <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Motivo<input name="reason" required/></label></PanelForm>
       {b.sessions.filter(c=>c.closedAt).slice(0,5).map(c=><CashSessionSummary key={c.id} data={data} session={c}/>)}
       {!b.sessions.some(c=>c.closedAt)&&!current&&<section className="card"><Empty>No hay sesiones de caja para resumir.</Empty></section>}
       <List title="Movimientos de efectivo">{b.cashMovements.length?b.cashMovements.map(m=><div className="business-entry" key={m.id}><b>{m.reason} · {money(m.amount)}</b><small>{date(m.date)}</small></div>):<Empty>Aún no hay movimientos.</Empty>}</List>
       <PanelForm title="Aporte o retiro de capital" busy={busy} onSubmit={f=>act({type:'capitalEntry',entryType:field(f,'entryType'),amount:number(f,'amount'),payment:field(f,'payment'),note:field(f,'note')},'Movimiento de capital registrado.') }>
-        <label>Movimiento<select name="entryType"><option>Aporte</option><option>Retiro</option></select></label><label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Medio de pago<Payment/></label><label>Nota<input name="note" maxLength="250" required placeholder="Capital para reposición, retiro del dueño…"/></label>
+         <label>Movimiento<AdminSelect name="entryType"><option>Aporte</option><option>Retiro</option></AdminSelect></label><label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Medio de pago<Payment/></label><label>Nota<input name="note" maxLength="250" required placeholder="Capital para reposición, retiro del dueño…"/></label>
       </PanelForm>
       <section className="card"><div className="card-head"><div><div className="kicker">CAPITAL REGISTRADO</div><h3>Aportes y retiros del dueño</h3></div><b>{money(b.capital?.netCapital||0)}</b></div><p className="report-note">Registro de aportes/retiros, no equivale por sí solo al patrimonio contable. Los movimientos en efectivo se reflejan también en caja.</p>{(b.capital?.entries||[]).length?b.capital.entries.map(e=><div className="business-entry" key={e.id}><b>{e.type} · {money(e.amount)}</b><small>{e.payment} · {e.note} · {date(e.date)}</small></div>):<Empty>Aún no se registran aportes ni retiros.</Empty>}</section>
     </div>;
@@ -208,7 +209,7 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
   if(page==='returns') {
     const sale=data.sales.find(s=>s.id===Number(saleId));
     return <div className="business-stack"><section className="card business-form" data-form-scope><h3>Registrar devolución</h3>
-      <label>Venta<select value={saleId} disabled={!!sale} onChange={e=>setSaleId(e.target.value)}><option value="">Seleccionar venta</option>{[...data.sales].reverse().map(s=><option key={s.id} value={s.id}>#{s.id} · {money(s.total)}</option>)}</select></label>
+       <label>Venta<AdminSelect value={saleId} disabled={!!sale} onChange={e=>setSaleId(e.target.value)}><option value="">Seleccionar venta</option>{[...data.sales].reverse().map(s=><option key={s.id} value={s.id}>#{s.id} · {money(s.total)}</option>)}</AdminSelect></label>
       {sale&&<form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const items=sale.items.map(i=>({productId:i.productId,qty:number(f,'qty'+i.productId)})).filter(i=>i.qty>0);
         if(await act({type:'return',saleId:sale.id,reason:field(f,'reason'),items},'Devolución registrada.'))setSaleId('');}}>
         {sale.items.map(i=>{const used=b.returns.filter(r=>r.saleId===sale.id).flatMap(r=>r.items).filter(x=>x.productId===i.productId).reduce((n,x)=>n+x.qty,0);
@@ -275,7 +276,7 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
       </>}
       {activeReportSection==='inventory'&&<>
       <StockMovement products={inventory} movements={reportData.movements||[]} period={periodWindow} inPeriod={d=>inWindow(d,periodWindow)}/>
-      <section className="card long-card"><div className="card-head"><div><h3>Lista de inventario por marca</h3><p className="report-note">Stock actual, precios y utilidad posible.</p></div><label className="report-category no-print">Categoría<select value={reportCategory} onChange={e=>setReportCategory(e.target.value)}><option value="all">Todas</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>
+       <section className="card long-card"><div className="card-head"><div><h3>Lista de inventario por marca</h3><p className="report-note">Stock actual, precios y utilidad posible.</p></div><label className="report-category no-print">Categoría<AdminSelect value={reportCategory} onChange={e=>setReportCategory(e.target.value)}><option value="all">Todas</option>{categories.map(c=><option key={c}>{c}</option>)}</AdminSelect></label></div>
         <div className="table-scroll brand-list"><table><thead><tr><th>Producto</th><th className="right">Stock</th><th className="right">Compra</th><th className="right">Venta</th><th className="right">Utilidad / ud.</th><th className="right">Inversión</th><th className="right">Utilidad posible</th></tr></thead>
           {groupByBrand(inventory).map(g=><tbody key={g.brand}><tr className="brand-row"><th colSpan="7">{g.brand}</th></tr>
             {g.items.map(p=><tr key={p.id}><td>{p.name} {p.size}</td><td className="right">{inBoxes(p.stock,p.box)}</td><td className="right">{money(p.cost)}</td><td className="right">{money(p.price)}</td><td className="right">{money(p.price-p.cost)}</td><td className="right">{money(p.cost*p.stock)}</td><td className="right">{money((p.price-p.cost)*p.stock)}</td></tr>)}

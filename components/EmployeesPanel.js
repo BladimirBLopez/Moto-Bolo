@@ -3,6 +3,7 @@ import PanelForm from './PanelForm';
 import { useState } from 'react';
 import { employeeActivity } from '../lib/employees';
 import { money } from '../lib/format';
+import AdminSelect from './AdminSelect';
 
 const date=d=>new Date(d).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'short'});
 export function EmployeeSelect({staff,value,onChange}) {
@@ -10,10 +11,10 @@ export function EmployeeSelect({staff,value,onChange}) {
   const available=(staff?.employees||[]).filter(e=>e.active&&ids.has(e.id));
   if(!available.length)return null;
   return <label>Operador registrado
-    <select value={value} onChange={e=>onChange(e.target.value)}>
+    <AdminSelect value={value} onChange={e=>onChange(e.target.value)}>
       <option value="">Sin asignar</option>
       {available.map(e=><option key={e.id} value={e.id}>{e.name} · {e.code}</option>)}
-    </select>
+    </AdminSelect>
   </label>;
 }
 export default function EmployeesPanel({data,act,busy}) {
