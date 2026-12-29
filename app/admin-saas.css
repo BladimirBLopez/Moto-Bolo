@@ -433,5 +433,10 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .shell .reserve-fund dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.shell .reserve-fund{grid-template-columns:1fr;gap:14px}}
 .shell .brand-row th{text-align:left;border-bottom:2px solid var(--line);padding-top:14px;font-size:13px}
-.shell .print-only tr{break-inside:avoid}
+.shell .brand-list tr{break-inside:avoid}
 .shell .investment-check{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px}.shell .investment-check input{width:auto}
+.shell .reorder-settings{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.shell .reorder-settings>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0}
+.shell .brand-list td:first-child{font-weight:700}
+.shell .movement-table tbody tr:nth-child(odd){background:var(--surface)}
+.shell .movement-table td:first-child{background:inherit}

@@ -20,6 +20,7 @@ import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
 import LogoutButton from './LogoutButton';
+import ReorderForm from './ReorderForm';
 
 const navigationAreas=['Operación','Gestión','Análisis'];
 
@@ -274,7 +275,7 @@ export default function Home() {
     {modal && data && <div className="overlay" onClick={async e=>{if(!busy&&e.target===e.currentTarget&&await confirmLeave(e.currentTarget))setModal('')}}><div className="dialog" data-form-scope><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal.startsWith('edit:')?'Editar producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):modal.startsWith('content:')?'Ficha de tienda':modal.startsWith('barcode:')?'Código de barras':'Ajustar inventario'}</h3><button className="subtle" data-discard disabled={busy} onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>
       {error&&<div className="error">{error}</div>}
       {modal==='product' && <ProductForm products={data.products} busy={busy} barcodeEnabled={!!data.business} onSave={p=>act({type:'product',product:p},'Producto creado.')}/>}
-      {modal.startsWith('edit:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<ProductForm key={p.id} products={data.products} initial={p} busy={busy} barcodeEnabled onSave={v=>act({type:'productEdit',productId:p.id,product:v},'Producto actualizado.')}/>;})()}
+      {modal.startsWith('edit:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<><ProductForm key={p.id} products={data.products} initial={p} busy={busy} barcodeEnabled onSave={v=>act({type:'productEdit',productId:p.id,product:v},'Producto actualizado.')}/>{data.reporting&&<ReorderForm key={'r'+p.id} product={p} busy={busy} act={act}/>}</>;})()}
       {modal.startsWith('content:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'productContent',productId:p.id,brand:f.get('brand'),description:f.get('description')},'Ficha web actualizada.')}}>
         <p>{p.name}</p><label>Marca<input name="brand" maxLength="100" defaultValue={p.brand||''}/></label>
         <label>Descripción<textarea name="description" maxLength="2000" defaultValue={p.description||''} rows="5"/></label>
