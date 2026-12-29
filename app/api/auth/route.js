@@ -12,7 +12,7 @@ const cookie = (value, age) => `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=S
   + (process.env.NODE_ENV === 'production' ? '; Secure' : '');
 
 export async function GET(req) {
-  if (!process.env.DATABASE_URL) return reply({ ok: true, mode: 'demo' });
+  if (!process.env.DATABASE_URL) return reply({ ok: process.env.NODE_ENV !== 'production', mode: 'demo' });
   try {
     const user = await getUser(readToken(req));
     return reply({ ok: Boolean(user), user: user ? { username: user.username, role: user.role } : null });
