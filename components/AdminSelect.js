@@ -2,10 +2,10 @@
 
 import { Children, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
 
-const textOf = option => {
-  const value = option?.props?.children;
-  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-};
+// Las opciones pueden traer varios trozos de texto, por ejemplo {nombre} · {código}.
+const textOf = option => Children.toArray(option?.props?.children)
+  .filter(part => typeof part === 'string' || typeof part === 'number')
+  .join('');
 
 export default function AdminSelect({ children, value, defaultValue, onChange, name, required, disabled, className = '', ...rest }) {
   const root = useRef(null);
