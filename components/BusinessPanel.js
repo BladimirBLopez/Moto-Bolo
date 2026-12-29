@@ -171,7 +171,7 @@ function PurchasesWorkspace({data,act,busy}) {
   const [purchaseSupplierId,setPurchaseSupplierId]=useState(b.suppliers[0]?.id||0);
   const [purchaseLineCount,setPurchaseLineCount]=useState(0);
   const [quickSupplier,setQuickSupplier]=useState(false);
-  const tabs=[['overview','Resumen'],['orders','Órdenes de compra'],['receipts','Recepciones'],['purchases','Historial']];
+  const tabs=[['overview','Resumen'],['orders','Órdenes de compra'],['purchases','Historial']];
   const openOrders=(b.supplierOrders||[]).filter(o=>!['Recibido','Cancelado'].includes(o.status));
   return <div className="purchase-workspace">
     <PurchaseKpis data={data}/>
@@ -180,7 +180,6 @@ function PurchasesWorkspace({data,act,busy}) {
     {composer==='purchase'&&<FormDialog title="Nueva compra" submitLabel="Guardar compra" blocked={!purchaseLineCount} busy={busy} onClose={()=>setComposer('')} onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(await act({type:'purchase',supplierId:Number(purchaseSupplierId),reference:field(f,'reference'),payment:field(f,'payment'),items:JSON.parse(f.get('lines'))},'Compra registrada, costos y existencias actualizados.'))setComposer('');}}><label>Proveedor<div className="purchase-supplier-field"><AdminSelect name="supplier" value={purchaseSupplierId} onChange={e=>setPurchaseSupplierId(Number(e.target.value))} required>{b.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</AdminSelect><button type="button" className="subtle purchase-create-supplier icon-button" onClick={()=>setQuickSupplier(true)} aria-label="Nuevo proveedor" title="Nuevo proveedor"><Icon name="plus" size={17}/></button></div></label><div className="form-grid"><label>Referencia de factura<input name="reference"/></label><label>Pago<AdminSelect name="payment"><option>Por pagar</option>{payments.map(p=><option key={p}>{p}</option>)}</AdminSelect></label></div><Lines products={data.products} supplierProducts={b.supplierProducts||[]} supplierId={purchaseSupplierId} onCountChange={setPurchaseLineCount}/></FormDialog>}
     {tab==='overview'&&<div className="purchase-dashboard-grid"><PurchaseActivity data={data} act={act} busy={busy}/><PurchaseSuggestions data={data} act={act} busy={busy}/></div>}
     {tab==='orders'&&<section className="card purchase-panel-card"><div className="card-head"><div><div className="kicker">PROCUREMENT</div><h3>Órdenes de compra</h3></div><span className="count">{b.supplierOrders?.length||0}</span></div><PurchaseOrderTable data={data} act={act} busy={busy}/></section>}
-    {tab==='receipts'&&<section className="card purchase-panel-card"><div className="card-head"><div><div className="kicker">INVENTARIO</div><h3>Recepciones pendientes</h3></div></div><PurchaseOrderTable data={{...data,business:{...b,supplierOrders:openOrders.filter(o=>['Confirmado','En tránsito'].includes(o.status))}}} act={act} busy={busy} mode="open"/></section>}
     {tab==='purchases'&&<List title="Historial de compras"><div className="table-scroll purchase-table"><table><thead><tr><th>Compra</th><th>Proveedor</th><th>Fecha</th><th>Referencia</th><th>Estado de pago</th><th className="right">Total</th><th/></tr></thead><tbody>{b.purchases.length?b.purchases.map(p=><tr key={p.id}><td><b>Compra #{p.id}</b></td><td>{b.suppliers.find(s=>s.id===p.supplierId)?.name||'Proveedor'}</td><td>{date(p.date)}</td><td>{p.reference||'Sin referencia'}</td><td><span className={'purchase-status '+(purchaseBalance(p,data.commerce?.payments||[])>0?'pending':'paid')}>{purchaseBalance(p,data.commerce?.payments||[])>0?'Por pagar':'Pagada'}</span></td><td className="right"><b>{money(p.total)}</b></td><td className="right"><details className="purchase-row-actions"><summary>Más</summary><label className="investment-check"><input type="checkbox" checked={!!p.investment} disabled={busy} onChange={e=>act({type:'purchaseInvestment',purchaseId:p.id,investment:e.target.checked},'Fondo de reposición actualizado.')}/> Inversión nueva</label>{b.voids&&<VoidButton kind="purchase" id={p.id} act={act} busy={busy}/>}</details></td></tr>):<tr><td colSpan="7"><Empty>Aún no hay compras.</Empty></td></tr>}</tbody></table></div><VoidHistory voids={b.voids} kind="purchase"/></List>}
   </div>;
 }
@@ -229,37 +228,6 @@ function OrdersList({orders,act,busy,cashOpen,commerce}) {
       <button key={id} className={filter===id?'selected':''} onClick={()=>setFilter(id)}>{label}</button>)}</div>
     {visible.length?visible.map(o=><OrderRow key={o.id} order={o} act={act} busy={busy} cashOpen={cashOpen} commerce={commerce}/>):<Empty>No hay pedidos en esta sección.</Empty>}
   </List>;
-}
-function LegacySupplierCard({supplier,products,supplierProducts,act,busy}) {
-  const [productId,setProductId]=useState(products[0]?.id||0),[editOpen,setEditOpen]=useState(false);
-  const relation=supplierProducts.find(x=>x.supplierId===supplier.id&&x.productId===productId);
-  const product=products.find(x=>x.id===productId);
-  const phone=String(supplier.whatsapp||supplier.phone||'').replace(/\D/g,'');
-  const linked=supplierProducts.filter(x=>x.supplierId===supplier.id);
-  const reorder=linked.map(x=>({link:x,product:products.find(p=>p.id===x.productId)}))
-    .filter(x=>x.product&&x.product.stock<=x.product.min)
-    .map(x=>({...x,qty:Math.max(0,(x.product.target||x.product.min*2)-x.product.stock)}));
-  const orderTotal=reorder.reduce((sum,x)=>sum+x.qty*Number(x.link.cost||0),0);
-  const message=`Hola ${supplier.name}, quisiera consultar disponibilidad y hacer este pedido:\n`+
-    reorder.map(x=>`- ${x.product.name}: ${x.qty} unidades × Bs ${Number(x.link.cost).toFixed(2)} = Bs ${(x.qty*Number(x.link.cost)).toFixed(2)}`).join('\n')+
-    `\nTotal referencial: Bs ${orderTotal.toFixed(2)}. Por favor confirma disponibilidad y precio vigente.`;
-  return <details className="business-entry supplier-card" open><summary><span className="supplier-identity"><span className="supplier-avatar">{supplier.name.slice(0,1).toUpperCase()}</span><span><b>{supplier.name}</b><small>{supplier.phone||'Sin teléfono'}{supplier.address?' · '+supplier.address:''}</small></span></span><span className="supplier-card-meta"><b>{linked.length}</b><small>productos</small></span></summary>
-    {editOpen&&<SupplierDialog act={act} busy={busy} initial={supplier} onClose={()=>setEditOpen(false)}/>}
-    <div className="supplier-card-actions"><button type="button" className="subtle" onClick={()=>setEditOpen(true)}>Editar proveedor</button></div>
-    <div className="supplier-products">{linked.length?linked.map(x=>{const p=products.find(y=>y.id===x.productId);return p&&<div key={x.productId}><span><b>{p.name}</b><small>{p.category} · {p.size}{x.supplierCode?' · Código '+x.supplierCode:''}</small></span><b>{money(x.cost)} · {x.purchaseUnit||'Unidad'}</b></div>; }):<Empty>Agrega los productos y costos que ofrece este proveedor.</Empty>}</div>
-    <details className="supplier-edit"><summary>Editar catálogo de productos</summary>
-      {products.length>0&&<form className="supplier-product-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'supplierProduct',supplierId:supplier.id,productId:Number(f.get('productId')),cost:Number(f.get('cost')),supplierCode:field(f,'supplierCode'),purchaseUnit:field(f,'purchaseUnit'),minOrderQty:Number(f.get('minOrderQty')||1),leadDays:Number(f.get('leadDays')||0)},'Catálogo del proveedor actualizado.');}}>
-        <label>Producto<AdminSelect name="productId" value={productId} onChange={e=>setProductId(Number(e.target.value))}>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</AdminSelect></label>
-        <div className="form-grid"><label>Costo unitario (Bs)<input name="cost" type="number" min="0" step=".01" defaultValue={relation?.cost??product?.cost??0} key={supplier.id+':'+productId+':'+(relation?.cost??'')} required/></label><label>Código del proveedor<input name="supplierCode" maxLength="100" defaultValue={relation?.supplierCode||''} placeholder="Código o SKU"/></label></div>
-        <div className="form-grid"><label>Unidad de compra<input name="purchaseUnit" maxLength="60" defaultValue={relation?.purchaseUnit||'Unidad'} placeholder="Caja, paquete, unidad"/></label><label>Mínimo de pedido<input name="minOrderQty" type="number" min="1" step="1" defaultValue={relation?.minOrderQty??1}/></label></div>
-        <label>Días estimados de entrega<input name="leadDays" type="number" min="0" step="1" defaultValue={relation?.leadDays??0}/></label>
-        <button className="primary" disabled={busy}>Guardar relación</button>
-      </form>}
-    </details>
-    {phone&&<a className="subtle supplier-order-link" href={`https://wa.me/${phone}${reorder.length?`?text=${encodeURIComponent(message)}`:''}`} target="_blank" rel="noreferrer">{reorder.length?`Preparar pedido · ${reorder.length} productos por reponer`:'Abrir WhatsApp del proveedor'}</a>}
-    {reorder.length>0&&<button type="button" className="primary supplier-order-link" disabled={busy} onClick={()=>act({type:'supplierOrderCreate',supplierId:supplier.id,items:reorder.map(x=>({productId:x.product.id,qty:x.qty,cost:Number(x.link.cost||0)}))},'Orden de compra guardada como pendiente.')}>Registrar orden de compra</button>}
-    {!phone&&<small>Agrega WhatsApp para preparar pedidos desde aquí.</small>}
-  </details>;
 }
 function SupplierOrderRow({order,act,busy,supplier}) {
   const [quantities,setQuantities]=useState(()=>Object.fromEntries(order.items.map(i=>[i.productId,i.qty])));

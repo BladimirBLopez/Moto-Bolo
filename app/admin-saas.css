@@ -844,3 +844,9 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .overlay .dialog form label>input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0}
 .overlay .dialog .product-form .form-actions{width:100%;background:var(--surface,#fffdf8);padding-left:0;padding-right:0}
 html[data-admin-theme=dark] .overlay .dialog .product-form .form-actions{background:#14202b}
+
+/* Cierre de caja */
+.dialog .cash-expected{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-bottom:14px;border:1px solid var(--line,#dce5e9);border-radius:10px}
+.dialog .cash-expected b{font-size:20px}
+.dialog .cash-difference{margin:0 0 12px;font-weight:700;color:#087b68}
+.dialog .cash-difference.off{color:#c95b55}

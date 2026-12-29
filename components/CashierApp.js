@@ -1,4 +1,5 @@
 'use client';
+import CashFields from './CashFields';
 import { useEffect, useState } from 'react';
 import LogoutButton from './LogoutButton';
 import PanelForm from './PanelForm';
@@ -43,7 +44,7 @@ export default function CashierApp({ name }) {
     {!data ? <p>Cargando…</p> : !data.open ? <section className="card">
       <h3>La caja está cerrada</h3>
       <PanelForm title="Abrir caja" busy={busy} onSubmit={f => act({ type: 'open', initial: Number(f.get('initial')) }, 'Caja abierta.')}>
-        <label>Efectivo inicial (Bs)<input name="initial" type="number" min="0" step="0.01" required/></label>
+        <CashFields open={false}/>
       </PanelForm>
     </section> : data.owner ? <section className="card"><h3>Caja a nombre de {data.owner}</h3><p>Debe cerrarla antes de que puedas vender.</p></section>
     : <div className="cashier-grid">
@@ -63,7 +64,7 @@ export default function CashierApp({ name }) {
         <AdminSelect aria-label="Método de pago" value={payment} onChange={e => { setRequestId(null); setPayment(e.target.value); }}>{['Efectivo', 'QR', 'Transferencia', 'Tarjeta'].map(x => <option key={x}>{x}</option>)}</AdminSelect>
         <button type="button" className="primary" disabled={busy || !items.length} onClick={sell}>Confirmar venta</button>
         <PanelForm title="Cerrar caja" busy={busy} onSubmit={f => act({ type: 'close', counted: Number(f.get('counted')) }, 'Caja cerrada.')}>
-          <label>Efectivo contado (Bs)<input name="counted" type="number" min="0" step="0.01" required/></label>
+          <CashFields open/>
         </PanelForm>
       </aside>
     </div>}

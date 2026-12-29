@@ -11,7 +11,8 @@ import { duplicateProductGroups, catalogCategories, catalogPresentations, catalo
 import CatalogField from './CatalogField';
 import AdminSelect from './AdminSelect';
 import { adminGroups, moduleInfo, groupFor } from '../lib/adminNavigation';
-import { replenishment } from '../lib/business';
+import { replenishment, expectedCash } from '../lib/business';
+import CashFields from './CashFields';
 
 import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
@@ -193,6 +194,7 @@ export default function Home() {
     const blob = new Blob(['\ufeff'+rows.map(r => r.join(';')).join('\n')], {type:'text/csv;charset=utf-8;'});
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href=url; a.download='moto-bolo-ventas.csv'; a.click(); URL.revokeObjectURL(url);
   }
+  const openSession=data?.business?.sessions?.find(c=>!c.closedAt);
   return <>
     <div className="shell">
       <aside className={'sidebar '+(menu?'show':'')}><Brand/>
@@ -287,8 +289,8 @@ export default function Home() {
       {modal.startsWith('stock:') && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'stock',productId:Number(modal.split(':')[1]),qty:Number(f.get('qty')),reason:f.get('reason')},'Inventario actualizado.')}}>
         <p>{data.products.find(p=>p.id===Number(modal.split(':')[1]))?.name}</p><label>Cantidad (+ entrada, − salida)<input name="qty" type="number" required step="1"/></label><label>Motivo<input name="reason" required placeholder="Compra, rotura…"/></label><div className="form-actions"><button type="button" className="subtle" data-discard="" disabled={busy} onClick={()=>setModal('')}>Cancelar</button>
         <button className="primary" disabled={busy}>Guardar ajuste</button></div></form>}
-      {modal==='cash' && <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'cash',initial:Number(f.get('initial')||0),counted:data.cash.open&&data.business?Number(f.get('counted')):undefined},data.cash.open?'Caja cerrada.':'Caja abierta.')}}>
-        {data.cash.open?<><p>¿Confirmas el cierre de la caja actual?</p>{data.business&&<label>Efectivo contado (Bs)<input name="counted" type="number" min="0" step=".01" required/></label>}</>:<label>Monto inicial (Bs)<input name="initial" type="number" min="0" step=".01" required defaultValue="0"/></label>}
+      {modal==='cash' && <form className="business-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'cash',initial:Number(f.get('initial')||0),counted:data.cash.open&&data.business?Number(f.get('counted')):undefined},data.cash.open?'Caja cerrada.':'Caja abierta.')}}>
+        <CashFields open={data.cash.open} expected={openSession?expectedCash(data,openSession):undefined}/>
         <div className="form-actions"><button type="button" className="subtle" data-discard="" disabled={busy} onClick={()=>setModal('')}>Cancelar</button>
         <button className="primary" disabled={busy}>Confirmar</button></div></form>}
     </div></div>}
