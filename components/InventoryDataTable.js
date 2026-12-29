@@ -18,20 +18,22 @@ function SortLabel({column,children}) {
   </button>;
 }
 
+import { inBoxes } from '../lib/boxes';
+
 export default function InventoryDataTable({products,performance,act,busy}) {
   const [globalFilter,setGlobalFilter]=useState('');
   const [sorting,setSorting]=useState([{id:'identity',desc:false}]);
   const [pagination,setPagination]=useState({pageIndex:0,pageSize:10});
   const columns=useMemo(()=>[
     {id:'identity',accessorFn:p=>`${p.category} ${p.brand||''} ${p.name} ${p.size}`,header:({column})=><SortLabel column={column}>Producto</SortLabel>,cell:({row})=><div className="data-product"><b>{row.original.category}</b><small>{row.original.brand||'Sin marca'} · {row.original.name} · {row.original.size}</small></div>},
-    {accessorKey:'stock',header:({column})=><SortLabel column={column}>Stock</SortLabel>,meta:{align:'right'},cell:({getValue,row})=><span className={getValue()<=row.original.min?'stock-pill':'pill'}>{getValue()} uds.</span>},
+    {accessorKey:'stock',header:({column})=><SortLabel column={column}>Stock</SortLabel>,meta:{align:'right'},cell:({getValue,row})=><span className={getValue()<=row.original.min?'stock-pill':'pill'}>{inBoxes(getValue(),row.original.box)}</span>},
     {id:'threshold',accessorFn:p=>p.min,header:({column})=><SortLabel column={column}>Alerta / meta</SortLabel>,meta:{align:'right'},cell:({row})=><span>{row.original.min} / {row.original.target||row.original.min*2}</span>},
     {accessorKey:'cost',header:({column})=><SortLabel column={column}>Compra</SortLabel>,meta:{align:'right'},cell:({getValue})=>money(getValue())},
     {accessorKey:'price',header:({column})=><SortLabel column={column}>Venta</SortLabel>,meta:{align:'right'},cell:({getValue})=>money(getValue())},
     {id:'unitProfit',accessorFn:p=>p.price-p.cost,header:({column})=><SortLabel column={column}>Utilidad / ud.</SortLabel>,meta:{align:'right'},cell:({getValue,row})=>`${money(getValue())} (${row.original.price?Math.round(getValue()/row.original.price*100):0}%)`},
     {id:'sold',accessorFn:p=>performance.get(p.id)?.units||0,header:({column})=><SortLabel column={column}>Vendidas</SortLabel>,meta:{align:'right'}},
     {id:'periodProfit',accessorFn:p=>{const sold=performance.get(p.id)||{revenue:0,cost:0};return sold.revenue-sold.cost;},header:({column})=><SortLabel column={column}>Utilidad período</SortLabel>,meta:{align:'right'},cell:({getValue})=>money(getValue())},
-    {id:'reorder',enableSorting:false,enableGlobalFilter:false,header:'Reposición',cell:({row})=>{const p=row.original;return <div className="data-reorder"><form className="reorder-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'inventorySettings',productId:p.id,min:Number(f.get('min')),target:Number(f.get('target'))},'Alerta y meta de inventario actualizadas.');}}><input aria-label={`Alertar ${p.name} al llegar a`} name="min" type="number" min="0" defaultValue={p.min} required/><input aria-label={`Reponer ${p.name} hasta`} name="target" type="number" min={p.min} defaultValue={p.target||p.min*2} required/><button className="subtle" disabled={busy}>Guardar</button></form>{p.stock<=p.min&&<small className="reorder-warning">Comprar {Math.max(0,(p.target||p.min*2)-p.stock)}</small>}</div>;}}
+    {id:'reorder',enableSorting:false,enableGlobalFilter:false,header:'Reposición',cell:({row})=>{const p=row.original;return <div className="data-reorder"><form className="reorder-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'inventorySettings',productId:p.id,min:Number(f.get('min')),target:Number(f.get('target')),box:Number(f.get('box')||0)},'Alerta y meta de inventario actualizadas.');}}><input aria-label={`Alertar ${p.name} al llegar a`} name="min" type="number" min="0" defaultValue={p.min} required/><input aria-label={`Reponer ${p.name} hasta`} name="target" type="number" min={p.min} defaultValue={p.target||p.min*2} required/><input aria-label={`Unidades por caja de ${p.name}`} name="box" type="number" min="2" max="1000" placeholder="Uds./caja" title="Unidades por caja" defaultValue={p.box||''}/><button className="subtle" disabled={busy}>Guardar</button></form>{p.stock<=p.min&&<small className="reorder-warning">Comprar {inBoxes(Math.max(0,(p.target||p.min*2)-p.stock),p.box)}</small>}</div>;}}
   ],[act,busy,performance]);
   const table=useReactTable({data:products,columns,state:{globalFilter,sorting,pagination},onGlobalFilterChange:setGlobalFilter,onSortingChange:setSorting,onPaginationChange:setPagination,getCoreRowModel:getCoreRowModel(),getFilteredRowModel:getFilteredRowModel(),getSortedRowModel:getSortedRowModel(),getPaginationRowModel:getPaginationRowModel(),globalFilterFn:'includesString'});
   const visible=table.getFilteredRowModel().rows.length;

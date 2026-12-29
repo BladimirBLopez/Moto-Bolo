@@ -26,11 +26,15 @@ async function handle(req,action) {
       to_regprocedure('mb_reporting_state()') IS NOT NULL AS reporting,
       to_regprocedure('mb_supplier_order_apply(jsonb)') IS NOT NULL AS supplier_orders,
       to_regprocedure('mb_capital_apply(jsonb)') IS NOT NULL AS capital,
+      to_regclass('mb_product_boxes') IS NOT NULL AS boxes,
       to_regprocedure('mb_daily_operations_run()') IS NOT NULL AS daily_operations`;
     let result={};
     if(action) {
       const body=await req.json();
       if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      const box=body.type==='inventorySettings'?Number(body.box||0):0;
+      if(box&&(!Number.isInteger(box)||box<2||box>1000))return Response.json({error:'Una caja debe traer entre 2 y 1000 unidades.'},{status:400,headers});
+      if(box&&!ready.boxes)return Response.json({error:'Ejecuta db/015_box_units.sql en Neon.'},{status:503,headers});
       if(['product','productEdit'].includes(body.type)&&body.product&&typeof body.product==='object'){
         const catalog=await sql`SELECT category,size FROM mb_products ORDER BY id`;
         body.product=catalogProductFields(body.product,catalog);
@@ -78,6 +82,12 @@ async function handle(req,action) {
         result=rows[0].result;
       } else await sql`SELECT mb_apply(${JSON.stringify(body)}::jsonb)`;
       }
+      // Se guarda después de que la alerta y la meta se validaron sin errores.
+      if(body.type==='inventorySettings'&&ready.boxes&&body.box!==undefined) {
+        const id=Number(body.productId);
+        if(box)await sql`INSERT INTO mb_product_boxes(product_id,units) VALUES(${id},${box}) ON CONFLICT(product_id) DO UPDATE SET units=EXCLUDED.units`;
+        else await sql`DELETE FROM mb_product_boxes WHERE product_id=${id}`;
+      }
     }
     if(!action&&ready.daily_operations)await sql`SELECT mb_daily_operations_run()`;
     const rows=await sql`SELECT mb_state() AS data`;
@@ -92,6 +102,10 @@ async function handle(req,action) {
       data.products.forEach(p=>{p.target=Number(r.data.targets?.[p.id]??Math.max(Number(p.min||0)*2,Number(p.stock||0)));});
       data.business.supplierProducts=r.data.supplierProducts;
       data.business.inventorySnapshots=r.data.inventorySnapshots;
+    }
+    if(ready.boxes) {
+      const boxes=new Map((await sql`SELECT product_id,units FROM mb_product_boxes`).map(r=>[r.product_id,r.units]));
+      data.products.forEach(p=>{p.box=boxes.get(p.id)||0;});
     }
     if(ready.supplier_orders) {
       const [o]=await sql`SELECT mb_supplier_order_state() AS data`;
