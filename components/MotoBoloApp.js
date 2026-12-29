@@ -261,8 +261,8 @@ export default function Home() {
           <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Banners web</h1></div></div>
           <BannersPanel data={data} act={act} busy={busy} demo={mode==='demo'}/></>}
         {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
-        {data&&['purchases','orders','expenses','returns'].includes(page)&&<>
-          <div className="page-head"><div><h1>{moduleInfo(page)?.label}</h1></div></div>
+        {data&&['purchases','suppliers','orders','expenses','returns'].includes(page)&&<>
+          <div className="page-head"><div><h1>{page==='purchases'?'Gestión de compras':moduleInfo(page)?.label}</h1></div></div>
           <BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>
         </>}
         {data?.business&&page==='cash'&&<BusinessPanel page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>}

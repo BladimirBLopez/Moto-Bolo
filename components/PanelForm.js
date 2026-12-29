@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { formUx } from './formUx';
 
-export function FormDialog({ title, onClose, onSubmit, busy, blocked = false, submitLabel = 'Guardar', children }) {
-  return <div className="overlay"><div className="dialog" data-form-scope role="dialog" aria-modal="true" aria-label={title}>
+export function FormDialog({ title, onClose, onSubmit, busy, blocked = false, submitLabel = 'Guardar', dialogClassName = '', children }) {
+  return <div className="overlay"><div className={`dialog ${dialogClassName}`} data-form-scope role="dialog" aria-modal="true" aria-label={title}>
     <div className="dialog-head"><h3>{title}</h3></div>
     <form className="business-form" onSubmit={onSubmit} {...formUx}>{children}
       <div className="form-actions"><button type="button" className="subtle" data-discard="" onClick={onClose}>Cancelar</button>

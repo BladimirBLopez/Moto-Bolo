@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Icon } from '../../lib/icons';
 import './login.css';
@@ -9,6 +9,17 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth', { credentials: 'include', cache: 'no-store' })
+      .then(res => res.json())
+      .then(result => {
+        if (active && result.ok) window.location.replace('/admin');
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -22,7 +33,7 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      if (res.ok) return window.location.assign('/admin');
+      if (res.ok) return window.location.replace('/admin');
       const response = await res.json();
       setError(response.error || 'No pudimos iniciar sesión. Revisa tus datos.');
     } catch {

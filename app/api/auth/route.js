@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { COOKIE, MAX_AGE, createSession, deleteSession, readToken } from '../../../lib/auth';
+import { COOKIE, MAX_AGE, createSession, deleteSession, getUser, readToken } from '../../../lib/auth';
 import { verifyPassword } from '../../../lib/password';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +10,16 @@ const reply = (body, status = 200, cookie) => Response.json(body, {
 });
 const cookie = (value, age) => `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}`
   + (process.env.NODE_ENV === 'production' ? '; Secure' : '');
+
+export async function GET(req) {
+  if (!process.env.DATABASE_URL) return reply({ ok: true, mode: 'demo' });
+  try {
+    const user = await getUser(readToken(req));
+    return reply({ ok: Boolean(user), user: user ? { username: user.username, role: user.role } : null });
+  } catch {
+    return reply({ ok: false, user: null });
+  }
+}
 
 export async function POST(req) {
   if (!process.env.DATABASE_URL) return reply({ error: 'Configura DATABASE_URL.' }, 503);
