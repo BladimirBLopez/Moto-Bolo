@@ -55,8 +55,8 @@ function Lines({products,supplierProducts=[],supplierId=0}) {
 function PanelForm({title,children,onSubmit,busy,disabled=false}) {
   const [open,setOpen]=useState(false);
   async function submit(e){e.preventDefault();const form=e.currentTarget;const ok=await onSubmit(new FormData(form));if(ok){form.reset();setOpen(false);}}
-  return <section className="card business-form" data-form-scope>
-    <button className="subtle" type="button" data-discard={open?'':undefined} onClick={()=>setOpen(!open)} disabled={disabled}>{open?'Cerrar formulario':'+ '+title}</button>
+  return <section className={'card business-form'+(open?'':' closed')} data-form-scope>
+    <button className={open?'subtle':'primary'} type="button" data-discard={open?'':undefined} onClick={()=>setOpen(!open)} disabled={disabled}>{open?'Cerrar formulario':'+ '+title}</button>
     {open&&<form onSubmit={submit}>{children}<button className="primary" disabled={busy}>Guardar</button></form>}
   </section>;
 }
@@ -188,10 +188,10 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
   if(page==='cash') {
     const current=b.sessions.find(c=>!c.closedAt);
     return <div className="business-stack">
+      {current&&<CashSessionSummary data={data} session={current}/> }
       <PanelForm title="Movimiento de efectivo" busy={busy} disabled={!current} onSubmit={f=>act({type:'cashMovement',amount:number(f,'amount')*(field(f,'direction')==='Salida'?-1:1),reason:field(f,'reason')},'Movimiento registrado.')}>
         <label>Tipo<select name="direction"><option>Entrada</option><option>Salida</option></select></label>
         <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Motivo<input name="reason" required/></label></PanelForm>
-      {current&&<CashSessionSummary data={data} session={current}/> }
       {b.sessions.filter(c=>c.closedAt).slice(0,5).map(c=><CashSessionSummary key={c.id} data={data} session={c}/>)}
       {!b.sessions.some(c=>c.closedAt)&&!current&&<section className="card"><Empty>No hay sesiones de caja para resumir.</Empty></section>}
       <List title="Movimientos de efectivo">{b.cashMovements.length?b.cashMovements.map(m=><div className="business-entry" key={m.id}><b>{m.reason} · {money(m.amount)}</b><small>{date(m.date)}</small></div>):<Empty>Aún no hay movimientos.</Empty>}</List>

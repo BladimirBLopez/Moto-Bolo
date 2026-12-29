@@ -355,3 +355,29 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 @media (prefers-reduced-motion: reduce) {
   .shell *, .shell *::before, .shell *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Encabezados y botones de alta */
+.shell .module-tabs > span{display:none}
+.shell .business-form.closed{display:flex;justify-content:flex-end;background:none;border:0;box-shadow:none;padding:0}
+.shell .history-more{display:block;margin:14px auto 0}
+.shell .topbar .top-date{text-transform:none}
+.shell .section-heading h1{margin:0}
+.shell .section-heading p{margin:4px 0 0;color:var(--muted)}
+/* Celular */
+@media(max-width:600px){
+  .shell .topbar .crumb{font-size:14px}
+  .shell .topbar .crumb > span,.shell .topbar .crumb-root{display:none}
+  .shell .topbar .admin-view-store{font-size:0;gap:0;width:40px;justify-content:center}
+  .shell .business-form.closed > button{width:100%;min-height:44px}
+  .shell .section-heading{flex-wrap:wrap;gap:10px}
+}
+@media(max-width:600px){
+  .shell .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .shell .product-table{overflow:visible}
+  .shell .product-table table,.shell .product-table tbody{display:block;width:100%;min-width:0}
+  .shell .product-table thead{display:none}
+  .shell .product-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px;border-bottom:1px solid var(--line)}
+  .shell .product-table td{display:block;padding:0;border:0;width:auto;height:auto}
+  .shell .product-table td:first-child{width:100%}
+  .shell .product-table td:last-child:not(:nth-child(4)){margin-left:auto}
+}
