@@ -450,3 +450,16 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .overlay .dialog form.business-form{background:inherit}
 @media(max-width:700px){.overlay{padding:0}.overlay .dialog{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0;overflow-y:auto}.overlay .dialog .form-actions>*{flex:1}}
 .overlay .dialog:has(.form-actions){padding-bottom:0}.overlay .dialog .form-actions{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.shell.cashier{display:block;max-width:1100px;margin:0 auto;padding:16px;min-height:100dvh}
+.cashier header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cashier-message{min-height:22px;font-weight:700}
+.cashier-grid{display:grid;grid-template-columns:2fr minmax(280px,1fr);gap:16px;align-items:start}
+.cashier input,.cashier select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit}
+.cashier-search,.cashier aside>select,.cashier aside>button{width:100%;margin-bottom:8px}
+.cashier-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+.cashier-products button{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit}
+.cashier-line{display:grid;grid-template-columns:1fr 70px auto;gap:8px;align-items:center;padding:6px 0}
+.cashier-line.total{grid-template-columns:1fr auto;font-size:20px}
+@media(max-width:800px){.cashier-grid{grid-template-columns:1fr}}
+.shell.cashier header button{width:auto;flex:0 0 auto}
+.shell.cashier aside>button.primary:last-of-type{background:transparent;color:inherit;border:1px solid var(--line);margin-top:12px;box-shadow:none}

@@ -26,7 +26,7 @@ export async function POST(req) {
       WHERE lower(username) = lower(${username.trim()}) AND active
         AND (locked_until IS NULL OR locked_until <= now())
       RETURNING id, password_hash, role`;
-    if (!user || user.role !== 'super_admin' || !verifyPassword(password, user.password_hash))
+    if (!user || !verifyPassword(password, user.password_hash))
       return reply({ error: 'Usuario o contraseña incorrectos, o acceso bloqueado por 15 minutos.' }, 401);
     await sql`UPDATE mb_users SET failed_attempts = 0, locked_until = NULL WHERE id = ${user.id}`;
     return reply({ ok: true }, 200, cookie(await createSession(sql, user.id), MAX_AGE));

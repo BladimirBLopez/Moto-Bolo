@@ -9,6 +9,7 @@ export const metadata = { title: 'Administración | Moto Bolo' };
 export default async function AdminPage() {
   if (!process.env.DATABASE_URL) return <MotoBoloApp/>;
   const user = await getUser((await cookies()).get(COOKIE)?.value);
-  if (user?.role !== 'super_admin') redirect('/login');
+  if (!user) redirect('/login');
+  if (user.role !== 'super_admin') redirect('/caja');
   return <MotoBoloApp/>;
 }

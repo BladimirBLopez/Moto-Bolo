@@ -51,6 +51,11 @@ export default function EmployeesPanel({data,act,busy}) {
         return <div className="business-entry" key={e.id}><div className="business-entry-head"><b>{e.name} · {e.code}</b>
           <span className="pill">{!e.active?'Inactivo':shift?'Turno abierto':'Sin turno'}</span></div>
           {shift&&<small>Inicio {date(shift.startedAt)}</small>}
+          <small>{e.user?.active?`Acceso de cajero: ${e.user.username}`:'Sin acceso al sistema'}</small>
+          {e.active&&<div className="business-actions"><PanelForm title={e.user?.active?'Cambiar acceso':'Dar acceso'} busy={busy} onSubmit={f=>act({type:'userSave',employeeId:e.id,username:f.get('username'),password:f.get('password')},'Acceso guardado.')}>
+            <label>Usuario<input name="username" required minLength="3" maxLength="40" autoComplete="off" defaultValue={e.user?.username||''}/></label>
+            <label>Contraseña nueva<input name="password" type="password" required minLength="8" maxLength="200" autoComplete="new-password"/></label></PanelForm>
+            {e.user?.active&&<button type="button" className="subtle" disabled={busy} onClick={()=>act({type:'userSave',employeeId:e.id,active:false},'Acceso quitado.')}>Quitar acceso</button>}</div>}
           <details className="staff-activity"><summary>Actividad comercial</summary>
             <small>{activity.count} ventas · Neto tras devoluciones {money(activity.net)}</small>
           </details>

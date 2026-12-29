@@ -1,3 +1,4 @@
+import { hashPassword } from '../../../lib/password';
 import { requireAdmin } from '../../../lib/auth';
 import { neon } from '@neondatabase/serverless';
 import { productEditValues, insertProduct, updateProduct } from '../../../lib/productEdit';
@@ -33,11 +34,25 @@ async function handle(req,action) {
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'purchaseInvestment','void','capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'purchaseInvestment','void','userSave','capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
       const box=['inventorySettings','product','productEdit'].includes(body.type)?Number(body.box||0):0;
       if(box&&(!Number.isInteger(box)||box<2||box>1000))return Response.json({error:'Una caja debe traer entre 2 y 1000 unidades.'},{status:400,headers});
       if(box&&!ready.boxes)return Response.json({error:'Ejecuta db/015_box_units.sql en Neon.'},{status:503,headers});
-      if(body.type==='void'){
+      if(body.type==='userSave'){
+        const id=Number(body.employeeId), name=String(body.username||'').trim(), password=String(body.password||'');
+        if(!Number.isInteger(id))return Response.json({error:'Datos inválidos.'},{status:400,headers});
+        if(body.active===false){
+          await sql`UPDATE mb_users SET active=false WHERE employee_id=${id} AND role='employee'`;
+        } else {
+          if(name.length<3||password.length<8||password.length>200)return Response.json({error:'Usuario de 3 letras y contraseña de 8 caracteres como mínimo.'},{status:400,headers});
+          const [taken]=await sql`SELECT 1 FROM mb_users WHERE lower(username)=lower(${name}) AND employee_id IS DISTINCT FROM ${id}`;
+          if(taken)return Response.json({error:'Ese nombre de usuario ya existe.'},{status:400,headers});
+          await sql`INSERT INTO mb_users(username,password_hash,role,employee_id) VALUES(${name},${hashPassword(password)},'employee',${id})
+            ON CONFLICT(employee_id) DO UPDATE SET username=EXCLUDED.username,password_hash=EXCLUDED.password_hash,active=true,failed_attempts=0,locked_until=NULL`;
+        }
+        // Cambiar o quitar el acceso cierra las sesiones abiertas.
+        await sql`DELETE FROM mb_sessions WHERE user_id IN (SELECT id FROM mb_users WHERE employee_id=${id})`;
+      } else if(body.type==='void'){
         if(!ready.voids)return Response.json({error:'Ejecuta db/018_void.sql en Neon.'},{status:503,headers});
         await sql`SELECT mb_void(${JSON.stringify(body)}::jsonb)`;
       } else if(body.type==='purchaseInvestment'){
@@ -50,7 +65,7 @@ async function handle(req,action) {
         const catalog=await sql`SELECT category,size FROM mb_products ORDER BY id`;
         body.product=catalogProductFields(body.product,catalog);
       }
-      if(body.type==='purchaseInvestment'||body.type==='void'){/* ya guardado */}
+      if(['purchaseInvestment','void','userSave'].includes(body.type)){/* ya guardado */}
       else if(body.type==='product'&&ready.business&&ready.content){
         const stock=Number(body.product?.stock),key=body.requestId;
         if(!Number.isInteger(stock)||stock<0||stock>2147483647||typeof key!=='string'||!key||key.length>100)
@@ -139,6 +154,8 @@ async function handle(req,action) {
     if(ready.staff) {
       const [s]=await sql`SELECT mb_employee_state() AS data`;
       data.staff=s.data;
+      const users=await sql`SELECT employee_id,username,active FROM mb_users WHERE role='employee'`;
+      data.staff.employees.forEach(e=>{e.user=users.find(u=>u.employee_id===e.id)||null;});
       data.sales.forEach(s=>{s.employeeId=data.staff.saleEmployees[s.id]||null;});
     }
     if(ready.commerce) {
