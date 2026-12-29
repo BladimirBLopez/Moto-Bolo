@@ -381,3 +381,22 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
   .shell .product-table td:first-child{width:100%}
   .shell .product-table td:last-child:not(:nth-child(4)){margin-left:auto}
 }
+
+/* Reportes: filtros, pestañas y bloques */
+.shell .report-stack{display:flex;flex-direction:column;gap:16px}
+.shell .report-controls{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:14px;background:var(--surface)}
+.shell .report-controls > div:first-child{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.shell .report-controls label{width:auto;margin:0}
+.shell .report-controls > .primary{margin-left:auto;min-height:37px}
+.shell .report-controls > .subtle{min-height:37px}
+.shell .report-section-nav{display:flex;flex-direction:row;width:100%;gap:4px;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.shell .report-section-nav button{width:auto;flex:0 0 auto;text-align:center;border-radius:0;border-bottom:3px solid transparent;padding:10px 16px}
+.shell .report-section-nav button.active{background:none;border-bottom-color:var(--accent-ink)}
+.shell .report-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}
+.shell .report-pair > .card{margin:0;min-width:0}
+@media(max-width:600px){
+  .shell .report-controls label,.shell .report-controls > .primary,.shell .report-controls > .subtle{flex:1 1 100%;margin:0}
+  .shell .report-section-nav button{flex:1;padding:10px 4px}
+}
+.shell .data-table-scroll td{white-space:nowrap}
+.shell .data-table-scroll td:first-child{white-space:normal;min-width:180px}
