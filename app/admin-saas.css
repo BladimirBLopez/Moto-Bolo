@@ -850,3 +850,15 @@ html[data-admin-theme=dark] .overlay .dialog .product-form .form-actions{backgro
 .dialog .cash-expected b{font-size:20px}
 .dialog .cash-difference{margin:0 0 12px;font-weight:700;color:#087b68}
 .dialog .cash-difference.off{color:#c95b55}
+.shell .cash-now{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center}
+.shell .cash-now strong,.shell .expense-head strong{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+.shell .cash-actions{display:flex;flex-wrap:wrap;gap:8px}
+.shell .cash-lines{margin:8px 0}.shell .cash-lines div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.shell .cash-lines dd{margin:0;font-weight:700;white-space:nowrap}.shell .cash-lines .total{font-size:18px;font-weight:700}
+.shell .cash-history summary{display:flex;justify-content:space-between;gap:12px;padding:12px 0;cursor:pointer;border-bottom:1px solid var(--line)}
+.shell .cash-history b.off{color:#c95b55}
+.shell .expense-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+.shell .cashier-tabs button{width:auto;min-height:40px;margin:0}
+.shell .cashier-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.shell .cashier-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.shell .cashier-row>div:first-child{flex:1 1 180px;display:flex;flex-direction:column;gap:2px}

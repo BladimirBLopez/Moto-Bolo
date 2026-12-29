@@ -2,6 +2,8 @@
 import { PAYMENTS } from '../lib/payments.js';
 import { useEffect, useRef, useState } from 'react';
 import ReserveFund from './ReserveFund';
+import CashRegister from './CashRegister';
+import ExpenseList from './ExpenseList';
 import CatalogField from './CatalogField';
 import { normalizeCatalogText } from '../lib/catalog';
 import PanelForm, { FormDialog } from './PanelForm';
@@ -200,13 +202,6 @@ function cashSessionSummary(data,session) {
   const expected=expectedCash(data,session),counted=session.counted==null?null:Number(session.counted);
   return {sales,gross,netSales,cost,profit,expenses:expenseTotal,netProfit:profit-expenseTotal,expected,counted,difference:counted==null?null:counted-expected,byPayment};
 }
-function CashSessionSummary({data,session}) {
-  const summary=cashSessionSummary(data,session);
-  return <section className="card cash-session-summary"><div className="card-head"><div><div className="kicker">{session.closedAt?'CIERRE DE CAJA':'SESIÓN ABIERTA'}</div><h3>{session.closedAt?'Resumen del cierre':'Resumen antes del cierre'}</h3><small>{date(session.openedAt)}{session.closedAt?' → '+date(session.closedAt):' · en curso'}</small></div>{session.closedAt&&<span className={'result-badge '+(summary.difference===0?'positive':'negative')}>{summary.difference===0?'Caja cuadrada':'Diferencia '+money(summary.difference)}</span>}</div>
-    <div className="cash-session-metrics"><div><small>Ventas netas</small><b>{money(summary.netSales)}</b></div><div><small>Costo vendido</small><b>{money(summary.cost)}</b></div><div><small>Gastos</small><b>{money(summary.expenses)}</b></div><div><small>Utilidad estimada</small><b>{money(summary.netProfit)}</b></div><div><small>Efectivo esperado</small><b>{money(summary.expected)}</b></div>{summary.counted!=null&&<div><small>Efectivo contado</small><b>{money(summary.counted)}</b></div>}</div>
-    <div className="table-scroll"><table><thead><tr><th>Medio de pago</th><th className="right">Cobros netos</th><th className="right">Gastos</th><th className="right">Compras / pagos proveedor</th><th className="right">Movimientos</th><th className="right">Flujo neto</th></tr></thead><tbody>{summary.byPayment.map(row=><tr key={row.payment}><td>{row.payment}</td><td className="right">{money(row.amount)}</td><td className="right">{money(row.expenses)}</td><td className="right">{money(row.purchases)}</td><td className="right">{money(row.movements)}</td><td className="right">{money(row.net)}</td></tr>)}</tbody></table></div><p className="report-note">Utilidad estimada = ventas netas − costo vendido − gastos. El flujo incluye compras pagadas y movimientos de caja. El saldo físico se compara únicamente con efectivo contado.</p>
-  </section>;
-}
 function OrderRow({order:o,act,busy,cashOpen,commerce}) {
   const [payment,setPayment]=useState('Efectivo');
   const [customer,setCustomer]=useState('');
@@ -246,7 +241,7 @@ function SupplierOrderRow({order,act,busy,supplier}) {
     </form>}
   </div>;
 }
-export default function BusinessPanel({page,data,act,busy,employeeId,setEmployeeId,reportSection,setReportSection}) {
+export default function BusinessPanel({page,data,act,busy,employeeId,setEmployeeId,reportSection,setReportSection,onToggleCash}) {
   const b=data.business;
   const [saleId,setSaleId]=useState('');
   const [reportPeriod,setReportPeriod]=useState('day');
@@ -263,22 +258,20 @@ export default function BusinessPanel({page,data,act,busy,employeeId,setEmployee
     <PanelForm title="Registrar gasto" busy={busy} onSubmit={f=>act({type:'expense',description:field(f,'description'),category:field(f,'category'),amount:number(f,'amount'),payment:field(f,'payment')},'Gasto registrado.')}>
       <label>Descripción<input name="description" required/></label><ExpenseCategory used={b.expenses.map(e=>e.category)}/>
       <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Pago<Payment/></label></PanelForm>
-    <List title="Gastos">{b.expenses.length?b.expenses.map(e=><div className="business-entry" key={e.id}><b>{e.description} · {money(e.amount)}</b><small>{e.category} · {e.payment} · {date(e.date)}</small>{b.voids&&<VoidButton kind="expense" id={e.id} act={act} busy={busy}/>}</div>):<Empty>Aún no hay gastos.</Empty>}<VoidHistory voids={b.voids} kind="expense"/></List>
+    <ExpenseList business={b} act={act} busy={busy}/>
   </div>;
   if(page==='cash') {
     const current=b.sessions.find(c=>!c.closedAt);
     return <div className="business-stack">
-      {current&&<CashSessionSummary data={data} session={current}/> }
-      <PanelForm title="Movimiento de efectivo" busy={busy} disabled={!current} onSubmit={f=>act({type:'cashMovement',amount:number(f,'amount')*(field(f,'direction')==='Salida'?-1:1),reason:field(f,'reason')},'Movimiento registrado.')}>
+      <CashRegister data={data} summarize={cashSessionSummary} onToggle={onToggleCash}><PanelForm title="Entrada o salida" label="Entrada o salida" triggerClass="subtle" busy={busy} disabled={!current} onSubmit={f=>act({type:'cashMovement',amount:number(f,'amount')*(field(f,'direction')==='Salida'?-1:1),reason:field(f,'reason')},'Movimiento registrado.')}>
          <label>Tipo<AdminSelect name="direction"><option>Entrada</option><option>Salida</option></AdminSelect></label>
-        <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Motivo<input name="reason" required/></label></PanelForm>
-      {b.sessions.filter(c=>c.closedAt).slice(0,5).map(c=><CashSessionSummary key={c.id} data={data} session={c}/>)}
-      {!b.sessions.some(c=>c.closedAt)&&!current&&<section className="card"><Empty>No hay sesiones de caja para resumir.</Empty></section>}
-      <List title="Movimientos de efectivo">{b.cashMovements.length?b.cashMovements.map(m=><div className="business-entry" key={m.id}><b>{m.reason} · {money(m.amount)}</b><small>{date(m.date)}</small></div>):<Empty>Aún no hay movimientos.</Empty>}</List>
+        <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Motivo<input name="reason" required/></label></PanelForm></CashRegister>
+      <details className="card"><summary>Capital del dueño</summary>
       <PanelForm title="Aporte o retiro de capital" busy={busy} onSubmit={f=>act({type:'capitalEntry',entryType:field(f,'entryType'),amount:number(f,'amount'),payment:field(f,'payment'),note:field(f,'note')},'Movimiento de capital registrado.') }>
          <label>Movimiento<AdminSelect name="entryType"><option>Aporte</option><option>Retiro</option></AdminSelect></label><label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" required/></label><label>Medio de pago<Payment/></label><label>Nota<input name="note" maxLength="250" required placeholder="Capital para reposición, retiro del dueño…"/></label>
       </PanelForm>
       <section className="card"><div className="card-head"><div><div className="kicker">CAPITAL REGISTRADO</div><h3>Aportes y retiros del dueño</h3></div><b>{money(b.capital?.netCapital||0)}</b></div><p className="report-note">Registro de aportes/retiros, no equivale por sí solo al patrimonio contable. Los movimientos en efectivo se reflejan también en caja.</p>{(b.capital?.entries||[]).length?b.capital.entries.map(e=><div className="business-entry" key={e.id}><b>{e.type} · {money(e.amount)}</b><small>{e.payment} · {e.note} · {date(e.date)}</small></div>):<Empty>Aún no se registran aportes ni retiros.</Empty>}</section>
+      </details>
     </div>;
   }
   if(page==='returns') {

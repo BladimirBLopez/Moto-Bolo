@@ -251,8 +251,6 @@ export default function Home() {
           </div>
         </>}
         {data && page==='cash' && <><div className="page-head"><div><div className="kicker">OPERACIONES</div><h1>Caja</h1><p>Controla la apertura y el cierre de caja.</p></div></div>
-          <section className="card cash-card"><span className="metric-icon amber"><Icon name="cash"/></span><h3>Caja {data.cash.open?'abierta':'cerrada'}</h3><p>{data.cash.open?'Monto inicial: '+money(data.cash.initial):'Abre una caja para registrar ventas.'}</p>
-          <button className="primary" onClick={()=>setModal('cash')}>{data.cash.open?'Cerrar caja':'Abrir caja'}</button></section>
           </>}
         {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes de gestión</h1><p>Ventas, utilidad, reposición e inventario por período.</p></div><button className="primary" onClick={exportSales}><Icon name="download" size={18}/> Exportar ventas CSV</button></div>
           {data.business&&<BusinessPanel page="reports" data={data} act={act} busy={busy} reportSection={reportSection} setReportSection={setReportSection}/>}
@@ -268,7 +266,7 @@ export default function Home() {
           <div className="page-head"><div><h1>{page==='purchases'?'Gestión de compras':moduleInfo(page)?.label}</h1></div></div>
           <BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>
         </>}
-        {data?.business&&page==='cash'&&<BusinessPanel page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>}
+        {data?.business&&page==='cash'&&<BusinessPanel page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId} onToggleCash={()=>setModal('cash')}/>}
       </div></main>
       <nav className="mobile-dock" aria-label="Accesos rápidos">
         {[['dashboard','Inicio','dashboard'],['sales','Vender','sales'],['orders','Pedidos','receipt']].map(([id,label,icon])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)}><Icon name={icon}/><span>{label}</span></button>)}
