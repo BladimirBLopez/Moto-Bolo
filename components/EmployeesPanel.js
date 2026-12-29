@@ -18,18 +18,21 @@ export function EmployeeSelect({staff,value,onChange}) {
 }
 export default function EmployeesPanel({data,act,busy}) {
   const [query,setQuery]=useState('');
+  const [withAccess,setWithAccess]=useState(true);
   const staff=data.staff;
   if(!staff)return <section className="card"><p>Ejecuta db/003_employees.sql en Neon para habilitar empleados y turnos.</p></section>;
   const text=v=>v.toLocaleLowerCase('es');
   const visible=staff.employees.filter(e=>text(e.name+' '+e.code).includes(text(query.trim())))
     .sort((a,b)=>b.active-a.active||a.name.localeCompare(b.name,'es'));
-  const create=f=>act({type:'employee',code:String(f.get('code')).trim(),name:String(f.get('name')).trim()},'Empleado registrado.');
+  const create=f=>act({type:'employeeCreate',name:String(f.get('name')).trim(),access:withAccess,username:f.get('username'),password:f.get('password')},'Empleado registrado.');
   return <div className="business-stack">
     <div className="staff-toolbar">
       <input type="search" aria-label="Buscar empleado" placeholder="Buscar por nombre o código" value={query} onChange={e=>setQuery(e.target.value)}/>
       <PanelForm title="Nuevo empleado" busy={busy} onSubmit={create}>
         <label>Nombre<input name="name" required maxLength="80"/></label>
-        <label>Código interno<input name="code" required maxLength="30"/></label></PanelForm>
+        <label className="staff-check"><input type="checkbox" checked={withAccess} onChange={e=>setWithAccess(e.target.checked)}/> Puede usar la caja</label>
+        {withAccess&&<><label>Usuario<input name="username" required minLength="3" maxLength="40" autoComplete="off"/></label>
+          <label>Contraseña<input name="password" type="password" required minLength="8" maxLength="200" autoComplete="new-password"/></label></>}</PanelForm>
     </div>
     <section className="card">
       {!visible.length?<p className="business-empty">{staff.employees.length?'Nadie coincide con la búsqueda.':'Todavía no hay empleados.'}</p>:
@@ -43,6 +46,8 @@ export default function EmployeesPanel({data,act,busy}) {
             <td data-label="Ventas" className="right">{activity.count} · {money(activity.net)}</td>
             <td data-label="Acciones"><div className="staff-actions">
               <details className="staff-more"><summary>Más</summary><div>
+                <PanelForm title="Editar nombre" label="Editar nombre" triggerClass="subtle" busy={busy} onSubmit={f=>act({type:'employeeEdit',employeeId:e.id,name:String(f.get('name')).trim()},'Nombre actualizado.')}>
+                  <label>Nombre<input name="name" required maxLength="80" defaultValue={e.name}/></label></PanelForm>
                 {e.active&&<PanelForm title={access?'Cambiar contraseña':'Dar acceso'} label={access?'Cambiar contraseña':'Dar acceso'} triggerClass="subtle" busy={busy} onSubmit={f=>act({type:'userSave',employeeId:e.id,username:f.get('username'),password:f.get('password')},'Acceso guardado.')}>
                   <label>Usuario<input name="username" required minLength="3" maxLength="40" autoComplete="off" defaultValue={e.user?.username||''}/></label>
                   <label>Contraseña nueva<input name="password" type="password" required minLength="8" maxLength="200" autoComplete="new-password"/></label></PanelForm>}

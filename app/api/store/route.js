@@ -1,3 +1,4 @@
+import { createEmployee } from '../../../lib/employeeCreate';
 import { hashPassword } from '../../../lib/password';
 import { requireAdmin } from '../../../lib/auth';
 import { neon } from '@neondatabase/serverless';
@@ -34,11 +35,25 @@ async function handle(req,action) {
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'purchaseInvestment','void','userSave','capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'purchaseInvestment','void','userSave','employeeCreate','employeeEdit','capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
       const box=['inventorySettings','product','productEdit'].includes(body.type)?Number(body.box||0):0;
       if(box&&(!Number.isInteger(box)||box<2||box>1000))return Response.json({error:'Una caja debe traer entre 2 y 1000 unidades.'},{status:400,headers});
       if(box&&!ready.boxes)return Response.json({error:'Ejecuta db/015_box_units.sql en Neon.'},{status:503,headers});
-      if(body.type==='userSave'){
+      if(body.type==='employeeCreate'){
+        const name=String(body.name||'').trim(), key=String(body.requestId||'');
+        const username=body.access?String(body.username||'').trim():null, password=String(body.password||'');
+        if(!name||name.length>80||!key||key.length>100)return Response.json({error:'Datos inválidos.'},{status:400,headers});
+        if(body.access&&(username.length<3||username.length>40||password.length<8||password.length>200))
+          return Response.json({error:'Usuario de 3 letras y contraseña de 8 caracteres como mínimo.'},{status:400,headers});
+        if(username&&!(await sql`SELECT 1 FROM mb_operation_requests WHERE id=${key}`).length
+          &&(await sql`SELECT 1 FROM mb_users WHERE lower(username)=lower(${username})`).length)
+          return Response.json({error:'Ese nombre de usuario ya existe.'},{status:400,headers});
+        await createEmployee(sql,{key,name,username,hash:username?hashPassword(password):null});
+      } else if(body.type==='employeeEdit'){
+        const id=Number(body.employeeId), name=String(body.name||'').trim();
+        if(!Number.isInteger(id)||!name||name.length>80)return Response.json({error:'Datos inválidos.'},{status:400,headers});
+        await sql`UPDATE mb_employees SET name=${name} WHERE id=${id}`;
+      } else if(body.type==='userSave'){
         const id=Number(body.employeeId), name=String(body.username||'').trim(), password=String(body.password||'');
         if(!Number.isInteger(id))return Response.json({error:'Datos inválidos.'},{status:400,headers});
         if(body.active===false){
@@ -65,7 +80,7 @@ async function handle(req,action) {
         const catalog=await sql`SELECT category,size FROM mb_products ORDER BY id`;
         body.product=catalogProductFields(body.product,catalog);
       }
-      if(['purchaseInvestment','void','userSave'].includes(body.type)){/* ya guardado */}
+      if(['purchaseInvestment','void','userSave','employeeCreate','employeeEdit'].includes(body.type)){/* ya guardado */}
       else if(body.type==='product'&&ready.business&&ready.content){
         const stock=Number(body.product?.stock),key=body.requestId;
         if(!Number.isInteger(stock)||stock<0||stock>2147483647||typeof key!=='string'||!key||key.length>100)

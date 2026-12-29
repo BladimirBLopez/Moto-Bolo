@@ -469,3 +469,6 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .shell .staff-more summary{cursor:pointer;padding:8px 10px;font-weight:700}
 .shell .staff-more>div{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 @media(max-width:700px){.shell .movement-table td[data-label="Caja"],.shell .movement-table td[data-label="Acciones"]{grid-column:1/-1}}
+
+.shell .staff-check{display:flex;flex-direction:row;align-items:center;gap:8px}
+.shell .staff-check input{width:18px;height:18px;min-height:0;margin:0}
