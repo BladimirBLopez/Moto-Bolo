@@ -468,4 +468,4 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .shell .staff-actions{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
 .shell .staff-more summary{cursor:pointer;padding:8px 10px;font-weight:700}
 .shell .staff-more>div{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-@media(max-width:700px){.shell .movement-table td[data-label="Turno"],.shell .movement-table td[data-label="Acciones"]{grid-column:1/-1}}
+@media(max-width:700px){.shell .movement-table td[data-label="Caja"],.shell .movement-table td[data-label="Acciones"]{grid-column:1/-1}}

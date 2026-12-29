@@ -33,16 +33,15 @@ export default function EmployeesPanel({data,act,busy}) {
     </div>
     <section className="card">
       {!visible.length?<p className="business-empty">{staff.employees.length?'Nadie coincide con la búsqueda.':'Todavía no hay empleados.'}</p>:
-      <div className="table-scroll movement-table"><table><thead><tr><th>Empleado</th><th>Turno</th><th>Usuario</th><th className="right">Ventas</th><th>Acciones</th></tr></thead>
+      <div className="table-scroll movement-table"><table><thead><tr><th>Empleado</th><th>Caja</th><th>Usuario</th><th className="right">Ventas</th><th>Acciones</th></tr></thead>
         <tbody>{visible.map(e=>{
           const shift=staff.shifts.find(s=>s.employeeId===e.id&&!s.endedAt), activity=employeeActivity(data,e.id), access=e.user?.active;
           return <tr key={e.id}>
             <td><b>{e.name}</b><small>{e.code}{e.active?'':' · Inactivo'}</small></td>
-            <td data-label="Turno">{shift?`Desde ${date(shift.startedAt)}`:'—'}</td>
+            <td data-label="Caja">{shift?`Abierta desde ${date(shift.startedAt)}`:'—'}</td>
             <td data-label="Usuario">{access?e.user.username:'Sin acceso'}</td>
             <td data-label="Ventas" className="right">{activity.count} · {money(activity.net)}</td>
             <td data-label="Acciones"><div className="staff-actions">
-              {e.active&&<button type="button" className="subtle" disabled={busy} onClick={()=>act({type:shift?'shiftEnd':'shiftStart',employeeId:e.id},shift?'Turno cerrado.':'Turno iniciado.')}>{shift?'Cerrar turno':'Iniciar turno'}</button>}
               <details className="staff-more"><summary>Más</summary><div>
                 {e.active&&<PanelForm title={access?'Cambiar contraseña':'Dar acceso'} label={access?'Cambiar contraseña':'Dar acceso'} triggerClass="subtle" busy={busy} onSubmit={f=>act({type:'userSave',employeeId:e.id,username:f.get('username'),password:f.get('password')},'Acceso guardado.')}>
                   <label>Usuario<input name="username" required minLength="3" maxLength="40" autoComplete="off" defaultValue={e.user?.username||''}/></label>
@@ -53,9 +52,5 @@ export default function EmployeesPanel({data,act,busy}) {
             </div></td>
           </tr>;})}</tbody></table></div>}
     </section>
-    {!!staff.shifts.length&&<details className="card"><summary>Historial de turnos (últimos 20)</summary>
-      {staff.shifts.slice(0,20).map(s=><div className="business-entry" key={s.id}><b>{staff.employees.find(e=>e.id===s.employeeId)?.name}</b>
-        <small>{date(s.startedAt)} · {s.endedAt?date(s.endedAt):'Abierto'}</small></div>)}
-    </details>}
   </div>;
 }

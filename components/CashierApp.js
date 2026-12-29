@@ -44,7 +44,8 @@ export default function CashierApp({ name }) {
       <PanelForm title="Abrir caja" busy={busy} onSubmit={f => act({ type: 'open', initial: Number(f.get('initial')) }, 'Caja abierta.')}>
         <label>Efectivo inicial (Bs)<input name="initial" type="number" min="0" step="0.01" required/></label>
       </PanelForm>
-    </section> : <div className="cashier-grid">
+    </section> : data.owner ? <section className="card"><h3>Caja a nombre de {data.owner}</h3><p>Debe cerrarla antes de que puedas vender.</p></section>
+    : <div className="cashier-grid">
       <section className="card">
         <input className="cashier-search" type="search" aria-label="Buscar producto" placeholder="Buscar producto" value={query} onChange={e => setQuery(e.target.value)}/>
         <div className="cashier-products">{data.products.filter(p => p.name.toLocaleLowerCase('es').includes(query.trim().toLocaleLowerCase('es'))).map(p =>

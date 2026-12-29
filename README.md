@@ -131,3 +131,4 @@ Después de `db/014_capital_and_daily_reports.sql`, ejecuta en orden sobre la mi
 - `db/016_investment.sql`: compras marcadas como inversión nueva.
 - `db/017_order_limit.sql`: máximo de 5 pedidos web por visitante cada 10 minutos.
 - `db/018_void.sql`: anulación de gastos y compras con historial.
+- `db/019_cash_shift.sql`: abrir la caja inicia el turno del cajero.

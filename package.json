@@ -6,7 +6,7 @@
     "dev": "node node_modules/next/dist/bin/next dev",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start",
-    "test": "node --test tests/operations.test.mjs tests/business.test.mjs tests/business-sql.test.mjs tests/employees.test.mjs tests/commerce.test.mjs tests/notifications.test.mjs tests/admin-navigation.test.mjs tests/product-edit.test.mjs tests/movements.test.mjs tests/reserve.test.mjs tests/boxes.test.mjs tests/brands.test.mjs tests/fixes.test.mjs tests/order-limit.test.mjs tests/void.test.mjs tests/cashier.test.mjs"
+    "test": "node --test tests/operations.test.mjs tests/business.test.mjs tests/business-sql.test.mjs tests/employees.test.mjs tests/commerce.test.mjs tests/notifications.test.mjs tests/admin-navigation.test.mjs tests/product-edit.test.mjs tests/movements.test.mjs tests/reserve.test.mjs tests/boxes.test.mjs tests/brands.test.mjs tests/fixes.test.mjs tests/order-limit.test.mjs tests/void.test.mjs tests/cashier.test.mjs tests/cash-shift.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
