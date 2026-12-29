@@ -160,8 +160,8 @@ html[data-admin-theme=dark] .shell {
 .shell select:not([multiple]):disabled { cursor: not-allowed; opacity: .58; }
 .shell select:not([multiple]) option { background: var(--surface); color: var(--ink); }
 
-.shell .admin-select { position: relative; width: 100%; min-width: 0; }
-.shell .admin-select-native {
+:is(.shell,.dialog) .admin-select { position: relative; width: 100%; min-width: 0; }
+:is(.shell,.dialog) .admin-select-native {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -173,7 +173,7 @@ html[data-admin-theme=dark] .shell {
   opacity: 0;
   pointer-events: none;
 }
-.shell .admin-select-trigger {
+:is(.shell,.dialog) .admin-select-trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -189,17 +189,17 @@ html[data-admin-theme=dark] .shell {
   cursor: pointer;
   transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
 }
-.shell .admin-select-trigger:hover:not(:disabled),
-.shell .admin-select.is-open .admin-select-trigger {
+:is(.shell,.dialog) .admin-select-trigger:hover:not(:disabled),
+:is(.shell,.dialog) .admin-select.is-open .admin-select-trigger {
   border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
   background: color-mix(in srgb, var(--field) 94%, var(--accent-soft));
 }
-.shell .admin-select.is-open .admin-select-trigger {
+:is(.shell,.dialog) .admin-select.is-open .admin-select-trigger {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
-.shell .admin-select-trigger:disabled { cursor: not-allowed; opacity: .58; }
-.shell .admin-select-trigger .is-placeholder { color: var(--muted); }
-.shell .admin-select-chevron {
+:is(.shell,.dialog) .admin-select-trigger:disabled { cursor: not-allowed; opacity: .58; }
+:is(.shell,.dialog) .admin-select-trigger .is-placeholder { color: var(--muted); }
+:is(.shell,.dialog) .admin-select-chevron {
   width: 8px;
   height: 8px;
   flex: 0 0 8px;
@@ -208,8 +208,8 @@ html[data-admin-theme=dark] .shell {
   transform: rotate(45deg) translateY(-2px);
   transition: transform .16s ease;
 }
-.shell .admin-select.is-open .admin-select-chevron { transform: rotate(225deg) translate(-1px, -1px); }
-.shell .admin-select-menu {
+:is(.shell,.dialog) .admin-select.is-open .admin-select-chevron { transform: rotate(225deg) translate(-1px, -1px); }
+:is(.shell,.dialog) .admin-select-menu {
   position: absolute;
   z-index: 30;
   top: calc(100% + 7px);
@@ -224,7 +224,7 @@ html[data-admin-theme=dark] .shell {
   box-shadow: 0 16px 34px #1734411f, 0 3px 8px #17344112;
   animation: admin-select-in .14s ease-out;
 }
-.shell .admin-select-option {
+:is(.shell,.dialog) .admin-select-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -239,11 +239,11 @@ html[data-admin-theme=dark] .shell {
   text-align: left;
   cursor: pointer;
 }
-.shell .admin-select-option:hover:not(:disabled),
-.shell .admin-select-option.is-highlighted:not(:disabled) { background: var(--accent-soft); color: var(--accent-ink); }
-.shell .admin-select-option.is-selected { font-weight: 700; }
-.shell .admin-select-option:disabled { cursor: not-allowed; opacity: .45; }
-.shell .admin-select-check { color: var(--accent); font-size: 15px; font-weight: 800; }
+:is(.shell,.dialog) .admin-select-option:hover:not(:disabled),
+:is(.shell,.dialog) .admin-select-option.is-highlighted:not(:disabled) { background: var(--accent-soft); color: var(--accent-ink); }
+:is(.shell,.dialog) .admin-select-option.is-selected { font-weight: 700; }
+:is(.shell,.dialog) .admin-select-option:disabled { cursor: not-allowed; opacity: .45; }
+:is(.shell,.dialog) .admin-select-check { color: var(--accent); font-size: 15px; font-weight: 800; }
 @keyframes admin-select-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 
 .shell .card,
@@ -807,3 +807,16 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
   .shell .purchase-line-search button{width:100%}
 }
 @media(max-width:420px){.shell .purchase-summary{grid-template-columns:1fr}}
+
+/* Formularios: un mismo diseño en todas las ventanas */
+.overlay .dialog{border-radius:14px}
+.overlay .dialog .dialog-head{border-bottom:1px solid var(--line,#dce5e9);padding-bottom:12px;margin-bottom:16px}
+.overlay .dialog .dialog-head h3{margin:0;font-size:19px}
+.overlay .dialog .form-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.overlay .dialog .form-close{width:36px;height:36px;min-height:0;padding:0;border:1px solid var(--line,#dce5e9);border-radius:9px;background:transparent;color:inherit;font-size:22px;line-height:1;cursor:pointer}
+.overlay .dialog form label{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;font-size:13px;font-weight:600}
+.overlay .dialog form label.staff-check{flex-direction:row;align-items:center}
+.overlay .dialog form :is(input:not([type=checkbox]):not([type=radio]),textarea,.admin-select-trigger){width:100%;min-height:44px;margin:0;border-radius:9px;font-size:15px}
+.overlay .dialog form :is(input,textarea,.admin-select-trigger):focus-visible{outline:3px solid #087b6840;outline-offset:1px;border-color:#087b68}
+.overlay .dialog form .form-actions{border-top:1px solid var(--line,#dce5e9);margin-top:6px}
+.overlay .dialog form .form-actions button{min-height:44px;min-width:112px}

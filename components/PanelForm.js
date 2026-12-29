@@ -4,7 +4,8 @@ import { formUx } from './formUx';
 
 export function FormDialog({ title, onClose, onSubmit, busy, blocked = false, submitLabel = 'Guardar', dialogClassName = '', children }) {
   return <div className="overlay"><div className={`dialog ${dialogClassName}`} data-form-scope role="dialog" aria-modal="true" aria-label={title}>
-    <div className="dialog-head"><h3>{title}</h3></div>
+    <div className="dialog-head form-head"><h3>{title}</h3>
+      <button type="button" className="form-close" data-discard="" aria-label="Cerrar" onClick={onClose}>×</button></div>
     <form className="business-form" onSubmit={onSubmit} {...formUx}>{children}
       <div className="form-actions"><button type="button" className="subtle" data-discard="" onClick={onClose}>Cancelar</button>
         <button className="primary" disabled={busy || blocked}>{submitLabel}</button></div>
