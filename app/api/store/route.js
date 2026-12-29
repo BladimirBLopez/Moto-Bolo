@@ -27,19 +27,27 @@ async function handle(req,action) {
       to_regprocedure('mb_supplier_order_apply(jsonb)') IS NOT NULL AS supplier_orders,
       to_regprocedure('mb_capital_apply(jsonb)') IS NOT NULL AS capital,
       to_regclass('mb_product_boxes') IS NOT NULL AS boxes,
+      to_regclass('mb_investment_purchases') IS NOT NULL AS investments,
       to_regprocedure('mb_daily_operations_run()') IS NOT NULL AS daily_operations`;
     let result={};
     if(action) {
       const body=await req.json();
-      if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
+      if(!body||![...core,...commercial,...staff,...commerce,...reporting,...supplierOrders,'purchaseInvestment','capitalEntry','productContent','productEdit','bannerSave','bannerActive','paymentQrSave'].includes(body.type))return Response.json({error:'Operación inválida.'},{status:400,headers});
       const box=body.type==='inventorySettings'?Number(body.box||0):0;
       if(box&&(!Number.isInteger(box)||box<2||box>1000))return Response.json({error:'Una caja debe traer entre 2 y 1000 unidades.'},{status:400,headers});
       if(box&&!ready.boxes)return Response.json({error:'Ejecuta db/015_box_units.sql en Neon.'},{status:503,headers});
-      if(['product','productEdit'].includes(body.type)&&body.product&&typeof body.product==='object'){
+      if(body.type==='purchaseInvestment'){
+        const id=Number(body.purchaseId);
+        if(!ready.investments)return Response.json({error:'Ejecuta db/016_investment.sql en Neon.'},{status:503,headers});
+        if(!Number.isInteger(id)||id<1)return Response.json({error:'Datos inválidos.'},{status:400,headers});
+        if(body.investment===true)await sql`INSERT INTO mb_investment_purchases(purchase_id) SELECT id FROM mb_purchases WHERE id=${id} ON CONFLICT DO NOTHING`;
+        else await sql`DELETE FROM mb_investment_purchases WHERE purchase_id=${id}`;
+      } else if(['product','productEdit'].includes(body.type)&&body.product&&typeof body.product==='object'){
         const catalog=await sql`SELECT category,size FROM mb_products ORDER BY id`;
         body.product=catalogProductFields(body.product,catalog);
       }
-      if(body.type==='product'&&ready.business&&ready.content){
+      if(body.type==='purchaseInvestment'){/* ya guardado */}
+      else if(body.type==='product'&&ready.business&&ready.content){
         const stock=Number(body.product?.stock),key=body.requestId;
         if(!Number.isInteger(stock)||stock<0||stock>2147483647||typeof key!=='string'||!key||key.length>100)
           return Response.json({error:'Datos inválidos.'},{status:400,headers});
@@ -106,6 +114,10 @@ async function handle(req,action) {
     if(ready.boxes) {
       const boxes=new Map((await sql`SELECT product_id,units FROM mb_product_boxes`).map(r=>[r.product_id,r.units]));
       data.products.forEach(p=>{p.box=boxes.get(p.id)||0;});
+    }
+    if(ready.investments&&data.business) {
+      const marked=new Set((await sql`SELECT purchase_id FROM mb_investment_purchases`).map(r=>r.purchase_id));
+      data.business.purchases.forEach(p=>{p.investment=marked.has(p.id);});
     }
     if(ready.supplier_orders) {
       const [o]=await sql`SELECT mb_supplier_order_state() AS data`;
