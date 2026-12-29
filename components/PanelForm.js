@@ -12,14 +12,14 @@ export function FormDialog({ title, onClose, onSubmit, busy, blocked = false, su
   </div></div>;
 }
 
-export default function PanelForm({ title, onSubmit, busy, disabled = false, children }) {
+export default function PanelForm({ title, onSubmit, busy, disabled = false, label, triggerClass = 'primary', children }) {
   const [open, setOpen] = useState(false);
   async function submit(e) {
     e.preventDefault();
     if (await onSubmit(new FormData(e.currentTarget))) setOpen(false);
   }
   return <>
-    <button className="primary" type="button" onClick={() => setOpen(true)} disabled={disabled}>+ {title}</button>
+    <button className={triggerClass} type="button" onClick={() => setOpen(true)} disabled={disabled}>{label || `+ ${title}`}</button>
     {open && <FormDialog title={title} busy={busy} onSubmit={submit} onClose={() => setOpen(false)}>{children}</FormDialog>}
   </>;
 }
