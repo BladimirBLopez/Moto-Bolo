@@ -1,4 +1,5 @@
 'use client';
+import { PAYMENTS } from '../lib/payments.js';
 import { useEffect, useRef, useState } from 'react';
 import ReserveFund from './ReserveFund';
 import CatalogField from './CatalogField';
@@ -21,7 +22,7 @@ import { Icon } from '../lib/icons';
 
 
 const date=d=>new Date(d).toLocaleString('es-BO',{dateStyle:'short',timeStyle:'short'});
-const payments=['Efectivo','QR','Transferencia','Tarjeta'];
+const payments=PAYMENTS;
 const field=(f,k)=>String(f.get(k)||'').trim();
 const number=(f,k)=>Number(f.get(k));
 const dateFromKey=key=>new Date(`${key}T12:00:00-04:00`);

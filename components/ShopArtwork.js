@@ -1,11 +1,3 @@
-export function BrandEmblem({size=42}) {
-  return <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
-    <path d="M24 2.5 42 9v14c0 10-7 17-18 22C13 40 6 33 6 23V9L24 2.5Z" stroke="currentColor" strokeWidth="1.7"/>
-    <path d="M24 6.5 38.5 12v11c0 8.3-5.7 14.5-14.5 18.7C15.2 37.5 9.5 31.3 9.5 23V12L24 6.5Z" stroke="currentColor" strokeWidth=".8" opacity=".65"/>
-    <path d="M13 29V17l5.5 7 5.5-7v12m2-12v12h5c5 0 5-6 0-6h-5m0-6h4c4.5 0 4.5 6 0 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="m24 10 1 2-1 2-1-2 1-2Z" fill="currentColor"/>
-  </svg>;
-}
 export function HeroIllustration() {
   return <svg className="editorial-art" viewBox="0 0 650 420" role="img" aria-label="Ilustración editorial de botellas y un vaso">
     <defs>

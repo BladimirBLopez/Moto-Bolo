@@ -1,4 +1,5 @@
 'use client';
+import { PAYMENTS } from '../lib/payments.js';
 import { useState } from 'react';
 import { businessDate, purchaseBalance } from '../lib/commerce';
 import { money } from '../lib/format';
@@ -36,7 +37,7 @@ export default function CommercePanel({page,data,act,busy}) {
         <label>Compra pendiente<AdminSelect name="purchase" value={purchaseId} required onChange={e=>{setPurchaseId(e.target.value);const p=purchases.find(x=>x.id===Number(e.target.value));setAmount(p?String(purchaseBalance(p,c.payments)):'');}}>
           <option value="">Seleccionar compra</option>{purchases.filter(p=>purchaseBalance(p,c.payments)>0).map(p=><option key={p.id} value={p.id}>#{p.id} · {money(purchaseBalance(p,c.payments))}</option>)}</AdminSelect></label>
         <label>Importe (Bs)<input name="amount" type="number" min=".01" step=".01" max={balance||undefined} value={amount} onChange={e=>setAmount(e.target.value)} required/></label>
-        <label>Medio de pago<AdminSelect name="payment">{['Efectivo','QR','Transferencia','Tarjeta'].map(x=><option key={x}>{x}</option>)}</AdminSelect></label>
+        <label>Medio de pago<AdminSelect name="payment">{PAYMENTS.map(x=><option key={x}>{x}</option>)}</AdminSelect></label>
         <button className="primary" disabled={busy||!selected||balance<=0}>Registrar pago</button></form></section>
       <section className="card business-list"><h3>Saldos por compra</h3>{purchases.length?purchases.map(p=><div className="business-entry" key={p.id}>
         <b>#{p.id} · {data.business.suppliers.find(s=>s.id===p.supplierId)?.name}</b><small>Saldo {money(purchaseBalance(p,c.payments))} de {money(p.total)}</small></div>):<p className="business-empty">Sin compras a crédito.</p>}</section>
