@@ -136,6 +136,8 @@ async function handle(req,action) {
     if(!action&&ready.daily_operations)await sql`SELECT mb_daily_operations_run()`;
     const rows=await sql`SELECT mb_state() AS data`;
     const data=rows[0].data;
+    const hidden=new Set((await sql`SELECT id FROM mb_products p WHERE to_jsonb(p)->>'active'='false'`).map(p=>p.id));
+    data.products=data.products.filter(p=>!hidden.has(p.id));
     if(ready.business) {
       const [b]=await sql`SELECT mb_business_state() AS data`;
       data.business=b.data;data.products.forEach(p=>{p.barcode=data.business.barcodes[p.id]||'';});

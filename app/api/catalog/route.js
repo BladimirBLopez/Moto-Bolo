@@ -17,11 +17,12 @@ export async function GET() {
           source."precioPromocion"::float8 AS source_promotion_price
           FROM mb_products p
           LEFT JOIN "Producto" source ON source.id = p.source_product_id
+          WHERE COALESCE(to_jsonb(p)->>'active','true')<>'false'
           ORDER BY p.name`
       : await sql`SELECT id, name, category, size, price::float8 AS price,
           stock, image, color, NULL::text AS slug,
           false AS source_promotion, NULL::float8 AS source_promotion_price
-          FROM mb_products ORDER BY name`;
+          FROM mb_products p WHERE COALESCE(to_jsonb(p)->>'active','true')<>'false' ORDER BY name`;
     const [ready]=await sql`SELECT to_regprocedure('mb_effective_price(integer)') IS NOT NULL AS ready,
       to_regprocedure('mb_product_content_state()') IS NOT NULL AS content,
       to_regprocedure('mb_public_banners()') IS NOT NULL AS banners`;
