@@ -20,7 +20,7 @@ export default function InstallAppButton() {
     setInstalled(isStandalone());
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     const onBeforeInstall = event => { event.preventDefault(); setDeferredPrompt(event); };
-    const onInstalled = () => { setInstalled(true); setDeferredPrompt(null); toast.success('Moto Bolo se instalo correctamente.'); };
+    const onInstalled = () => { setInstalled(true); setDeferredPrompt(null); toast.success('Dioxilife Bolivia se instalo correctamente.'); };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
@@ -38,14 +38,14 @@ export default function InstallAppButton() {
       return;
     }
     if (isIos()) {
-      toast('Para instalar Moto Bolo: toca Compartir y luego “Añadir a pantalla de inicio”.', { duration: 6000 });
+      toast('Para instalar Dioxilife Bolivia: toca Compartir y luego “Añadir a pantalla de inicio”.', { duration: 6000 });
       return;
     }
-    toast('Abre el menu del navegador y selecciona “Instalar Moto Bolo” o “Añadir a pantalla de inicio”.', { duration: 6000 });
+    toast('Abre el menu del navegador y selecciona “Instalar Dioxilife Bolivia” o “Añadir a pantalla de inicio”.', { duration: 6000 });
   }
 
   if (installed) return null;
-  return <button type="button" className="install-app" onClick={install} title="Instalar Moto Bolo en este dispositivo">
+  return <button type="button" className="install-app" onClick={install} title="Instalar Dioxilife Bolivia en este dispositivo">
     <Download size={17} strokeWidth={1.9} aria-hidden="true" /><span>Instalar app</span>
   </button>;
 }

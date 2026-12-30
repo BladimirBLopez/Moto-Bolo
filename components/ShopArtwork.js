@@ -41,7 +41,7 @@ export function HeroIllustration() {
       <path d="M26 188q65-7 137 0v95q-67 8-137 0Z" fill="url(#edLabel)" stroke="#74512b" strokeWidth="1.5"/>
       <path d="M33 195q58-6 123 0v80q-62 6-123 0Z" fill="none" stroke="#78542e"/>
       <path d="m94 199 4 6-4 6-4-6Z" fill="#79532a"/>
-      <text x="94" y="232" textAnchor="middle" fontFamily="Georgia,serif" fontWeight="bold" fontSize="19" letterSpacing="1" fill="#3f2817">MOTO BOLO</text>
+      <text x="94" y="232" textAnchor="middle" fontFamily="Georgia,serif" fontWeight="bold" fontSize="19" letterSpacing="1" fill="#3f2817">DIOXILIFE</text>
       <path d="M49 240h90m-70 17h50" stroke="#76532c"/>
       <text x="94" y="252" textAnchor="middle" fill="#634322" fontFamily="Arial,sans-serif" fontSize="6.5" letterSpacing="2">SELECCIÓN</text>
       <path d="M35 296q56 8 121 0" stroke="#efb660" opacity=".5" fill="none"/>

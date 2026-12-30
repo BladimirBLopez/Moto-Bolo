@@ -1,6 +1,7 @@
 'use client';
 import { PAYMENTS } from '../lib/payments.js';
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Moon, Sun } from 'lucide-react';
 import NotificationBell from './NotificationBell';
@@ -8,10 +9,12 @@ import { useUnsavedForms, UnsavedPrompt } from './useUnsavedForms';
 import { Icon } from '../lib/icons';
 import { money } from '../lib/format';
 import { sameBusinessDay } from '../lib/date';
+import ProductVisual from './ProductVisual';
+import CatalogModule from './admin/CatalogModule';
 import { duplicateProductGroups, catalogCategories, catalogPresentations, catalogProductFields, normalizeCatalogText, presentationKey } from '../lib/catalog';
 import CatalogField from './CatalogField';
 import AdminSelect from './AdminSelect';
-import { adminGroups, moduleInfo, groupFor } from '../lib/adminNavigation';
+import { adminGroups, moduleInfo, groupFor, adminModulePath } from '../lib/adminNavigation';
 import { replenishment, expectedCash } from '../lib/business';
 import CashFields from './CashFields';
 
@@ -19,6 +22,7 @@ import { createDemo } from '../lib/demo';
 import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
 import CommercePanel, { CustomerSelect } from './CommercePanel';
 import BannersPanel from './BannersPanel';
+import ReviewsModule from './admin/ReviewsModule';
 import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
@@ -28,18 +32,13 @@ import { formUx } from './formUx';
 
 const navigationAreas=['Operación','Gestión','Análisis'];
 
+navigationAreas.push('Tienda');
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
 const time = d => new Date(d).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
 const storageKey = 'moto-bolo-demo-v1';
 
 function Brand() {
-  return <div className="brand"><div className="brand-mark"><img src="/motobolo-logo.webp" alt="" width="44" height="44"/></div><div><strong>MotoBolo</strong><small>GESTIÓN COMERCIAL</small></div></div>;
-}
-function ProductVisual({ product, small = false }) {
-  if (product.image) return <div className={'product-visual ' + (small ? 'small' : '')}><img src={product.image} alt=""/></div>;
-  return <div className={'product-visual ' + (product.color || 'gold') + (small ? ' small' : '')}>
-    <svg viewBox="0 0 38 62" aria-hidden="true"><path d="M14 3h10v13c0 5 2 7 6 10 3 3 4 6 4 11v20q0 3-3 3H7q-3 0-3-3V37c0-5 1-8 4-11 4-3 6-5 6-10Z" fill="currentColor" opacity=".88"/><path d="M13 3h12v7H13z" fill="currentColor"/><path d="M8 34h22v16H8z" fill="#fff" opacity=".75"/><path d="M12 40h14M15 44h8" stroke="currentColor" strokeWidth="1.5"/></svg>
-  </div>;
+  return <div className="brand"><div className="brand-mark"><img src="/icon.png" alt="" width="44" height="44"/></div><div><strong>DIOXILIFE</strong><small>BOLIVIA · GESTIÓN</small></div></div>;
 }
 function Chart({ sales }) {
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
@@ -76,7 +75,8 @@ function PaymentQr({ total, qr }) {
     <p>Verifica el pago antes de confirmar la venta.</p>
   </div>;
 }
-export default function Home() {
+export default function Home({ initialPage='dashboard' } = {}) {
+  const router=useRouter();
   const {confirmLeave,saved,failed,prompt,answer}=useUnsavedForms();
   const [theme,setTheme]=useState('light');
   useEffect(()=>{
@@ -89,7 +89,7 @@ export default function Home() {
     setTheme(next);
     try {localStorage.setItem('mb-admin-theme',next);} catch {}
   }
-  const [data, setData] = useState(null), [mode, setMode] = useState(''), [page, setPage] = useState('dashboard');
+  const [data, setData] = useState(null), [mode, setMode] = useState(''), [page, setPage] = useState(initialPage);
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [modal, setModal] = useState('');
   const [search, setSearch] = useState(''), [cart, setCart] = useState({}), [payment, setPayment] = useState('Efectivo');
   const [onlyLow,setOnlyLow]=useState(false);
@@ -120,6 +120,8 @@ export default function Home() {
     if(p===page){setMenu(false);return true;}
     if(inFlight.current||!await confirmLeave())return false;
     lastPage.current[groupFor(p)?.id]=p;
+    const route=adminModulePath(p);
+    if(route)router.push(route,{scroll:false});
     setPage(p);setSearch('');setOnlyLow(false);setMenu(false);setError('');
     window.scrollTo({top:0,behavior:'instant'});
     return true;
@@ -207,13 +209,13 @@ export default function Home() {
         <div className="side-bottom"><LogoutButton/></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
-      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb"><i className="crumb-root" style={{fontStyle:'normal'}}>Moto Bolo</i> <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="bag" size={17}/><span>Ver tienda</span><Icon name="external" size={14}/></a><InstallAppButton/><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19} strokeWidth={1.75}/>:<Sun size={19} strokeWidth={1.75}/>}</button></header>
+      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb"><i className="crumb-root" style={{fontStyle:'normal'}}>Dioxilife Bolivia</i> <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="bag" size={17}/><span>Ver tienda</span><Icon name="external" size={14}/></a><InstallAppButton/><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19} strokeWidth={1.75}/>:<Sun size={19} strokeWidth={1.75}/>}</button></header>
       <div className="content">
         {currentGroup?.pages.length>1&&<nav className="module-tabs" aria-label={currentGroup.label}>
           <span>{currentGroup.label}</span>{currentGroup.pages.map(id=><button key={id} className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={()=>go(id)}>{moduleInfo(id).label}</button>)}
         </nav>}
         {error && <div className="error">{error}<button onClick={() => setError('')} aria-label="Cerrar"><Icon name="close" size={16}/></button></div>}
-        {!data && !error && <p>Cargando Moto Bolo…</p>}
+        {!data && !error && <p>Cargando Dioxilife Bolivia…</p>}
         {data && page==='dashboard' && <>
           <div className="section-heading"><div><h1>Resumen</h1><p>Actividad de hoy</p></div><button className="primary" onClick={() => go(data.cash.open?'sales':'cash')}><Icon name={data.cash.open?'plus':'cash'} size={18}/> {data.cash.open?'Nueva venta':'Abrir caja'}</button></div>
           {pendingOrders>0&&<div className="work-alert"><Icon name="receipt"/><div><b>{pendingOrders} pedidos por atender</b><small>Revisa los pedidos de la tienda web.</small></div><button className="subtle" onClick={()=>go('orders')}>Ver pedidos <Icon name="arrow" size={16}/></button></div>}
@@ -230,7 +232,9 @@ export default function Home() {
           </section></div>
           <section className="card recent"><div className="card-head"><div><div className="kicker">MOVIMIENTOS</div><h3>Ventas recientes</h3></div><button className="text-link" onClick={() => go('reports')}>Ver reportes <Icon name="arrow" size={16}/></button></div><SalesTable sales={recent.slice(0,5)} onReceipt={setReceipt}/></section>
         </>}
-        {data && ['products','stock','sales'].includes(page) && <>
+        {data&&page==='products'&&<CatalogModule data={data} mode={mode} products={filtered} duplicateGroups={duplicateGroups} search={search} onSearch={setSearch}
+          onNewProduct={()=>setModal('product')} onEditProduct={id=>setModal('edit:'+id)} onEditContent={id=>setModal('content:'+id)} onEditBarcode={id=>setModal('barcode:'+id)}/>}
+        {data && ['stock','sales'].includes(page) && <>
           <div className="page-head"><div><h1>{moduleInfo(page).label}</h1><p>{page==='sales'?'Agrega productos al carrito y registra la venta.':page==='products'?'Administra el catálogo de tu negocio.':'Consulta existencias y registra entradas o salidas.'}</p></div>
             {page==='products' && <button className="primary" onClick={() => setModal('product')}><Icon name="plus" size={18}/> Nuevo producto</button>}</div>
           {!!duplicateGroups.length&&<details className="card duplicate-review"><summary>Posibles duplicados · {duplicateGroups.length}</summary>
@@ -262,6 +266,7 @@ export default function Home() {
         {data&&page==='banners'&&<>
           <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Banners web</h1></div></div>
           <BannersPanel data={data} act={act} busy={busy} demo={mode==='demo'}/></>}
+        {data&&page==='reviews'&&<ReviewsModule/>}
         {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
         {data&&['purchases','suppliers','orders','expenses','returns'].includes(page)&&<>
           <div className="page-head"><div><h1>{page==='purchases'?'Gestión de compras':moduleInfo(page)?.label}</h1></div></div>

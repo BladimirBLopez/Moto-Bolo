@@ -44,18 +44,18 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
-      <section className="login-showcase" aria-label="MotoBolo gestión comercial">
+      <section className="login-showcase" aria-label="Dioxilife gestión comercial">
         <div className="showcase-glow showcase-glow-top" />
         <div className="showcase-glow showcase-glow-bottom" />
         <div className="showcase-content">
-          <a className="login-brand" href="/" aria-label="Volver a la tienda MotoBolo">
-            <span className="login-brand-mark"><img src="/motobolo-logo.webp" alt="" width="52" height="52" /></span>
-            <span><strong>MotoBolo</strong><small>GESTIÓN COMERCIAL</small></span>
+          <a className="login-brand" href="/" aria-label="Volver a la tienda Dioxilife">
+            <span className="login-brand-mark"><img src="/icon.png" alt="" width="52" height="52" /></span>
+            <span><strong>DIOXILIFE</strong><small>BOLIVIA · GESTIÓN</small></span>
           </a>
           <div className="showcase-message">
             <span className="login-eyebrow"><i /> Panel administrativo</span>
             <h1>Todo tu negocio,<br /><em>en movimiento.</em></h1>
-            <p>Controla tu catálogo, ventas y operaciones desde un solo lugar.</p>
+            <p>Administra productos, inventario, pedidos y ventas desde un solo lugar.</p>
           </div>
           <div className="showcase-footer"><span className="status-dot" /> Plataforma segura para tu equipo</div>
         </div>
@@ -64,8 +64,8 @@ export default function LoginPage() {
       <section className="login-panel">
         <div className="login-card">
           <div className="mobile-brand login-brand">
-            <span className="login-brand-mark"><img src="/motobolo-logo.webp" alt="" width="48" height="48" /></span>
-            <span><strong>MotoBolo</strong><small>GESTIÓN COMERCIAL</small></span>
+            <span className="login-brand-mark"><img src="/icon.png" alt="" width="48" height="48" /></span>
+            <span><strong>DIOXILIFE</strong><small>BOLIVIA · GESTIÓN</small></span>
           </div>
           <div className="login-heading">
             <span className="login-kicker">Bienvenido de nuevo</span>
@@ -98,7 +98,7 @@ export default function LoginPage() {
           </form>
           <p className="login-note"><span className="shield-icon"><Icon name="secure" size={13}/></span> Tus datos se transmiten de forma segura</p>
         </div>
-        <footer className="login-copyright">© {new Date().getFullYear()} MotoBolo <span>·</span> Administración interna</footer>
+        <footer className="login-copyright">© {new Date().getFullYear()} Dioxilife <span>·</span> Administración interna</footer>
       </section>
     </main>
   );

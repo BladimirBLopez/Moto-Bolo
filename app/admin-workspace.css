@@ -117,3 +117,19 @@ html[data-admin-theme=dark] .unsaved-dialog button.subtle{background:#2c3d35;col
 .dialog:has(.product-form){width:min(560px,100%)}
 .product-form .product-form-section{border:0;border-top:1px solid var(--admin-line,#dce5e9);padding:10px 0 4px;margin:12px 0;min-width:0}
 .product-form .product-form-section legend{padding:0 9px 0 0;font-size:13px;font-weight:700;color:inherit}
+.shell .review-admin-filters{display:flex;gap:8px;margin:0 0 18px;overflow:auto}
+.shell .review-admin-filters button{flex:none;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.shell .review-admin-filters button.selected{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.shell .review-admin-list{display:grid;gap:12px}
+.shell .review-admin-card{padding:18px}
+.shell .review-admin-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.shell .review-admin-card-head strong,.shell .review-admin-card-head span{display:block}
+.shell .review-admin-card-head>div>span{margin-top:4px;color:var(--muted);font-size:12px}
+.shell .review-admin-status{flex:none;padding:5px 8px;border-radius:99px;font-size:11px;font-weight:750}
+.shell .review-admin-status.is-pending{background:#fff4d8;color:#795a12}
+.shell .review-admin-status.is-published{background:var(--accent-soft);color:var(--accent-ink)}
+.shell .review-admin-rating{margin:12px 0 2px;color:#b88622;font-size:18px;letter-spacing:2px}
+.shell .review-admin-related{display:block;margin-top:8px;color:var(--muted);font-size:12px}
+.shell .review-admin-comment{margin:12px 0;color:var(--ink);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.shell .review-admin-actions{display:flex;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.shell .review-admin-empty{padding:22px;color:var(--muted);text-align:center}
