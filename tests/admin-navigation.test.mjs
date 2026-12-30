@@ -12,18 +12,16 @@ test('cada módulo administrativo aparece una sola vez en la navegación',()=>{
   }
 });
 
-test('source modules are represented in order and duplicate catalog functions are consolidated',()=>{
-  const ids=adminModules.filter(module=>module.area==='Dioxilife').map(module=>module.id);
-  assert.deepEqual(ids,['applications','banners','purchases','stock','multilevel','orders','products','protocols','suppliers','foodTests','reviews','followUp','branches']);
-  for(const id of ids){
-    const group=groupFor(id);
-    assert.equal(group?.area,'Dioxilife');
-    assert.deepEqual(group?.pages,[id]);
-    assert.ok(adminModulePath(id));
-    assert.equal(adminModuleFromSlug(adminModulePath(id).split('/').pop()),id);
+test('el menú queda agrupado y conserva todas las direcciones',()=>{
+  assert.equal(adminGroups.length,10);
+  assert.deepEqual(adminGroups.filter(g=>g.area==='Dioxilife').map(g=>g.id),['patients','multilevel','web']);
+  for(const module of adminModules){
+    const path=adminModulePath(module.id);
+    assert.ok(path);
+    if(module.id!=='dashboard')assert.equal(adminModuleFromSlug(path.split('/').pop()),module.id);
+    assert.equal(module.area,groupFor(module.id).area);
   }
   assert.equal(adminModuleFromSlug('categorias'),'products');
   assert.equal(adminModulePath('products'),'/admin/productos');
-  assert.equal(moduleInfo('products')?.label,'Productos y Categorías');
-  assert.equal(adminGroups.some(group=>group.label==='Contenido Dioxilife'),false);
+  assert.equal(moduleInfo('products')?.label,'Productos');
 });

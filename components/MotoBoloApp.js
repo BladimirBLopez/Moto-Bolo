@@ -32,7 +32,7 @@ import LogoutButton from './LogoutButton';
 import InstallAppButton from './InstallAppButton';
 import { formUx } from './formUx';
 
-const navigationAreas=['Operación','Dioxilife','Gestión','Análisis'];
+const navigationAreas=['Operación','Inventario','Finanzas','Dioxilife','Administración'];
 
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
 const time = d => new Date(d).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
@@ -265,7 +265,7 @@ export default function Home({ initialPage='dashboard' } = {}) {
           <div className="page-head"><div><h1>{moduleInfo(page)?.label}</h1></div></div>
           <CommercePanel key={page} page={page} data={data} act={act} busy={busy}/></>}
         {data&&page==='banners'&&<>
-          <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Banners web</h1></div></div>
+          <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Banners y QR</h1></div></div>
           <BannersPanel data={data} act={act} busy={busy} demo={mode==='demo'}/></>}
         {data&&page==='reviews'&&<ReviewsModule/>}
         {data&&['applications','protocols','branches'].includes(page)&&<PublicContentModule key={page} type={page}/>}
