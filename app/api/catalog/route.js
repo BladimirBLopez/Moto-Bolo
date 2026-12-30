@@ -7,13 +7,21 @@ export async function GET() {
   if (!process.env.DATABASE_URL) return Response.json({mode:'demo',whatsapp},{headers});
   try {
     const sql = neon(process.env.DATABASE_URL);
-    const products = await sql`SELECT p.id, p.name, p.category, p.size, p.price::float8 AS price,
-      p.stock, p.image, p.color, source.slug,
-      COALESCE(source."enPromocion", false) AS source_promotion,
-      source."precioPromocion"::float8 AS source_promotion_price
-      FROM mb_products p
-      LEFT JOIN "Producto" source ON source.id = p.source_product_id
-      ORDER BY p.name`;
+    const [schema] = await sql`SELECT
+      to_regclass('"Producto"') IS NOT NULL AS source_products,
+      to_regclass('"Banner"') IS NOT NULL AS source_banners`;
+    const products = schema.source_products
+      ? await sql`SELECT p.id, p.name, p.category, p.size, p.price::float8 AS price,
+          p.stock, p.image, p.color, source.slug,
+          COALESCE(source."enPromocion", false) AS source_promotion,
+          source."precioPromocion"::float8 AS source_promotion_price
+          FROM mb_products p
+          LEFT JOIN "Producto" source ON source.id = p.source_product_id
+          ORDER BY p.name`
+      : await sql`SELECT id, name, category, size, price::float8 AS price,
+          stock, image, color, NULL::text AS slug,
+          false AS source_promotion, NULL::float8 AS source_promotion_price
+          FROM mb_products ORDER BY name`;
     const [ready]=await sql`SELECT to_regprocedure('mb_effective_price(integer)') IS NOT NULL AS ready,
       to_regprocedure('mb_product_content_state()') IS NOT NULL AS content,
       to_regprocedure('mb_public_banners()') IS NOT NULL AS banners`;
@@ -22,7 +30,7 @@ export async function GET() {
       const [b]=await sql`SELECT mb_public_banners() AS data`;
       banners=b.data;
     }
-    if(!banners.length) {
+    if(!banners.length && schema.source_banners) {
       const sourceBanners=await sql`SELECT id, COALESCE(NULLIF(trim(titulo), ''), NULLIF(trim(subtitulo), ''), 'Banner Dioxilife') AS name,
         titulo AS title, subtitulo AS subtitle,
         "textoBoton" AS "buttonLabel", "linkBoton" AS link, "mensajeWhatsapp" AS "whatsappMessage",
