@@ -904,3 +904,15 @@ html[data-admin-theme=dark] .shell .install-app:hover{background:#2a5039}
 .shell .cashier-tabs{display:flex;flex-wrap:wrap;gap:8px}
 .shell .cashier-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .shell .cashier-row>div:first-child{flex:1 1 180px;display:flex;flex-direction:column;gap:2px}
+
+/* Logo legible sobre el menú oscuro */
+.shell aside .brand strong{color:#fff}
+.shell aside .brand small{color:#f3a6e8}
+/* En PC, los botones de alta van a la derecha y no ocupan todo el ancho */
+@media(min-width:601px){
+  .shell .business-form.closed{display:flex;flex-direction:row;justify-content:flex-end}
+  .shell .business-form.closed > button{width:auto!important;flex:0 0 auto;margin:0}
+}
+@media(min-width:601px){
+  .shell .business-stack > button{justify-self:end;width:auto}
+}

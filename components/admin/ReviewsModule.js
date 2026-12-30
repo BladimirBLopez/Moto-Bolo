@@ -48,7 +48,7 @@ export default function ReviewsModule() {
 
   const pendingCount = reviews.filter(item => !item.approved).length;
   return <>
-    <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Opiniones</h1><p>Revisa los envíos antes de hacerlos visibles en la tienda.</p></div><button className="subtle" onClick={refresh} disabled={loading}>Actualizar</button></div>
+    <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Reseñas</h1><p>Revisa los envíos antes de hacerlos visibles en la tienda.</p></div><button className="subtle" onClick={refresh} disabled={loading}>Actualizar</button></div>
     <div className="review-admin-filters" role="group" aria-label="Filtrar opiniones">
       <button className={status === 'all' ? 'selected' : ''} onClick={() => setStatus('all')}>Todas · {reviews.length}</button>
       <button className={status === 'pending' ? 'selected' : ''} onClick={() => setStatus('pending')}>Pendientes · {pendingCount}</button>
