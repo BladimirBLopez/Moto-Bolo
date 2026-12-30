@@ -83,7 +83,7 @@ export default function BannersPanel({data,act,busy,demo}) {
     <PaymentQrConfig key={data.paymentQr||'empty'} value={data.paymentQr} act={act} busy={busy}/>
     {!data.banners&&!demo ? <section className="card"><p>Ejecuta db/006_banners.sql en Neon para administrar banners.</p></section> : <>
       {editing?<BannerForm key={editing.id||'new'} initial={editing} categories={categories} act={act} busy={busy} onDone={()=>setEditing(null)}/>:
-        <section className="card"><button className="primary" onClick={()=>setEditing({})}>+ Nuevo banner</button></section>}
+        <button type="button" className="primary" onClick={()=>setEditing({})}>+ Nuevo banner</button>}
       <section className="card business-list"><h3>Banners de la tienda</h3>
         {!banners.length&&<p className="business-empty">Sin banners. Se muestra la portada predeterminada.</p>}
         {banners.map(b=><div className="business-entry" key={b.id}><div className="banner-list-row">
