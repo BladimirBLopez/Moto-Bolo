@@ -23,6 +23,8 @@ import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commer
 import CommercePanel, { CustomerSelect } from './CommercePanel';
 import BannersPanel from './BannersPanel';
 import ReviewsModule from './admin/ReviewsModule';
+import PublicContentModule from './admin/PublicContentModule';
+import DioxilifeModuleWorkspace from './admin/DioxilifeModuleWorkspace';
 import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
@@ -30,9 +32,8 @@ import LogoutButton from './LogoutButton';
 import InstallAppButton from './InstallAppButton';
 import { formUx } from './formUx';
 
-const navigationAreas=['Operación','Gestión','Análisis'];
+const navigationAreas=['Operación','Dioxilife','Gestión','Análisis'];
 
-navigationAreas.push('Tienda');
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
 const time = d => new Date(d).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
 const storageKey = 'moto-bolo-demo-v1';
@@ -267,6 +268,8 @@ export default function Home({ initialPage='dashboard' } = {}) {
           <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Banners web</h1></div></div>
           <BannersPanel data={data} act={act} busy={busy} demo={mode==='demo'}/></>}
         {data&&page==='reviews'&&<ReviewsModule/>}
+        {data&&['applications','protocols','branches'].includes(page)&&<PublicContentModule key={page} type={page}/>}
+          {data&&['multilevel','foodTests','followUp'].includes(page)&&<DioxilifeModuleWorkspace key={page} type={page}/>}
         {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
         {data&&['purchases','suppliers','orders','expenses','returns'].includes(page)&&<>
           <div className="page-head"><div><h1>{page==='purchases'?'Gestión de compras':moduleInfo(page)?.label}</h1></div></div>

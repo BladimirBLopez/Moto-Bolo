@@ -133,3 +133,54 @@ html[data-admin-theme=dark] .unsaved-dialog button.subtle{background:#2c3d35;col
 .shell .review-admin-comment{margin:12px 0;color:var(--ink);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .shell .review-admin-actions{display:flex;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .shell .review-admin-empty{padding:22px;color:var(--muted);text-align:center}
+.shell .dioxilife-module-head{align-items:flex-end}
+.shell .dioxilife-module-head>div{max-width:760px}
+.shell .dioxilife-module-header-actions,.shell .dioxilife-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shell .dioxilife-member-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:0 0 16px;padding:20px}
+.shell .dioxilife-member-form>div:first-child,.shell .dioxilife-form-actions{grid-column:1/-1}
+.shell .dioxilife-member-form h2{margin:0;font-size:17px}
+.shell .dioxilife-member-form p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.shell .dioxilife-member-form label{display:grid;gap:6px;color:var(--muted);font-size:12px;font-weight:700}
+.shell .dioxilife-member-form input,.shell .dioxilife-member-form select{width:100%;min-width:0}
+.shell .dioxilife-member-form .dioxilife-checkbox-field{display:flex;align-items:center;gap:9px}
+.shell .dioxilife-member-form .dioxilife-checkbox-field input{width:16px;height:16px}
+.shell .dioxilife-member-form .dioxilife-map-field{grid-column:1/-1}
+.shell .dioxilife-form-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:7px}
+.shell .dioxilife-activation-link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.shell .dioxilife-activation-link a{font-weight:750}
+.shell .dioxilife-activation-link code{width:100%;overflow-wrap:anywhere;font-size:11px}
+.member-activation{display:grid;min-height:100vh;place-items:center;padding:24px;background:#f0f5f3;color:#172b36}
+.member-activation-card{width:min(480px,100%);padding:clamp(22px,5vw,38px)}
+.member-activation-card h1{margin:14px 0 8px;font-size:clamp(25px,5vw,34px)}
+.member-activation-card>p{color:#60727c;line-height:1.6}
+.member-activation-form{display:grid;gap:14px;margin-top:22px}
+.member-activation-form label{display:grid;gap:7px;font-size:13px;font-weight:700}
+.member-activation-form input{width:100%}
+@media(max-width:600px){.shell .dioxilife-member-form{grid-template-columns:1fr}.shell .dioxilife-member-form>div:first-child,.shell .dioxilife-form-actions,.shell .dioxilife-member-form .dioxilife-map-field{grid-column:1}.shell .dioxilife-module-header-actions{justify-content:flex-end}}
+.shell .dioxilife-module-tabs{display:flex;gap:8px;margin:0 0 16px;overflow:auto;padding:2px 1px 8px}
+.shell .dioxilife-module-tabs button{display:inline-flex;align-items:center;gap:10px;flex:none;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.shell .dioxilife-module-tabs button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.shell .dioxilife-module-tabs button.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.shell .dioxilife-module-tabs button span{display:inline-grid;min-width:22px;height:22px;place-items:center;padding:0 5px;border-radius:99px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:11px}
+.shell .dioxilife-module-table-card{padding:0;overflow:hidden}
+.shell .dioxilife-module-table-head{display:flex;justify-content:space-between;gap:15px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.shell .dioxilife-module-table-head h2{margin:0;font-size:16px}
+.shell .dioxilife-module-table-head p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.shell .dioxilife-module-table-head select{min-width:190px;max-width:100%}
+.shell .dioxilife-food-report-summary{display:grid;grid-template-columns:minmax(180px,1.4fr) repeat(2,minmax(120px,1fr)) auto;align-items:center;gap:12px;margin:0 0 14px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.shell .dioxilife-food-report-summary>div,.shell .dioxilife-food-report-summary article{display:grid;gap:5px;min-width:0}
+.shell .dioxilife-food-report-summary>div strong{font-size:15px}
+.shell .dioxilife-food-report-summary span{color:var(--muted);font-size:11px}
+.shell .dioxilife-food-report-summary article strong{font-size:17px}
+.shell .dioxilife-module-table-scroll{overflow:auto;max-width:100%}
+.shell .dioxilife-module-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+.shell .dioxilife-module-table th,.shell .dioxilife-module-table td{padding:12px 15px;border-bottom:1px solid var(--line);text-align:left}
+.shell .dioxilife-module-table th{background:var(--surface-soft);color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.035em}
+.shell .dioxilife-module-table td:first-child{color:var(--ink);font-weight:650}
+.shell .dioxilife-module-table tbody tr:last-child td{border-bottom:0}
+.shell .dioxilife-module-table tbody tr:hover{background:color-mix(in srgb,var(--accent) 3%,transparent)}
+.shell .dioxilife-module-error,.shell .dioxilife-module-loading{padding:22px}
+.shell .dioxilife-module-error p{color:var(--muted)}
+.shell .dioxilife-module-footnote{margin:12px 2px;color:var(--muted);font-size:11px;line-height:1.55}
+@media(max-width:600px){.shell .dioxilife-module-head{align-items:flex-start}.shell .dioxilife-module-table-head{padding:15px}.shell .dioxilife-module-table th,.shell .dioxilife-module-table td{padding:10px 12px}}
+@media(max-width:760px){.shell .dioxilife-food-report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.shell .dioxilife-food-report-summary>div{grid-column:1/-1}}
