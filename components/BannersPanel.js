@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { businessDate } from '../lib/commerce';
+import { businessDay } from '../lib/date';
 import { catalogCategories, normalizeCatalogText } from '../lib/catalog';
 import { FormDialog } from './PanelForm';
 import AdminSelect from './AdminSelect';
@@ -69,7 +69,7 @@ function BannerForm({initial,categories,act,busy,onDone}) {
       <label>Destino<AdminSelect name="target" value={target} onChange={e=>setTarget(e.target.value)}><option value="catalog">Catálogo</option><option value="offers">Ofertas</option><option value="category">Categoría</option></AdminSelect></label>
       {target==='category'&&<label>Categoría<AdminSelect name="category" required defaultValue={categories.find(c=>normalizeCatalogText(c)===normalizeCatalogText(initial.category))||''}><option value="">Seleccionar</option>{categories.map(c=><option key={c}>{c}</option>)}</AdminSelect></label>}
       <label>Texto del botón<input name="buttonLabel" maxLength="40" defaultValue={initial.buttonLabel||'Explorar'}/></label>
-      <div className="form-grid"><label>Desde<input name="start" type="date" required defaultValue={initial.startsOn||businessDate()}/></label>
+      <div className="form-grid"><label>Desde<input name="start" type="date" required defaultValue={initial.startsOn||businessDay()}/></label>
       <label>Hasta (opcional)<input name="end" type="date" defaultValue={initial.endsOn||''}/></label></div>
       <label>Orden<input name="position" type="number" step="1" defaultValue={initial.position??0} required/></label>
       <label className="business-check"><input name="active" type="checkbox" defaultChecked={initial.active!==false}/> Publicado</label>

@@ -23,6 +23,7 @@ import SaleReceipt from './SaleReceipt';
 import EmployeesPanel, { EmployeeSelect } from './EmployeesPanel';
 import BusinessPanel from './BusinessPanel';
 import LogoutButton from './LogoutButton';
+import InstallAppButton from './InstallAppButton';
 import { formUx } from './formUx';
 
 const navigationAreas=['Operación','Gestión','Análisis'];
@@ -206,7 +207,7 @@ export default function Home() {
         <div className="side-bottom"><LogoutButton/></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
-      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb"><i className="crumb-root" style={{fontStyle:'normal'}}>Moto Bolo</i> <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="bag" size={17}/><span>Ver tienda</span><Icon name="external" size={14}/></a><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19} strokeWidth={1.75}/>:<Sun size={19} strokeWidth={1.75}/>}</button></header>
+      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb"><i className="crumb-root" style={{fontStyle:'normal'}}>Moto Bolo</i> <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="bag" size={17}/><span>Ver tienda</span><Icon name="external" size={14}/></a><InstallAppButton/><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19} strokeWidth={1.75}/>:<Sun size={19} strokeWidth={1.75}/>}</button></header>
       <div className="content">
         {currentGroup?.pages.length>1&&<nav className="module-tabs" aria-label={currentGroup.label}>
           <span>{currentGroup.label}</span>{currentGroup.pages.map(id=><button key={id} className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={()=>go(id)}>{moduleInfo(id).label}</button>)}
@@ -276,8 +277,8 @@ export default function Home() {
     {receipt&&<SaleReceipt sale={receipt} customer={data?.commerce?.customers.find(c=>c.id===receipt.customerId)} onClose={()=>setReceipt(null)}/>}
     {modal && data && <div className="overlay" onClick={async e=>{if(!busy&&e.target===e.currentTarget&&await confirmLeave(e.currentTarget))setModal('')}}><div className="dialog" data-form-scope><div className="dialog-head"><h3>{modal==='product'?'Nuevo producto':modal.startsWith('edit:')?'Editar producto':modal==='cash'?(data.cash.open?'Cerrar caja':'Abrir caja'):modal.startsWith('content:')?'Ficha de tienda':modal.startsWith('barcode:')?'Código de barras':'Ajustar inventario'}</h3><button className="subtle" data-discard disabled={busy} onClick={()=>setModal('')} aria-label="Cerrar"><Icon name="close"/></button></div>
       {error&&<div className="error">{error}</div>}
-      {modal==='product' && <ProductForm products={data.products} busy={busy} barcodeEnabled={!!data.business} boxes={!!data.reporting} onSave={(p,box)=>act({type:'product',product:p,box},'Producto creado.')}/>}
-      {modal.startsWith('edit:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<><ProductForm boxes={!!data.reporting} key={p.id} products={data.products} initial={p} busy={busy} barcodeEnabled onSave={(v,box)=>act({type:'productEdit',box,productId:p.id,product:v},'Producto actualizado.')}/></>;})()}
+      {modal==='product' && <ProductForm products={data.products} busy={busy} barcodeEnabled={!!data.business} boxes={!!data.reporting} onClose={()=>setModal('')} onSave={(p,box)=>act({type:'product',product:p,box},'Producto creado.')}/>}
+      {modal.startsWith('edit:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<><ProductForm boxes={!!data.reporting} key={p.id} products={data.products} initial={p} busy={busy} barcodeEnabled onClose={()=>setModal('')} onSave={(v,box)=>act({type:'productEdit',box,productId:p.id,product:v},'Producto actualizado.')}/></>;})()}
       {modal.startsWith('content:')&&(()=>{const p=data.products.find(x=>x.id===Number(modal.split(':')[1]));return p&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act({type:'productContent',productId:p.id,brand:f.get('brand'),description:f.get('description')},'Ficha web actualizada.')}}>
         <p>{p.name}</p><label>Marca<input name="brand" maxLength="100" defaultValue={p.brand||''}/></label>
         <label>Descripción<textarea name="description" maxLength="2000" defaultValue={p.description||''} rows="5"/></label>
@@ -296,7 +297,7 @@ export default function Home() {
     {prompt&&<UnsavedPrompt answer={answer}/>}
   </>;
 }
-function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null, boxes=false }) {
+function ProductForm({ onSave, onClose, busy, barcodeEnabled, products, initial=null, boxes=false }) {
   const [image,setImage]=useState(initial?.image||''), [uploadError,setUploadError]=useState(''), [uploading,setUploading]=useState(false);
   const [category,setCategory]=useState(initial?.category||''), [size,setSize]=useState(initial?.size||'750 ml');
   async function upload(file) {
@@ -334,6 +335,6 @@ function ProductForm({ onSave, busy, barcodeEnabled, products, initial=null, box
     <label>Foto en Cloudinary (opcional)<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>upload(e.target.files[0])}/></label>
     </fieldset>
     {uploadError&&<p className="error">{uploadError}</p>}
-    <div className="form-actions"><button type="button" className="subtle" data-discard="" disabled={busy} onClick={()=>setModal('')}>Cancelar</button>
+    <div className="form-actions"><button type="button" className="subtle" data-discard="" disabled={busy} onClick={onClose}>Cancelar</button>
         <button className="primary" disabled={busy||uploading}>{uploading?'Subiendo…':initial?'Guardar cambios':'Guardar producto'}</button></div></form>;
 }

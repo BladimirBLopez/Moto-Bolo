@@ -755,6 +755,39 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .shell .purchase-row-actions[open]>*:not(summary){display:block;margin-top:8px}
 .shell .purchase-row-actions .void-box{padding:0;border:0}
 .shell .purchase-workspace .business-form{margin:0}
+.shell .payables-workspace{display:grid;gap:16px}
+.shell .payables-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.shell .payables-kpi{display:grid;gap:5px;min-width:0;padding:16px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.shell .payables-kpi span,.shell .payables-kpi small{color:var(--muted);font-size:11px;font-weight:700}
+.shell .payables-kpi strong{font-size:24px;line-height:1.1;letter-spacing:-.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.shell .payables-kpi.danger{border-top-color:#c95b55}.shell .payables-kpi.danger strong{color:#a13c3a}
+.shell .payables-kpi.warning{border-top-color:#d69a2d}.shell .payables-kpi.warning strong{color:#9a6814}
+.shell .payables-kpi.success{border-top-color:#20a779}.shell .payables-kpi.success strong{color:#17694e}
+.shell .payables-kpi.info{border-top-color:#538fd5}.shell .payables-kpi.info strong{color:#315f9b}
+.shell .payables-main-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.38fr);gap:16px;align-items:start}
+.shell .payables-table-card,.shell .payables-history-card{min-width:0;overflow:hidden}
+.shell .payables-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:15px}
+.shell .payables-card-head h3{margin:3px 0 5px}
+.shell .payables-card-head p{color:var(--muted);font-size:12px;line-height:1.4}
+.shell .payables-count{flex:0 0 auto;padding:6px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);font-size:11px;font-weight:800;white-space:nowrap}
+.shell .payables-table{margin:0 -1px -1px;border:1px solid var(--line);border-radius:10px}
+.shell .payables-table table{min-width:760px}
+.shell .payables-table td{vertical-align:middle}
+.shell .payables-table td small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+.shell .payable-status{display:inline-flex;align-items:center;min-height:25px;padding:4px 9px;border-radius:99px;font-size:11px;font-weight:800;white-space:nowrap}
+.shell .payable-status.pending{background:#fff2d6;color:#855f18}.shell .payable-status.paid{background:#dff4ea;color:#16674e}
+.shell .payables-pay-button{width:auto;color:var(--accent-ink);font-weight:750}
+.shell .payables-paid{display:inline-flex;align-items:center;gap:4px;color:#17694e;font-size:12px;font-weight:750;white-space:nowrap}
+.shell .payables-empty{padding:32px 16px!important;color:var(--muted);text-align:center}
+.shell .payables-main-grid .panel-form{margin:0}
+.shell .payables-main-grid .panel-form form{display:grid;gap:0}
+.shell .payables-form-intro{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-alt);color:var(--muted);font-size:12px;line-height:1.4}
+.shell .payables-form-intro svg{flex:0 0 auto;color:var(--accent)}
+.shell .payables-balance-preview{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 5px;padding:11px 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px}
+.shell .payables-balance-preview strong{font-size:16px;font-variant-numeric:tabular-nums}
+@media(max-width:1050px){.shell .payables-main-grid{grid-template-columns:1fr}.shell .payables-main-grid .panel-form{order:-1}.shell .payables-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.shell .payables-kpis{gap:9px}.shell .payables-kpi{padding:13px}.shell .payables-kpi strong{font-size:20px}.shell .payables-card-head{align-items:stretch;flex-direction:column;gap:8px}.shell .payables-count{align-self:flex-start}.shell .payables-table{border-radius:9px}}
+@media(max-width:420px){.shell .payables-kpis{grid-template-columns:1fr}}
 .shell .business-lines-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin:4px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-alt)}
 .shell .business-lines-head b,.shell .business-lines-head small{display:block}
 .shell .business-lines-head small{margin-top:3px;color:var(--muted);font-size:11px}
@@ -844,6 +877,15 @@ html[data-admin-theme=dark] .shell .report-controls { background: linear-gradien
 .overlay .dialog form label>input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0}
 .overlay .dialog .product-form .form-actions{width:100%;background:var(--surface,#fffdf8);padding-left:0;padding-right:0}
 html[data-admin-theme=dark] .overlay .dialog .product-form .form-actions{background:#14202b}
+
+/* Instalación como aplicación PWA */
+.shell .install-app{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;border:1px solid #b9d5c0;background:#edf7ef;color:#245438;border-radius:8px;padding:8px 11px;font-size:13px;font-weight:750;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.shell .install-app:hover{background:#dff0e2;border-color:#8fbea0;transform:translateY(-1px)}
+.shell .install-app:focus-visible{outline:3px solid #7eb58d;outline-offset:2px}
+html[data-admin-theme=dark] .shell .install-app{background:#203d2c;border-color:#3b6d4c;color:#bce8c7}
+html[data-admin-theme=dark] .shell .install-app:hover{background:#2a5039}
+@media(max-width:1100px){.shell .install-app span{display:none}.shell .install-app{width:38px;height:38px;padding:0}}
+@media(max-width:600px){.shell .install-app{width:36px;height:36px}.shell .topbar{gap:6px}}
 
 /* Cierre de caja */
 .dialog .cash-expected{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-bottom:14px;border:1px solid var(--line,#dce5e9);border-radius:10px}
