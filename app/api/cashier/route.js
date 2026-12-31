@@ -8,7 +8,7 @@ const reply = (body, status = 200) => Response.json(body, { status, headers: { '
 
 // Nunca envía costos, utilidades ni el efectivo esperado (cierre a ciegas).
 async function view(sql, user) {
-  const products = await sql`SELECT id, name, size, stock, mb_effective_price(id)::float8 AS price FROM mb_products ORDER BY name`;
+  const products = await sql`SELECT id, name, size, stock, mb_effective_price(id)::float8 AS price FROM mb_products p WHERE COALESCE(to_jsonb(p)->>'active','true')<>'false' ORDER BY name`;
   const [cash] = await sql`SELECT is_open AS open FROM mb_cash WHERE id = 1`;
   const [shift] = await sql`SELECT s.employee_id, e.name FROM mb_employee_shifts s
     JOIN mb_employees e ON e.id = s.employee_id WHERE s.ended_at IS NULL LIMIT 1`;
