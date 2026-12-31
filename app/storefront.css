@@ -78,8 +78,6 @@
 .shop-order-row small{display:block;color:var(--shop-muted);margin-top:4px}
 .shop-step{display:flex;gap:8px;align-items:center}.shop-step button{width:28px;height:28px;padding:0}
 .shop-order-total{display:flex;justify-content:space-between;font-size:18px;padding:20px 0}
-.shop .shop-adult{display:flex;align-items:center;gap:9px;font-size:13px;color:#51463d;font-weight:500}
-.shop-adult input{width:17px;height:17px;margin:0;accent-color:#94652e}
 .shop-send{background:#d9b473;color:#2d211c;padding:13px;width:100%;margin-top:12px}
 .shop-send.disabled,.shop-send:disabled{opacity:.5;cursor:not-allowed}
 .shop-order-note,.shop-message{font-size:13px;color:var(--shop-muted);line-height:1.5;margin:12px 0}

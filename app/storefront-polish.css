@@ -154,10 +154,34 @@
 .shop .footer-links a{margin:0;font-size:13px;color:#315741}
 .shop .public-content-page{width:min(960px,calc(100% - 32px));margin:0 auto;padding:24px 0 54px}
 .shop .public-back-link{display:inline-flex;margin-bottom:20px;color:#286047;font-size:13px;font-weight:750;text-decoration:none}
-.shop .public-page-heading{padding:clamp(24px,4vw,44px);margin-bottom:22px;border-radius:20px;background:linear-gradient(130deg,#10371f,#24623b);color:#fff}
-.shop .public-page-heading>span{color:#e7c56f;text-transform:uppercase;letter-spacing:1.3px;font-size:11px;font-weight:750}
+.shop.public-page-shell{background:#f7f7fc;min-height:100vh}
+.directory-top,.directory-top a,.directory-nav,.directory-search{display:flex;align-items:center}
+.directory-top{justify-content:space-between;margin:-12px 0 14px}
+.directory-top img{object-fit:contain}
+.directory-top a,.directory-nav a{gap:7px;text-decoration:none;color:#51496b;font-size:14px;font-weight:600}
+.directory-top a:hover,.directory-nav a:hover{color:#ac167f}
+.shop .public-page-heading{position:relative;isolation:isolate;overflow:hidden;padding:clamp(24px,4vw,44px);border-radius:22px;background:radial-gradient(circle at 98% 115%,#cd379f,transparent 48%),linear-gradient(110deg,#24146e,#5326bc);color:white}
+.public-page-heading>svg{position:absolute;width:140px;height:140px;right:6%;top:50%;transform:translateY(-50%) rotate(-12deg);opacity:.23;z-index:-1}
+.directory-nav{gap:22px;margin:10px 0 20px;border-bottom:1px solid #dedbee;flex-wrap:wrap;row-gap:0}
+.directory-nav a{padding:14px 0;border-bottom:3px solid transparent}
+.directory-nav a[aria-current]{color:#421fa4;border-color:#c52b9b}
+.directory-search{gap:12px;background:white;border:1px solid #dad6eb;border-radius:15px;padding:0 16px;color:#6242ac;margin:20px 0 16px;box-shadow:0 4px 14px #29165708}
+.directory-search:focus-within{outline:2px solid #7354cb}
+.directory-search input{border:none;outline:none;min-width:0;width:100%;background:none;color:#262044;font-size:16px;padding:16px 0}
+.shop .public-content-page :is(.public-protocol,.public-branch-card,.public-review-card){border-color:#e4e1f0;box-shadow:0 3px 10px #29165706}
+.shop .public-content-page :is(.public-protocol-toggle,.public-protocol-body h2,.public-branch-card h2,.public-review-card strong,.public-result-count,.public-protocol-list small){color:#30284e}
+.shop .public-content-page .public-protocol-toggle:is(:hover,[aria-expanded=true]){background:#f1edff;color:#422098}
+.shop .public-content-page :is(.public-protocol-toggle>b,.public-branch-card a,.public-branch-card>span,.public-protocol-tags a,.public-protocol-notice a){color:#5126ad}
+.shop .public-content-page :is(.public-letters,.public-app-filter-row) button.selected,.shop .public-content-page .public-load-more,.public-empty button{background:#422098;color:white;border-color:#422098}
+.public-empty button{padding:9px 16px;border-radius:20px;cursor:pointer}
+@media(max-width:600px){
+  .directory-nav{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .directory-nav a{text-align:center;padding:10px 0;font-size:13px}
+  .public-page-heading>svg{width:90px;top:25%;opacity:.13}
+  .directory-search input{font-size:16px}
+}
 .shop .public-page-heading h1{margin:7px 0;font-size:clamp(30px,5vw,44px);letter-spacing:-1.2px}
-.shop .public-page-heading p{margin:0;max-width:680px;color:#e0eadf;line-height:1.55}
+.shop .public-page-heading p{margin:0;max-width:580px;color:#f3edff;line-height:1.55}
 .shop .public-protocol-notice{padding:14px 16px;margin:0 0 18px;border:1px solid #ecd9a1;border-radius:13px;background:#fff9e9;color:#5a4a20}
 .shop .public-protocol-notice b{font-size:14px}
 .shop .public-protocol-notice p{margin:5px 0 8px;font-size:13px;line-height:1.55}
@@ -220,10 +244,11 @@
 .shop .review-honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .shop .public-review-card small{color:#607666;font-size:12px}
 .shop .public-product-card{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);overflow:hidden;border:1px solid #dce6d9;border-radius:18px;background:#fff}
-.shop .public-product-media{padding:24px;background:#f5f8f2}
+.shop .public-product-media{padding:24px;background:linear-gradient(145deg,#f0edff,#fafaff 65%);align-self:start;border-radius:18px}
 .shop .public-product-media>img{display:block;width:100%;height:360px;object-fit:contain}
 .shop .public-product-photos{display:flex;gap:8px;overflow:auto;margin-top:12px}
-.shop .public-product-photos a{flex:none;width:64px;height:64px;border:1px solid #dce5da;border-radius:9px;background:#fff;overflow:hidden}
+.shop .public-product-photos button{flex:none;width:64px;height:64px;border:1px solid #d9d5eb;border-radius:12px;background:#fff;overflow:hidden;padding:4px}
+.shop .public-product-photos button[aria-pressed=true]{border:2px solid #5132ba}
 .shop .public-product-photos img{width:100%;height:100%;object-fit:contain}
 .shop .public-product-copy{padding:clamp(20px,4vw,42px)}
 .shop .public-product-copy>span{color:#286047;font-size:11px;font-weight:750;letter-spacing:1px;text-transform:uppercase}
@@ -233,7 +258,14 @@
 .shop .public-product-price strong{color:#1c3728;font-size:28px}
 .shop .public-product-price del{color:#607666}
 .shop .public-product-description{margin:18px 0;color:#405747;font-size:15px;line-height:1.65;white-space:pre-wrap}
-.shop .public-product-order{display:inline-flex;padding:12px 16px;margin:10px 0 20px;border-radius:10px;background:#f2a52e;color:#18301b;font-size:14px;font-weight:750;text-decoration:none}
+.shop .product-purchase,.shop .product-stepper,.shop .product-stepper button,.shop .public-product-order{display:flex;align-items:center;justify-content:center;gap:10px}
+.shop .product-purchase{margin:20px 0;flex-wrap:wrap;justify-content:flex-start}
+.shop .product-stepper{border:1px solid #ded9ee;border-radius:14px;color:#342268;font-weight:700}
+.shop .product-stepper button{width:44px;height:46px;border:none;background:transparent;color:inherit}
+.shop .product-stepper button:disabled{opacity:.35}
+.shop .public-product-order{flex:1;min-height:48px;padding:12px 16px;border:0;border-radius:14px;background:#422098;color:white;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.shop .public-product-order:hover{background:#31157a}
+.shop .public-product-page :is(.public-product-copy h1,.public-product-price strong,.public-product-copy section h2){color:#29214a}
 .shop .public-product-copy section{padding:16px 0;border-top:1px solid #e7ede6}
 .shop .public-product-copy section h2{margin:0 0 9px;color:#244b31;font-size:16px}
 .shop .public-related-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

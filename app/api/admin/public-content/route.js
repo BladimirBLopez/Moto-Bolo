@@ -33,7 +33,7 @@ export async function GET(request) {
     } else return Response.json({ error: 'Módulo no válido.' }, { status: 400, headers });
     return Response.json({ items }, { headers });
   } catch {
-    return Response.json({ error: 'No se pudo cargar el contenido. Verifica que las tablas de Dioxilife estén disponibles en DATABASE_URL.' }, { status: 503, headers });
+    return Response.json({ error: 'No se pudo cargar el contenido. Inténtalo de nuevo.' }, { status: 503, headers });
   }
 }
 
@@ -75,7 +75,7 @@ export async function POST(request) {
     }
     return Response.json({ error: 'Módulo no válido.' }, { status: 400, headers });
   } catch {
-    return Response.json({ error: 'No se pudo guardar. Comprueba el esquema de Dioxilife y vuelve a intentar.' }, { status: 503, headers });
+    return Response.json({ error: 'No se pudo guardar. Vuelve a intentarlo.' }, { status: 503, headers });
   }
 }
 
@@ -92,7 +92,7 @@ export async function PATCH(request) {
     if (body.type === 'branches') rows = await sql`UPDATE "Sucursal" SET activo = ${body.active} WHERE id = ${id} RETURNING id`;
     else if (body.type === 'applications') rows = await sql`UPDATE "AplicacionCds" SET activo = ${body.active} WHERE id = ${id} RETURNING id`;
     else if (body.type === 'protocols' && body.active === false) rows = await sql`UPDATE "Protocolo" SET activo = false, "updatedAt" = now() WHERE id = ${id} RETURNING id`;
-    else if (body.type === 'protocols') return Response.json({ error: 'La publicación de protocolos requiere la validación clínica del módulo Dioxilife.' }, { status: 400, headers });
+    else if (body.type === 'protocols') return Response.json({ error: 'Se requiere validación clínica antes de publicar un protocolo.' }, { status: 400, headers });
     else return Response.json({ error: 'Módulo no válido.' }, { status: 400, headers });
     if (!rows.length) return Response.json({ error: 'No se encontró el registro.' }, { status: 404, headers });
     return Response.json({ ok: true }, { headers });

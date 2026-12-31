@@ -1,8 +1,11 @@
 'use client';
 import { PAYMENTS } from '../lib/payments.js';
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import WorkQueue from './admin/WorkQueue';
 import { toast } from 'sonner';
+import ModuleFinder from './admin/ModuleFinder';
+import { publicSections } from '../lib/publicSections';
 import { Moon, Sun } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import { useUnsavedForms, UnsavedPrompt } from './useUnsavedForms';
@@ -14,12 +17,13 @@ import CatalogModule from './admin/CatalogModule';
 import { duplicateProductGroups, catalogCategories, catalogPresentations, catalogProductFields, normalizeCatalogText, presentationKey } from '../lib/catalog';
 import CatalogField from './CatalogField';
 import AdminSelect from './AdminSelect';
-import { adminGroups, moduleInfo, groupFor, adminModulePath } from '../lib/adminNavigation';
-import { replenishment, expectedCash } from '../lib/business';
+import { navigationAreas, adminGroups, moduleInfo, groupFor, adminModulePath } from '../lib/adminNavigation';
+import { workQueue, expectedCash } from '../lib/business';
 import CashFields from './CashFields';
 
-import { createDemo } from '../lib/demo';
-import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
+import { loadDemo, saveDemo } from '../lib/demoStore';
+import DioxilifeOverview from './admin/DioxilifeOverview';
+import { applyCommerceAction, effectivePrice } from '../lib/commerce';
 import CommercePanel, { CustomerSelect } from './CommercePanel';
 import BannersPanel from './BannersPanel';
 import ReviewsModule from './admin/ReviewsModule';
@@ -32,11 +36,10 @@ import LogoutButton from './LogoutButton';
 import InstallAppButton from './InstallAppButton';
 import { formUx } from './formUx';
 
-const navigationAreas=['Operación','Inventario','Finanzas','Dioxilife','Administración'];
 
 const shortDate = d => new Date(d).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
 const time = d => new Date(d).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
-const storageKey = 'moto-bolo-demo-v1';
+
 
 function Brand() {
   return <div className="brand"><div className="brand-mark"><img src="/icon.png" alt="" width="44" height="44"/></div><div><strong>DIOXILIFE</strong><small>BOLIVIA · GESTIÓN</small></div></div>;
@@ -93,7 +96,13 @@ export default function Home({ initialPage='dashboard' } = {}) {
   const [data, setData] = useState(null), [mode, setMode] = useState(''), [page, setPage] = useState(initialPage);
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [modal, setModal] = useState('');
   const [search, setSearch] = useState(''), [cart, setCart] = useState({}), [payment, setPayment] = useState('Efectivo');
-  const [onlyLow,setOnlyLow]=useState(false);
+  const stockFilter=useSearchParams().get('stock')||'todos';
+  function filterStock(filter) {
+    const url=new URL(window.location.href);
+    if(filter==='todos')url.searchParams.delete('stock');
+    else url.searchParams.set('stock',filter);
+    window.history.replaceState(null,'',url);
+  }
   const [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
   const pending = useRef(null), inFlight = useRef(false);
   const revision=useRef(0), lastPage=useRef({});
@@ -106,8 +115,7 @@ export default function Home({ initialPage='dashboard' } = {}) {
       if (result.mode === 'neon') { setMode('neon'); setData(result.data); }
       else {
         setMode('demo');
-        try { const saved = localStorage.getItem(storageKey); setData(withCommerce(saved ? JSON.parse(saved) : createDemo())); }
-        catch { setData(withCommerce(createDemo())); }
+        setData(loadDemo());
       }
     }).catch(e => setError(e.message || 'No se pudo cargar el sistema.'));
   }, []);
@@ -117,13 +125,13 @@ export default function Home({ initialPage='dashboard' } = {}) {
     const active=data.staff.employees.some(e=>e.id===Number(employeeId)&&e.active&&data.staff.shifts.some(s=>s.employeeId===e.id&&!s.endedAt));
     if(!active)setEmployeeId('');
   },[data?.staff,employeeId]);
-  const go = async p => {
+  const go = async (p,filter) => {
     if(p===page){setMenu(false);return true;}
     if(inFlight.current||!await confirmLeave())return false;
     lastPage.current[groupFor(p)?.id]=p;
     const route=adminModulePath(p);
-    if(route)router.push(route,{scroll:false});
-    setPage(p);setSearch('');setOnlyLow(false);setMenu(false);setError('');
+    if(route)router.push(route+(p==='stock'&&filter?'?stock='+encodeURIComponent(filter):''),{scroll:false});
+    setPage(p);setSearch('');setMenu(false);setError('');
     window.scrollTo({top:0,behavior:'instant'});
     return true;
   };
@@ -159,7 +167,7 @@ export default function Home({ initialPage='dashboard' } = {}) {
         const result = await r.json(); if (!r.ok || result.error) throw Error(result.error || 'No se pudo guardar.');
         setData(result.data);
       } else {
-        const next = applyCommerceAction(data, action); localStorage.setItem(storageKey, JSON.stringify(next)); setData(next);
+        const next = applyCommerceAction(data, action); saveDemo(next); setData(next);
       }
       if(action.type==='shiftEnd'&&Number(employeeId)===action.employeeId)setEmployeeId('');
       if(action.type==='sale')setCustomerId('');
@@ -177,12 +185,15 @@ export default function Home({ initialPage='dashboard' } = {}) {
   const todayCost=today.reduce((n,s)=>n+s.items.reduce((v,i)=>v+i.cost*i.qty,0),0)-returnedToday.reduce((n,item)=>n+item.cost*item.qty,0);
   const todayExpenses=(data?.business?.expenses||[]).filter(e=>sameBusinessDay(e.date,new Date())).reduce((n,e)=>n+Number(e.amount||0),0);
   const profit=todayNetSales-todayCost-todayExpenses;
-  const low = data?.products.filter(p => p.stock <= p.min) || [];
-  const pendingOrders=(data?.business?.orders||[]).filter(o=>['Pendiente','Confirmado','Preparando'].includes(o.status)).length;
-  const suggested=page==='stock'&&data?new Map(replenishment(data.products,data.sales,data.business?.returns||[]).map(p=>[p.id,p.suggested])):new Map();
+  const queue=workQueue(data?.products,data?.business?.orders);
+  const {low,out,restock}=queue;
+  const pendingOrders=queue.active.length;
+  const suggested=new Map(low.map(p=>[p.id,p.suggested]));
   const duplicateGroups=data&&page==='products'?duplicateProductGroups(data.products):[];
   const recent = [...(data?.sales || [])].sort((a,b) => new Date(b.date)-new Date(a.date));
-  const filtered = (data?.products || []).filter(p => (page!=='stock'||!onlyLow||p.stock<=p.min)&&(p.name+' '+p.category+' '+(p.barcode||'')).toLowerCase().includes(search.toLowerCase()));
+  const stockOptions=[['todos','Todos',data?.products||[]],['agotados','Agotados',out],['reponer','Por reponer',restock]];
+  const stockSource=stockOptions.find(([key])=>key===stockFilter)||stockOptions[0];
+  const filtered = (page==='stock'?stockSource[2]:data?.products||[]).filter(p => normalizeCatalogText([p.name,p.category,p.barcode].join(' ')).includes(normalizeCatalogText(search)));
   const cartItems = Object.entries(cart).map(([id,qty]) => ({ product: data?.products.find(p => p.id === Number(id)), qty })).filter(i => i.product && i.qty > 0);
   const priceOf=p=>effectivePrice(p,data?.commerce?.promotions||[]);
   const total = cartItems.reduce((n,i) => n+i.qty*priceOf(i.product),0);
@@ -210,12 +221,18 @@ export default function Home({ initialPage='dashboard' } = {}) {
       <aside className={'sidebar '+(menu?'show':'')}><Brand/>
         <nav aria-label="Navegación administrativa">{navigationAreas.map(area=><div className="nav-group" key={area}>
           <div className="nav-label">{area}</div>
-          {adminGroups.filter(g=>g.area===area).map(g=><button key={g.id} aria-current={currentGroup?.id===g.id?'true':undefined} className={currentGroup?.id===g.id?'active':''} onClick={() => go(lastPage.current[g.id]||g.pages[0])}><Icon name={g.icon}/><span>{g.label}</span>{currentGroup?.id===g.id && <i/>}</button>)}
+          {adminGroups.filter(g=>g.area===area).map(g=>{
+            const count=g.pages.includes('orders')?pendingOrders:g.pages.includes('stock')?low.length:0;
+            return <button key={g.id} aria-current={currentGroup?.id===g.id?'true':undefined} className={currentGroup?.id===g.id?'active':''} onClick={() => go(lastPage.current[g.id]||g.pages[0])}>
+              <Icon name={g.icon}/><span>{g.label}</span>
+              {count>0 && <b className="dio-count" title={g.pages.includes('orders')?'Pedidos en curso':'Productos con stock bajo'}>{count}</b>}
+            </button>;
+          })}
         </div>)}</nav>
         <div className="side-bottom"><LogoutButton/></div>
       </aside>
       {menu && <button className="scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)}/>}
-      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb"><i className="crumb-root" style={{fontStyle:'normal'}}>Dioxilife Bolivia</i> <span>/</span> <b>{moduleInfo(page)?.label}</b></div><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href="/" target="_blank" rel="noreferrer"><Icon name="bag" size={17}/><span>Ver tienda</span><Icon name="external" size={14}/></a><InstallAppButton/><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19} strokeWidth={1.75}/>:<Sun size={19} strokeWidth={1.75}/>}</button></header>
+      <main><header className="topbar"><button className="mobile-menu" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div className="crumb"><i className="crumb-root" style={{fontStyle:'normal'}}>Dioxilife Bolivia</i> <span>/</span> <b>{moduleInfo(page)?.label}</b></div><ModuleFinder page={page} go={go}/><div className="top-date"><Icon name="calendar" size={17}/>{data ? new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}) : ''}</div><a className="admin-view-store" href={publicSections[page]?.url || '/'} target="_blank" rel="noreferrer"><Icon name="bag" size={17}/><span>{publicSections[page]?'Ver '+publicSections[page].label:'Ver tienda'}</span><Icon name="external" size={14}/></a><InstallAppButton/><NotificationBell mode={mode} data={data} onNavigate={go}/><button className="theme-toggle" onClick={toggleTheme} aria-label={theme==='light'?'Activar tema oscuro':'Activar tema claro'} title={theme==='light'?'Tema oscuro':'Tema claro'}>{theme==='light'?<Moon size={19} strokeWidth={1.75}/>:<Sun size={19} strokeWidth={1.75}/>}</button></header>
       <div className="content">
         {currentGroup?.pages.length>1&&<nav className="module-tabs" aria-label={currentGroup.label}>
           <span>{currentGroup.label}</span>{currentGroup.pages.map(id=><button key={id} className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={()=>go(id)}>{moduleInfo(id).label}</button>)}
@@ -224,18 +241,15 @@ export default function Home({ initialPage='dashboard' } = {}) {
         {!data && !error && <p>Cargando Dioxilife Bolivia…</p>}
         {data && page==='dashboard' && <>
           <div className="section-heading"><div><h1>Resumen</h1><p>Actividad de hoy</p></div><button className="primary" onClick={() => go(data.cash.open?'sales':'cash')}><Icon name={data.cash.open?'plus':'cash'} size={18}/> {data.cash.open?'Nueva venta':'Abrir caja'}</button></div>
-          {pendingOrders>0&&<div className="work-alert"><Icon name="receipt"/><div><b>{pendingOrders} pedidos por atender</b><small>Revisa los pedidos de la tienda web.</small></div><button className="subtle" onClick={()=>go('orders')}>Ver pedidos <Icon name="arrow" size={16}/></button></div>}
+          {mode==='neon'&&<DioxilifeOverview snapshot={data} go={go}/>}
           <div className="metrics">
             <Metric icon="dollar" label="Ventas netas de hoy" value={money(todayNetSales)} note="Ventas menos devoluciones" tone="amber"/>
             <Metric icon="receipt" label="Transacciones" value={today.length} note="Ventas registradas hoy" tone="blue"/>
             <Metric icon="chart" label="Utilidad neta estimada" value={money(profit)} note="Después de costos y gastos" tone="mint"/>
-            <Metric icon="alert" label="Stock bajo" value={low.length} note="Productos por reponer" tone="rose"/>
+            <Metric icon="inventory" label="Con existencias" value={data.products.length-out.length} note={'De '+data.products.length+' productos'} tone="rose"/>
           </div>
           <div className="panels"><section className="card chart-card"><div className="card-head"><div><div className="kicker">RENDIMIENTO</div><h3>Ventas de la semana</h3></div><span className="period"><Icon name="calendar" size={15}/> 7 días</span></div><Chart sales={data.sales}/></section>
-          <section className="card low-card"><div className="card-head"><div><div className="kicker">INVENTARIO</div><h3>Stock bajo</h3></div><span className="count">{low.length}</span></div>
-            <div className="low-list">{low.length ? low.slice(0,4).map(p => <div className="low-row" key={p.id}><ProductVisual product={p} small/><div className="low-name"><b>{p.name}</b><small>{p.category} · {p.size}</small></div><span className="stock-pill">{p.stock} uds.</span></div>) : <p>Todos los productos tienen stock suficiente.</p>}</div>
-            <button className="text-link" onClick={async() => {if(await go('stock'))setOnlyLow(true);}}>Ver stock bajo <Icon name="arrow" size={16}/></button>
-          </section></div>
+          <WorkQueue queue={queue} go={go}/></div>
           <section className="card recent"><div className="card-head"><div><div className="kicker">MOVIMIENTOS</div><h3>Ventas recientes</h3></div><button className="text-link" onClick={() => go('reports')}>Ver reportes <Icon name="arrow" size={16}/></button></div><SalesTable sales={recent.slice(0,5)} onReceipt={setReceipt}/></section>
         </>}
         {data&&page==='products'&&<CatalogModule data={data} mode={mode} products={filtered} duplicateGroups={duplicateGroups} search={search} onSearch={setSearch}
@@ -250,7 +264,7 @@ export default function Home({ initialPage='dashboard' } = {}) {
           {page==='sales'&&cartItems.length>0&&<button className="mobile-cart-jump" onClick={()=>document.getElementById('sale-cart')?.scrollIntoView({behavior:'smooth'})}>
             <Icon name="sales"/> Ver carrito <b>{money(total)}</b> <Icon name="arrow" size={17}/></button>}
           <div className={page==='sales'?'pos-layout':''}><section className="card catalog"><div className="search"><Icon name="search" size={19}/><input aria-label="Buscar producto" placeholder={page==='sales'?'Buscar o escanear código…':'Buscar producto o categoría…'} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={scanProduct}/></div>
-            {page==='stock'&&<div className="stock-filters"><button className={!onlyLow?'selected':''} onClick={()=>setOnlyLow(false)}>Todos</button><button className={onlyLow?'selected':''} onClick={()=>setOnlyLow(true)}>Stock bajo · {low.length}</button></div>}
+            {page==='stock'&&<div className="stock-filters">{stockOptions.map(([key,label,rows])=><button key={key} aria-pressed={stockSource[0]===key} className={stockSource[0]===key?'selected':''} onClick={()=>filterStock(key)}>{label} · {rows.length}</button>)}</div>}
             {page==='sales' ? <div className="product-grid">{filtered.map(p => <button key={p.id} className="product-tile" disabled={!p.stock} onClick={() => add(p,1)}><ProductVisual product={p}/><b>{p.name}</b><small>{p.size} · {p.stock} uds.</small><strong>{money(priceOf(p))}</strong></button>)}</div> :
             <div className="table-scroll product-table"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th>{page==='stock'&&<th>Reponer</th>}{['stock','products'].includes(page)&&<th/>}</tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductVisual product={p} small/><b>{p.name}</b></div></td><td>{p.category}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.min?'stock-pill':'pill'}>{p.stock} uds.</span></td>{page==='stock'&&<td>{suggested.has(p.id)?suggested.get(p.id)+' uds.':'—'}</td>}{page==='stock'&&<td><button className="subtle" onClick={()=>setModal('stock:'+p.id)}>Ajustar</button></td>}{page==='products'&&<td><div className="business-actions">{((data.business&&data.catalogContent)||mode==='demo')?<button className="subtle" onClick={()=>setModal('edit:'+p.id)}>Editar</button>:<>{data.catalogContent&&<button className="subtle" onClick={()=>setModal('content:'+p.id)}>Ficha web</button>}{data.business&&<button className="subtle" onClick={()=>setModal('barcode:'+p.id)}>Código</button>}</>}</div></td>}</tr>)}</tbody></table>{!filtered.length&&<p>Sin resultados.</p>}</div>}
           </section>
@@ -261,7 +275,7 @@ export default function Home({ initialPage='dashboard' } = {}) {
             <button className="primary full" disabled={!cartItems.length||busy||!data.cash.open} onClick={checkout}><Icon name="check" size={18}/> Confirmar venta</button></section>}
           </div>
         </>}
-        {data && page==='cash' && <><div className="page-head"><div><div className="kicker">OPERACIONES</div><h1>Caja</h1><p>Controla la apertura y el cierre de caja.</p></div></div>
+        {data && page==='cash' && <><div className="page-head"><div><h1>Caja</h1><p>Controla la apertura y el cierre de caja.</p></div></div>
           </>}
         {data && page==='reports' && <><div className="page-head"><div><div className="kicker">ANÁLISIS</div><h1>Reportes de gestión</h1><p>Ventas, utilidad, reposición e inventario por período.</p></div><button className="primary" onClick={exportSales}><Icon name="download" size={18}/> Exportar ventas CSV</button></div>
           {data.business&&<BusinessPanel page="reports" data={data} act={act} busy={busy} reportSection={reportSection} setReportSection={setReportSection}/>}
@@ -270,12 +284,12 @@ export default function Home({ initialPage='dashboard' } = {}) {
           <div className="page-head"><div><h1>{moduleInfo(page)?.label}</h1></div></div>
           <CommercePanel key={page} page={page} data={data} act={act} busy={busy}/></>}
         {data&&page==='banners'&&<>
-          <div className="page-head"><div><div className="kicker">TIENDA PÚBLICA</div><h1>Banners y QR</h1></div></div>
+          <div className="page-head"><div><h1>Banners y QR</h1></div></div>
           <BannersPanel data={data} act={act} busy={busy} demo={mode==='demo'}/></>}
         {data&&page==='reviews'&&<ReviewsModule/>}
         {data&&['applications','protocols','branches'].includes(page)&&<PublicContentModule key={page} type={page}/>}
           {data&&['multilevel','foodTests','followUp'].includes(page)&&<DioxilifeModuleWorkspace key={page} type={page}/>}
-        {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">GESTIÓN COMERCIAL</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
+        {data&&page==='employees'&&<><div className="page-head"><div><div className="kicker">ADMINISTRACIÓN</div><h1>Empleados</h1></div></div><EmployeesPanel data={data} act={act} busy={busy}/></>}
         {data&&['purchases','suppliers','orders','expenses','returns'].includes(page)&&<>
           <div className="page-head"><div><h1>{page==='purchases'?'Gestión de compras':moduleInfo(page)?.label}</h1></div></div>
           <BusinessPanel key={page} page={page} data={data} act={act} busy={busy} employeeId={employeeId} setEmployeeId={setEmployeeId}/>

@@ -12,7 +12,7 @@ import { VoidButton, VoidHistory } from './Voids';
 import { inBoxes } from '../lib/boxes';
 import { groupByBrand } from '../lib/brands';
 import { replacementFund, accumulate } from '../lib/reserve';
-import { expectedCash } from '../lib/business';
+import { expectedCash, activeOrders, nextOrderStatus } from '../lib/business';
 import { purchaseBalance } from '../lib/commerce';
 import { money } from '../lib/format';
 import { businessDay, dayKey } from '../lib/date';
@@ -206,7 +206,7 @@ function cashSessionSummary(data,session) {
 function OrderRow({order:o,act,busy,cashOpen,commerce}) {
   const [payment,setPayment]=useState('Efectivo');
   const [customer,setCustomer]=useState('');
-  const next={Pendiente:'Confirmado',Confirmado:'Preparando',Preparando:'Entregado'}[o.status];
+  const next=nextOrderStatus(o);
   const change=status=>act({type:'orderStatus',orderId:o.id,status,payment, ...(status==='Entregado'&&customer?{customerId:Number(customer)}:{})},'Pedido actualizado.');
   return <div className="business-entry"><div className="business-entry-head"><b>Pedido #{o.id}</b><span className="pill">{o.status}</span></div>
     <small>{date(o.date)} · {money(o.total)}</small><p>{o.items.map(i=>i.qty+' × '+i.name).join(' · ')}</p>
@@ -218,8 +218,7 @@ function OrderRow({order:o,act,busy,cashOpen,commerce}) {
 }
 function OrdersList({orders,act,busy,cashOpen,commerce}) {
   const [filter,setFilter]=useState('active');
-  const active=o=>['Pendiente','Confirmado','Preparando'].includes(o.status);
-  const visible=orders.filter(o=>filter==='all'||(filter==='active'?active(o):!active(o)));
+  const visible=filter==='active'?activeOrders(orders):filter==='closed'?orders.filter(o=>!nextOrderStatus(o)):orders;
   return <List title="Pedidos de la tienda">
     <div className="stock-filters">{[['active','Por atender'],['closed','Finalizados'],['all','Todos']].map(([id,label])=>
       <button key={id} className={filter===id?'selected':''} onClick={()=>setFilter(id)}>{label}</button>)}</div>

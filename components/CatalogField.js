@@ -9,7 +9,7 @@ export default function CatalogField({label,name,value,onChange,options,normaliz
   return <div className="catalog-field">
     <input type="hidden" name={name} value={value}/>
     {adding||!options.length?<><label>{label} nueva
-      <input value={value} maxLength={100} required placeholder={name==='size'?'Ej. 6 × 330 ml':'Ej. Whisky'}
+      <input value={value} maxLength={100} required placeholder={name==='size'?'Ej. 250 ml':'Ej. Accesorios'}
         onChange={e=>onChange(e.target.value)}/></label>
       {!!uniqueOptions.length&&<button type="button" className="subtle" onClick={()=>{setAdding(false);onChange('');}}>Elegir existente</button>}
     </>:<label>{label}<AdminSelect value={selected<0?'':String(selected)} required

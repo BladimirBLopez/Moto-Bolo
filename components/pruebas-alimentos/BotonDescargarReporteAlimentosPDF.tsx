@@ -47,7 +47,7 @@ function nombreCorto(
 }
 
 async function cargarLogo(): Promise<string> {
-  const respuesta = await fetch("/logo.png", {
+  const respuesta = await fetch("/icon.png", {
     credentials: "same-origin",
     cache: "force-cache",
   });
@@ -519,7 +519,7 @@ export default function BotonDescargarReporteAlimentosPDF({
         // FECHA Y HORA DE LA SEGUNDA MEDICION
 
         if (mediciones.length > 0) {
-          if (siguienteY > 232) {
+          if (siguienteY + 38 + mediciones.length * 10 > 270) {
             doc.addPage();
             siguienteY = 44;
           }
@@ -656,12 +656,6 @@ export default function BotonDescargarReporteAlimentosPDF({
         );
       }
 
-      const archivo = reporte.cliente.nombre
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^A-Za-z0-9_-]+/g, "_")
-        .slice(0, 40) || "Cliente";
-
       const dia = new Intl.DateTimeFormat(
         "sv-SE",
         {
@@ -673,7 +667,7 @@ export default function BotonDescargarReporteAlimentosPDF({
       ).format(ahora);
 
       doc.save(
-        `DioxiLife_Reporte_${archivo}_${dia}.pdf`
+        `DioxiLife_Reporte_${dia}.pdf`
       );
 
     } catch (fallo) {

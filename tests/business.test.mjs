@@ -1,7 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemo } from '../lib/demo.js';
-import { applyBusinessAction, withBusiness, expectedCash, replenishment } from '../lib/business.js';
+import { applyBusinessAction, withBusiness, expectedCash, replenishment, workQueue } from '../lib/business.js';
+
+test('prioridades: no duplica agotados, omite finalizados y atiende primero el pedido más antiguo',()=>{
+  const products=[{id:1,stock:2,min:2},{id:2,stock:0,min:0},{id:3,stock:5,min:2}];
+  const orders=['Preparando','Pendiente','Entregado','Cancelado','Confirmado'].map((status,id)=>({id,status,date:'2026-01-0'+(5-id)}));
+  const queue=workQueue(products,orders);
+  assert.deepEqual(queue.active.map(o=>o.id),[4,1,0]);
+  assert.deepEqual(queue.out.map(p=>p.id),[2]);
+  assert.deepEqual(queue.restock.map(p=>p.id),[1]);
+  assert.equal(queue.low.length,queue.out.length+queue.restock.length);
+  assert.deepEqual(orders.map(o=>o.id),[0,1,2,3,4]);
+  assert.equal(workQueue().active.length,0);
+});
 
 test('compras, gastos y caja comparten el inventario existente',()=>{
   let s=withBusiness(createDemo());
@@ -24,7 +36,7 @@ test('compras, gastos y caja comparten el inventario existente',()=>{
 test('pedido entregado genera una sola venta y conserva su precio',()=>{
   let s=withBusiness(createDemo());
   const price=s.products[0].price, stock=s.products[0].stock;
-  s=applyBusinessAction(s,{type:'order',requestId:'o1',adult:true,items:[{productId:1,qty:2}]});
+  s=applyBusinessAction(s,{type:'order',requestId:'o1',items:[{productId:1,qty:2}]});
   assert.equal(s.products[0].stock,stock);
   s.products[0].price=price+10;
   for(const status of ['Confirmado','Preparando','Entregado'])s=applyBusinessAction(s,{type:'orderStatus',orderId:1,status,payment:'QR'});

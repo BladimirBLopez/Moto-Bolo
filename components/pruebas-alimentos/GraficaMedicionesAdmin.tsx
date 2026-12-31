@@ -28,8 +28,10 @@ function mostrarFecha(fecha: string): string {
 
 export default function GraficaMedicionesAdmin({
   mediciones,
+  mostrarDetalle = true,
 }: {
   mediciones: readonly Medicion[];
+  mostrarDetalle?: boolean;
 }) {
   const [orden, setOrden] = useState<
     "aumento" | "recientes"
@@ -114,6 +116,7 @@ export default function GraficaMedicionesAdmin({
             : "Hasta ocho pruebas completas ordenadas por fecha más reciente. Valores en mg/dL."
         }
         filas={filas}
+        mostrarDetalle={mostrarDetalle}
         nivelTitulo={3}
         mensajeVacio="Este cliente todavía no tiene pruebas completas para comparar."
       />

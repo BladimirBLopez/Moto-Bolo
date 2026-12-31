@@ -3,11 +3,13 @@ import { getDb } from '../../../../lib/db.js';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request) {
   const headers = { 'Cache-Control': 'no-store' };
   if (!process.env.DATABASE_URL) return Response.json({ reviews: [] }, { headers });
   try {
     const sql = getDb();
+    const filter=new URL(request.url).searchParams.get('tipo');
+    const type=filter==='experiencias'?'EXPERIENCIA':filter==='productos'?'PRODUCTO':null;
     const reviews = await sql`SELECT r.id, r."nombreCliente" AS name, r.calificacion AS rating,
       r.comentario AS comment, r."tiempoUso" AS "timeUsed", r.tipo::text AS type,
       mp.name AS "productName", a.nombre AS "applicationName"
@@ -15,7 +17,8 @@ export async function GET() {
       LEFT JOIN "Producto" p ON p.id = r."productoId" AND p.activo
       LEFT JOIN mb_products mp ON mp.source_product_id = p.id
       LEFT JOIN "AplicacionCds" a ON a.id = r."aplicacionId" AND a.activo
-      WHERE r.aprobado ORDER BY r.destacado DESC, r."createdAt" DESC LIMIT 100`;
+      WHERE r.aprobado AND (${type}::text IS NULL OR r.tipo::text=${type})
+      ORDER BY r.destacado DESC, r."createdAt" DESC LIMIT 100`;
     return Response.json({ reviews }, { headers });
   } catch {
     return Response.json({ error: 'No se pudieron cargar las opiniones.' }, { status: 500, headers });

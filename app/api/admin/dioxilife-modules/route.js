@@ -2,6 +2,7 @@ import { getDb } from '../../../../lib/db.js';
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { requireAdmin } from '../../../../lib/auth';
+import { construirReporteIndividualAdmin } from '../../../../lib/pruebas-alimentos/reporte-individual-admin';
 
 export const dynamic = 'force-dynamic';
 const headers = {
@@ -20,6 +21,15 @@ export async function GET(request) {
   const type = new URL(request.url).searchParams.get('type');
   const sql = getDb();
   try {
+    if (type === 'overview') {
+      const [overview] = await sql`SELECT
+        (SELECT count(*)::int FROM "SeguimientoCliente" WHERE estado='PENDIENTE') AS waiting,
+        (SELECT count(*)::int FROM "SeguimientoCliente" WHERE estado='ACTIVO') AS ongoing,
+        (SELECT count(*)::int FROM "Resena" WHERE aprobado=false) AS reviews,
+        (SELECT count(*)::int FROM "Miembro" WHERE estado='ACTIVO' AND activado) AS members,
+        (SELECT coalesce(sum(monto),0) FROM "ComisionMultinivel" WHERE estado='PENDIENTE') AS commissions`;
+      return Response.json(overview,{headers});
+    }
     if (type === 'multilevel') {
       const [members, commissions] = await Promise.all([
         sql`SELECT m.id, m.nombres AS name, m.apellidos AS surname, m.email, m.telefono AS phone,
@@ -64,9 +74,10 @@ export async function GET(request) {
           c."tokenRevocadoAt" IS NULL AND c."tokenExpiraAt" > now() AS "accessActive",
           count(r.id)::int AS "measurementCount", max(r.fecha) AS "lastMeasurement"
           FROM "ClientePruebaAlimento" c LEFT JOIN "RegistroPruebaAlimento" r ON r."clienteId" = c.id
-          GROUP BY c.id ORDER BY c."createdAt" DESC LIMIT 100`,
+          GROUP BY c.id ORDER BY (c.id=${clientId}::text) DESC, c."createdAt" DESC LIMIT 100`,
         clientId
           ? sql`SELECT r.id, r."clienteId" AS "clientId", r.fecha AS date, r.alimento AS food, r.cantidad AS amount,
+          r."horaMedicionDespues" AS "measuredAt",
           r."glucosaAntes" AS "glucoseBefore", r."glucosaDespues" AS "glucoseAfter",
           c.nombre AS "clientName", c.telefono AS phone FROM "RegistroPruebaAlimento" r
           JOIN "ClientePruebaAlimento" c ON c.id = r."clienteId" WHERE r."clienteId" = ${clientId} ORDER BY r.fecha DESC, r."createdAt" DESC LIMIT 500`
@@ -75,7 +86,24 @@ export async function GET(request) {
           c.nombre AS "clientName", c.telefono AS phone FROM "RegistroPruebaAlimento" r
           JOIN "ClientePruebaAlimento" c ON c.id = r."clienteId" ORDER BY r.fecha DESC, r."createdAt" DESC LIMIT 100`,
       ]);
-      return Response.json({ clients, measurements }, { headers });
+      if(!clientId)return Response.json({clients,measurements},{headers});
+      const client=clients.find(item=>item.id===clientId);
+      if(!client)return Response.json({error:'No se encontró el paciente.'},{status:404,headers});
+      // Build the report from this same snapshot, without requerying patient data.
+      let report=null;
+      try {
+        report=await construirReporteIndividualAdmin({
+          buscarCliente:async()=>({id:client.id,nombre:client.name}),
+          listarRegistros:async(id,limit)=>measurements.filter(row=>row.clientId===id).slice(0,limit).map(row=>({
+            alimento:row.food,glucosaAntes:Number(row.glucoseBefore),
+            glucosaDespues:row.glucoseAfter==null?null:Number(row.glucoseAfter),
+            horaMedicionDespues:row.measuredAt?new Date(row.measuredAt):null
+          }))
+        },clientId);
+      } catch {
+        return Response.json({clients,measurements,reportError:'No se pudo preparar el PDF. Revisa los datos y las fechas de las mediciones.'},{headers});
+      }
+      return Response.json({clients,measurements,report},{headers});
     }
     if (type === 'followUp') {
       const [plans, clients, groups, activities, groupMembers] = await Promise.all([
@@ -120,7 +148,7 @@ export async function GET(request) {
     }
     return Response.json({ error: 'Módulo no válido.' }, { status: 400, headers });
   } catch {
-    return Response.json({ error: 'No se pudieron cargar los registros del módulo. Verifica que el esquema Dioxilife esté disponible.' }, { status: 503, headers });
+    return Response.json({ error: 'No se pudieron cargar los registros. Vuelve a intentarlo.' }, { status: 503, headers });
   }
 }
 

@@ -1,14 +1,17 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Wine, Tags, ShoppingBag, MessageCircle, ChevronRight, Sparkles, Users } from 'lucide-react';
+import { PackageSearch, Tags, ShoppingBag, MessageCircle, ChevronRight, Sparkles, Users } from 'lucide-react';
 import ProductDetails from './ProductDetails';
+import { publicSections } from '../lib/publicSections';
+import { useShopping } from './useShopping';
+import { changeQuantity, shoppingKey } from '../lib/shopping';
 import StoreBanner from './StoreBanner';
 import { publicBanners } from '../lib/banners';
 import { catalogCategories, normalizeCatalogText } from '../lib/catalog';
 
-import { createDemo } from '../lib/demo';
-import { applyCommerceAction, withCommerce, effectivePrice } from '../lib/commerce';
+import { loadDemo, saveDemo, demoProducts } from '../lib/demoStore';
+import { applyCommerceAction } from '../lib/commerce';
 import { money } from '../lib/format';
 import { Icon } from '../lib/icons';
 
@@ -58,8 +61,8 @@ function FeaturedProduct({product,onDetail}) {
 }
 function ShoppingGuide({whatsapp,hasAvailableProducts}) {
   const steps=hasAvailableProducts
-    ? [[Wine,'Explora','Busca por categoría, marca o precio.'],[ShoppingBag,'Arma tu pedido','Agrega productos disponibles y revisa las cantidades.'],[MessageCircle,'Envía tu solicitud','Regístrala y consulta su confirmación con el negocio.']]
-    : [[Wine,'Explora','Revisa categorías, presentaciones y precios.'],[ShoppingBag,'Elige un producto','Abre su ficha para ver detalles y consultar.'],[MessageCircle,'Consulta disponibilidad','Pregunta al equipo antes de realizar tu pedido.']];
+    ? [[PackageSearch,'Explora','Busca por categoría, marca o precio.'],[ShoppingBag,'Arma tu pedido','Agrega productos disponibles y revisa las cantidades.'],[MessageCircle,'Envía tu solicitud','Regístrala y consulta su confirmación con el negocio.']]
+    : [[PackageSearch,'Explora','Revisa categorías, presentaciones y precios.'],[ShoppingBag,'Elige un producto','Abre su ficha para ver detalles y consultar.'],[MessageCircle,'Consulta disponibilidad','Pregunta al equipo antes de realizar tu pedido.']];
   return <section className="shopping-guide" aria-labelledby="guide-title">
     <div className="guide-heading"><span>Compra en Dioxilife Bolivia</span><h2 id="guide-title">Cómo hacer tu pedido</h2></div>
     <div className="guide-steps">
@@ -70,45 +73,29 @@ function ShoppingGuide({whatsapp,hasAvailableProducts}) {
     {whatsapp&&<a className="guide-contact" href={'https://wa.me/'+whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={17}/> Consultar por WhatsApp</a>}
   </section>;
 }
-const demoCatalog = () => {
-  try {
-    const saved=localStorage.getItem('moto-bolo-demo-v1');
-    const state=withCommerce(saved?JSON.parse(saved):createDemo());
-    return state.products.map(p=>({id:p.id,name:p.name,category:p.category,size:p.size,brand:p.brand,description:p.description,price:effectivePrice(p,state.commerce.promotions),originalPrice:p.price,stock:p.stock,image:p.image}));
-  } catch { return []; }
-};
-const demoBanners=()=>{
-  try {
-    const saved=localStorage.getItem('moto-bolo-demo-v1');
-    return publicBanners(withCommerce(saved?JSON.parse(saved):createDemo()).banners);
-  } catch {return [];}
-};
 export default function Storefront() {
   const [products,setProducts]=useState([]), [loading,setLoading]=useState(true), [error,setError]=useState('');
   const [storeContent,setStoreContent]=useState({applications:[],protocols:[],reviews:[],branches:[]});
   const [demoMode,setDemoMode]=useState(false), [whatsapp,setWhatsapp]=useState(''), [category,setCategory]=useState(null), [query,setQuery]=useState('');
-  const [cart,setCart]=useState({}), [drawer,setDrawer]=useState(false), [copied,setCopied]=useState(false);
+  const {cart,setCart,favorites,setFavorites}=useShopping();
+  const [drawer,setDrawer]=useState(false), [copied,setCopied]=useState(false);
   const [confirmation,setConfirmation]=useState(null), [orderError,setOrderError]=useState(''), [sending,setSending]=useState(false);
-  const [favorites,setFavorites]=useState([]), [storageReady,setStorageReady]=useState(false);
   const [filter,setFilter]=useState('all'), [sort,setSort]=useState('name'), [selectedId,setSelectedId]=useState(null);
   const [brand,setBrand]=useState(''), [minPrice,setMinPrice]=useState(''), [maxPrice,setMaxPrice]=useState('');
   const [banners,setBanners]=useState([]), [menuOpen,setMenuOpen]=useState(false);
   const [showAllProducts,setShowAllProducts]=useState(false);
   const requestId=useRef(null), submitting=useRef(false), catalogFiltersInitialized=useRef(false);
   useEffect(()=>{
-    try {
-      const saved=JSON.parse(localStorage.getItem('motobolo-shopping-v1')||'{}');
-      if(saved.cart&&typeof saved.cart==='object')setCart(saved.cart);
-      if(Array.isArray(saved.favorites))setFavorites(saved.favorites);
-    } catch {}
+    const url=new URL(window.location.href);
+    if(url.searchParams.get('pedido')==='1'){
+      setDrawer(true);
+      url.searchParams.delete('pedido');
+      window.history.replaceState(null,'',url);
+    }
     const id=Number(new URL(window.location.href).searchParams.get('producto'));
     if(id>0)setSelectedId(id);
     setShowAllProducts(new URL(window.location.href).searchParams.get('ver')==='todos');
-    setStorageReady(true);
   },[]);
-  useEffect(()=>{
-    if(storageReady)try{localStorage.setItem('motobolo-shopping-v1',JSON.stringify({cart,favorites}));}catch{}
-  },[storageReady,cart,favorites]);
   useEffect(()=>{
     if(!products.length||catalogFiltersInitialized.current)return;
     catalogFiltersInitialized.current=true;
@@ -122,17 +109,22 @@ export default function Storefront() {
   },[products]);
   useEffect(()=>{
     let demo=false,active=true,running=false,loaded=false;
+    function refreshDemo(){
+      const state=loadDemo();
+      setProducts(demoProducts(state));setBanners(publicBanners(state.banners));
+    }
     async function refresh(){
       if(running||submitting.current)return;
       running=true;
       try{
-        if(loaded&&demo){setProducts(demoCatalog());setBanners(demoBanners());return;}
+        if(loaded&&demo){refreshDemo();return;}
         const r=await fetch('/api/catalog',{cache:'no-store'}), result=await r.json();
         if(!r.ok||result.error)throw Error(result.error||'No se pudo cargar el catálogo.');
         if(!active)return;
         demo=result.mode==='demo';loaded=true;
-        setDemoMode(demo);setProducts(demo?demoCatalog():result.products);
-        setBanners(demo?demoBanners():result.banners||[]);setWhatsapp(result.whatsapp||'');setError('');
+        setDemoMode(demo);
+        if(demo)refreshDemo();else {setProducts(result.products);setBanners(result.banners||[]);}
+        setWhatsapp(result.whatsapp||'');setError('');
         if(!demo)fetch('/api/store/content',{cache:'no-store'}).then(async response=>{
           if(!response.ok)return null;
           return response.json();
@@ -143,9 +135,10 @@ export default function Storefront() {
     const visible=()=>{if(!document.hidden)refresh();};
     refresh();
     const timer=setInterval(visible,30000);
-    window.addEventListener('storage',refresh);window.addEventListener('focus',visible);
+    const syncCatalog=event=>{if(event.key!==shoppingKey)visible();};
+    window.addEventListener('storage',syncCatalog);window.addEventListener('focus',visible);
     document.addEventListener('visibilitychange',visible);
-    return ()=>{active=false;clearInterval(timer);window.removeEventListener('storage',refresh);
+    return ()=>{active=false;clearInterval(timer);window.removeEventListener('storage',syncCatalog);
       window.removeEventListener('focus',visible);document.removeEventListener('visibilitychange',visible);};
   },[]);
   const categories=catalogCategories(products);
@@ -211,7 +204,7 @@ export default function Storefront() {
     if(delta>0&&p.stock>(cart[p.id]||0))toast.success('Producto agregado al pedido',{id:'cart:'+p.id,description:p.name});
     if(delta>0){setConfirmation(null);setOrderError('');}
     requestId.current=null;
-    setCart(c=>({...c,[p.id]:Math.max(0,Math.min(p.stock,(c[p.id]||0)+delta))}));
+    setCart(c=>changeQuantity(c,p,delta));
   }
   const order='Hola Dioxilife Bolivia, quisiera consultar este pedido:\n'+items.map(({p,qty})=>qty+' × '+p.name+' ('+p.size+') — '+money(p.price*qty)).join('\n')+'\nTotal estimado: '+money(total);
   const available=!missingItems.length&&items.every(({p,qty})=>qty<=p.stock);
@@ -219,14 +212,13 @@ export default function Storefront() {
     if(submitting.current||!available||!items.length)return;
     submitting.current=true;setSending(true);setOrderError('');
     requestId.current ||= crypto.randomUUID();
-    const action={type:'order',requestId:requestId.current,customer:'Cliente web',phone:'',adult:true,
+    const action={type:'order',requestId:requestId.current,
       items:items.map(({p,qty})=>({productId:p.id,qty}))};
     try {
       let id,receiptText=order;
       if(demoMode) {
-        const saved=localStorage.getItem('moto-bolo-demo-v1');
-        const next=applyCommerceAction(saved?JSON.parse(saved):createDemo(),action);
-        localStorage.setItem('moto-bolo-demo-v1',JSON.stringify(next));
+        const next=applyCommerceAction(loadDemo(),action);
+        saveDemo(next);
         id=next.business.orders[0].id;
       } else {
         const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action)});
@@ -242,6 +234,9 @@ export default function Storefront() {
   async function copyOrder() {
     try {await navigator.clipboard.writeText(confirmation.text);setCopied(true);} catch {setCopied(false);}
   }
+  const shortcuts = Object.values(publicSections);
+  const navigation = [{label:'Inicio',url:'#inicio'}, ...shortcuts, {label:'Mi cuenta',url:'/mi-cuenta'}]
+    .map(({label,url:href})=><a key={label} href={href} onClick={()=>setMenuOpen(false)}>{label}</a>);
   return <div className="shop">
     {demoMode&&<div className="shop-demo-note">Catálogo de demostración</div>}
     <header className="shop-header"><div className="shop-container shop-header-inner">
@@ -251,18 +246,14 @@ export default function Storefront() {
         <button type="submit" aria-label="Buscar en catálogo"><SIcon name="arrow" size={18}/></button>
       </form>
       <nav className="shop-nav" aria-label="Navegación principal">
-        <a href="/mi-cuenta">Mi cuenta</a><a href="#inicio">Inicio</a><a href="#catalogo">Productos</a>
-        <a href="/aplicaciones-cds">Aplicaciones CDS</a><a href="/protocolos">Protocolos</a>
-        <a href="/sucursales">Sucursales</a>
+        {navigation}
       </nav>
       {whatsapp&&<a className="shop-distributor-link" href={'https://wa.me/'+whatsapp+'?text='+encodeURIComponent('Hola, quiero información para ser distribuidor de Dioxilife Bolivia.')} target="_blank" rel="noreferrer">Ser distribuidor</a>}
       <button className="shop-cart-button" onClick={()=>setDrawer(true)}><SIcon name="bag"/><span>Mi pedido</span><b>{count}</b></button>
       <button className="shop-menu-toggle" aria-label={menuOpen?'Cerrar menú':'Abrir menú'} aria-expanded={menuOpen} onClick={()=>setMenuOpen(value=>!value)}><SIcon name={menuOpen?'close':'menu'}/></button>
     </div></header>
     <nav className={'shop-mobile-menu'+(menuOpen?' is-open':'')} aria-label="Menú de tienda" aria-hidden={!menuOpen}>
-      <a href="#inicio" onClick={()=>setMenuOpen(false)}>Inicio</a><a href="#catalogo" onClick={()=>setMenuOpen(false)}>Productos</a>
-      <a href="/aplicaciones-cds" onClick={()=>setMenuOpen(false)}>Aplicaciones CDS</a><a href="/protocolos" onClick={()=>setMenuOpen(false)}>Protocolos</a>
-      <a href="/sucursales" onClick={()=>setMenuOpen(false)}>Sucursales</a>
+      {navigation}
       {whatsapp&&<a className="mobile-distributor" href={'https://wa.me/'+whatsapp+'?text='+encodeURIComponent('Hola, quiero información para ser distribuidor de Dioxilife Bolivia.')} target="_blank" rel="noreferrer" onClick={()=>setMenuOpen(false)}>Ser distribuidor</a>}
     </nav>
     <main className="shop-container shop-main">
@@ -277,6 +268,15 @@ export default function Storefront() {
         </div>
       </section>
       </StoreBanner>
+      <nav className="dio-shortcuts" aria-label="Explorar Dioxilife" id="productos">
+        {shortcuts.map(({label,url:href,hint:description,color,icon:SectionIcon})=>
+          <a key={label} href={href} style={{backgroundColor:color}}>
+            <i className="section-symbol"><SectionIcon aria-hidden="true" size={21}/></i>
+            <span><strong>{label}</strong><small>{description}</small></span>
+            <ChevronRight size={15} aria-hidden="true"/>
+          </a>
+        )}
+      </nav>
       {!loading&&!error&&products.length>0&&<nav className="shop-discovery" aria-label="Filtrar catálogo">
         <div className="discovery-categories"><span className="category-nav-label">Categorías</span>
         {[null,...categories].map(c=><button key={c===null?'all-categories':'category:'+c} className={(c===null?category===null:normalize(category)===normalize(c))?'selected':''}
@@ -327,15 +327,15 @@ export default function Storefront() {
         <div className="shop-editorial-heading"><div><span>Conoce más</span><h2>Aplicaciones CDS</h2><p>Consulta las aplicaciones y relaciones registradas.</p></div><a className="shop-editorial-more" href="/aplicaciones-cds">Ver todas</a></div>
         <div className="shop-editorial-grid">{storeContent.applications.map(item=><article className="shop-editorial-card" key={item.id}>
           {item.image&&<img src={item.image} alt="" loading="lazy"/>}<div><h3>{item.nombre}</h3>
-            {item.protocols?.length>0&&<div className="shop-content-tags">{item.protocols.map(protocol=><span key={protocol.id}>{protocol.title}</span>)}</div>}</div>
+            {item.protocols?.length>0&&<div className="shop-content-tags">{item.protocols.map(protocol=><a key={protocol.id} href={'/protocolos?protocolo='+encodeURIComponent(protocol.id)}>{protocol.title}</a>)}</div>}</div>
         </article>)}</div>
       </section>}
       {storeContent.protocols.length>0&&<section className="shop-editorial-section" id="protocolos">
         <div className="shop-editorial-heading"><div><span>Información de uso</span><h2>Protocolos</h2><p>Consulta los protocolos disponibles en el catálogo Dioxilife.</p></div><a className="shop-editorial-more" href="/protocolos">Ver todos</a></div>
         <div className="shop-editorial-grid">{storeContent.protocols.map(item=><article className="shop-editorial-card shop-protocol-card" key={item.id}>
           {item.image&&<img src={item.image} alt="" loading="lazy"/>}<div><h3>{item.titulo}</h3>
-            {item.products?.length>0?<div className="shop-related-products">{item.products.map(product=><button key={product.id} onClick={()=>detail(product.id)}>{product.name}</button>)}</div>:
-              <a className="shop-protocol-contact" href={'/protocolos?protocolo='+encodeURIComponent(item.id)}>Ver protocolo <ChevronRight size={15}/></a>}
+            {item.products?.length>0&&<div className="shop-related-products">{item.products.map(product=><button key={product.id} onClick={()=>detail(product.id)}>{product.name}</button>)}</div>}
+              <a className="shop-protocol-contact" href={'/protocolos?protocolo='+encodeURIComponent(item.id)}>Ver protocolo <ChevronRight size={15}/></a>
           </div>
         </article>)}</div>
       </section>}
@@ -360,7 +360,7 @@ export default function Storefront() {
       {!loading&&!error&&<ShoppingGuide whatsapp={whatsapp} hasAvailableProducts={products.some(product=>product.stock>0)}/>}
       <footer className="shop-footer shop-footer-rich"><div className="footer-brand"><img src="/icon.png" alt="" width="42" height="42"/>
         <div><b>Dioxilife Bolivia</b><small>Productos · Bolivia</small></div></div>
-        <div className="footer-links"><a href="#inicio">Inicio</a><a href="#catalogo">Productos</a><a href="/aplicaciones-cds">Aplicaciones</a><a href="/protocolos">Protocolos</a><a href="/resenas">Opiniones</a><a href="/sucursales">Sucursales</a></div>
+        <div className="footer-links">{navigation}</div>
       </footer>
     </main>
     {selected&&<ProductDetails key={selected.id} product={selected} saved={favorites.includes(selected.id)} whatsapp={whatsapp} onSave={()=>toggleFavorite(selected.id)}

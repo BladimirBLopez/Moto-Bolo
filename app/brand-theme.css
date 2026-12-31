@@ -95,7 +95,6 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
 }
 .shop-card-bottom button:hover:not(:disabled) { background: #e1dbfa; }
 .shop-footer b { color: var(--brand-blue); }
-.shop .shop-adult input { accent-color: var(--brand-magenta); }
 .shop-logo-rings { border-color: #D73DB955; }
 
 /* Full-page Dioxilife treatment: surfaces, discovery, product cards and order flow. */
@@ -286,8 +285,6 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
 .shop .shop-order-row { border-color: var(--shop-line); }
 .shop .shop-order-row small,.shop .shop-order-note,.shop .shop-message { color: var(--shop-muted); }
 .shop .shop-order-total { border-top: 1px solid var(--shop-line); color: var(--brand-blue); }
-.shop .shop-adult { color: var(--shop-ink); }
-.shop .shop-adult input { accent-color: var(--brand-magenta); }
 .shop .shop-empty { color: var(--shop-muted); }
 .shop .shop-demo-note { background: var(--brand-magenta); color: #fff; }
 
@@ -339,3 +336,84 @@ html[data-admin-theme=dark] .shell .hero {
   .shop .shop-hero-logo-panel{width:min(72%,300px);padding:10px 13px 8px;border-radius:16px}
   .shop .shop-hero-logo-panel img{width:100%}
 }
+
+.shop .shop-header {
+  position:sticky; top:0; background:#f8f6fff5; border-bottom:1px solid #ece8f5;
+  backdrop-filter:blur(14px);
+}
+.shop .shop-nav a {color:#49435f}
+.shop .shop-nav a:hover,.shop .shop-nav a:focus-visible {
+  color:#ad197f; text-decoration:underline; text-underline-offset:6px;
+}
+.shop .shop-distributor-link {background:#b92096;color:white;border-radius:99px;padding:11px 16px}
+.shop .shop-hero {background:linear-gradient(115deg,#bc289e,#280f9e)}
+.shop .shop-hero-cta {background:white;color:#ab187d;border-radius:99px}
+.shop .shop-hero-cta:hover {background:#fce7f6;color:#801367}
+.shop :is(#inicio,#productos,#catalogo,#resenas,#sucursales) {scroll-margin-top:110px}
+.dio-shortcuts {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:22px 0}
+.dio-shortcuts a {
+  display:flex;align-items:center;gap:10px;padding:16px 12px;border-radius:18px;
+  text-decoration:none;color:#241c50;box-shadow:0 3px 8px #29165708;
+}
+.dio-shortcuts a:is(:hover,:focus-visible) {box-shadow:inset 0 0 0 2px #7c49c6}
+.dio-shortcuts .section-symbol {background:white;border-radius:13px;width:40px;height:40px;display:grid;place-items:center;flex:none;color:#432e82}
+.dio-shortcuts strong,.dio-shortcuts small {display:block;line-height:1.35}
+.dio-shortcuts strong {font-size:14px}
+.dio-shortcuts small {font-size:12px;color:#59536b;margin-top:3px}
+.dio-shortcuts a>svg {margin-left:auto;flex:none}
+@media(min-width:851px) {
+  .shop .shop-header-inner {gap:12px;flex-wrap:wrap;padding:10px 0}
+  .shop .shop-header .shop-nav {gap:14px}
+  .shop .shop-header .shop-nav a {display:inline-flex}
+  .shop .shop-header-search {min-width:150px;flex:1}
+}
+@media(min-width:851px) and (max-width:1240px) {
+  .shop .shop-header .shop-nav {order:5;flex-basis:100%;justify-content:center}
+  .shop :is(#inicio,#productos,#catalogo,#resenas,#sucursales) {scroll-margin-top:145px}
+}
+@media(max-width:1080px) {
+  .dio-shortcuts {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  .dio-shortcuts {grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+  .dio-shortcuts a {padding:12px 9px;gap:7px;border-radius:14px}
+  .dio-shortcuts a:last-child {grid-column:1/-1}
+  .dio-shortcuts .section-symbol {width:32px;height:32px;border-radius:10px}
+  .dio-shortcuts strong {font-size:13px}
+  .dio-shortcuts small {font-size:11px}
+  .dio-shortcuts a>svg {display:none}
+}
+.shell .sidebar {background:#10182d}
+.shell .sidebar .brand-mark {background:white;border-radius:12px}
+.shell .sidebar .nav-label {color:#acb5ce;letter-spacing:.12em;text-transform:uppercase}
+.shell .sidebar nav button {color:#c4cbe0}
+.shell .sidebar nav button:hover {background:#ffffff15;color:white}
+.shell .sidebar nav button.active {background:white;color:#10182d;border-color:white}
+.shell .sidebar .dio-count {
+  margin-left:auto;min-width:21px;padding:3px 6px;border-radius:99px;
+  font-size:11px;background:#bf208e;color:white;text-align:center;
+}
+.shell .finder-launch,.shell .module-finder button,.shell .module-finder form {
+  display:flex;align-items:center;gap:10px;color:var(--ink);background:var(--surface);border:0;
+}
+.shell .finder-launch {margin-left:auto;white-space:nowrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--muted)}
+.finder-launch kbd {background:var(--surface-alt);padding:2px 5px;border-radius:4px;font-size:11px;font-weight:600}
+.shop .public-content-page .public-branch-card a {display:inline-flex;align-items:center;gap:6px;border-color:#ddd6ef}
+.shop .public-content-page .public-branch-card a:has(svg) {background:#f4f1ff;min-height:42px}
+.shop .public-content-page .public-branch-card a:has(svg):hover {background:#412390;color:white}
+.shop .public-branch-card div:empty {display:none}
+.public-app-filter-row a {padding:11px 16px;border-radius:24px;color:#4c4267;background:white;border:1px solid #dfdbed;font-size:14px;font-weight:600;text-decoration:none}
+.public-app-filter-row a[aria-current]{background:#422098;color:white;border-color:#422098}
+.shell .topbar .top-date {margin-left:0}
+.shell .module-finder {margin:auto;padding:0;width:min(510px,94vw);border:none;border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px #080e2840}
+.module-finder::backdrop {background:#0f163d80;backdrop-filter:blur(4px)}
+.shell .module-finder form {padding:12px 18px;border-bottom:1px solid var(--line)}
+.shell .module-finder input {flex:1;min-width:0;background:transparent;color:inherit;font-size:16px;border:none;box-shadow:none}
+.module-finder .finder-list {padding:8px;max-height:55dvh;overflow:auto}
+.shell .module-finder button {padding:12px;border-radius:10px;font-weight:600}
+.shell .finder-list button {width:100%;text-align:left}
+.finder-list small {margin-left:auto;color:var(--muted)}
+.shell .module-finder button:is(:hover,:focus-visible,[aria-current]) {color:var(--accent-ink);background:var(--accent-soft)}
+@media(max-width:1350px){.shell .topbar .top-date{display:none}}
+@media(max-width:1100px){.finder-launch span,.finder-launch kbd{display:none}}
+@media(max-width:650px){.shell .topbar .crumb{display:none}.shell .finder-launch{padding:9px}}

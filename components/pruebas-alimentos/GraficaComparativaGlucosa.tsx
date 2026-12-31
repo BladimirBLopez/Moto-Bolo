@@ -26,6 +26,7 @@ type Propiedades = {
   filas: readonly FilaComparacionGlucosa[];
   mensajeVacio?: string;
   nivelTitulo?: 2 | 3;
+  mostrarDetalle?: boolean;
 };
 
 function numero(valor: number): string {
@@ -45,6 +46,7 @@ export default function GraficaComparativaGlucosa({
   filas,
   mensajeVacio = "Todavía no hay mediciones completas.",
   nivelTitulo = 2,
+  mostrarDetalle = true,
 }: Propiedades) {
   const Titulo = nivelTitulo === 2 ? "h2" : "h3";
 
@@ -201,7 +203,7 @@ export default function GraficaComparativaGlucosa({
             </div>
           </div>
 
-          <div className="mt-5 space-y-2">
+          {mostrarDetalle && <div className="mt-5 space-y-2">
             <h4 className="text-sm font-bold text-slate-900">
               Detalle de las mediciones
             </h4>
@@ -265,7 +267,7 @@ export default function GraficaComparativaGlucosa({
                 </div>
               </article>
             ))}
-          </div>
+          </div>}
         </>
       )}
 

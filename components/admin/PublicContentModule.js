@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 const configs = {
   applications: {
-    title: 'Aplicaciones CDS', description: 'Registros de aplicaciones vinculados al catálogo Dioxilife.',
+    title: 'Aplicaciones CDS', description: 'Gestiona las aplicaciones vinculadas al catálogo.',
     fields: [
       { name: 'name', label: 'Nombre', required: true },
       { name: 'description', label: 'Descripción', multiline: true },
@@ -14,7 +14,7 @@ const configs = {
     detail: item => item.description || item.treatment || 'Sin descripción registrada.',
   },
   protocols: {
-    title: 'Protocolos', description: 'Protocolos existentes en Dioxilife. Los nuevos registros se guardan como borrador.',
+    title: 'Protocolos', description: 'Los protocolos nuevos se guardan como borrador para su revisión.',
     fields: [
       { name: 'title', label: 'Título', required: true },
       { name: 'content', label: 'Contenido', required: true, multiline: true },
@@ -24,7 +24,7 @@ const configs = {
     detail: item => item.content || 'Sin contenido registrado.',
   },
   branches: {
-    title: 'Sucursales', description: 'Puntos de atención de Dioxilife; los registros nuevos quedan como borrador.',
+    title: 'Sucursales', description: 'Gestiona los puntos de atención y sus datos de contacto.',
     fields: [
       { name: 'department', label: 'Departamento', required: true, select: [
         ['LA_PAZ','La Paz'],['SANTA_CRUZ','Santa Cruz'],['COCHABAMBA','Cochabamba'],['ORURO','Oruro'],['POTOSI','Potosí'],['CHUQUISACA','Chuquisaca'],['TARIJA','Tarija'],['BENI','Beni'],['PANDO','Pando'],
@@ -79,7 +79,7 @@ export default function PublicContentModule({ type }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No se pudo guardar.');
       form.reset(); setShowForm(false);
-      setNotice('Guardado como borrador en el registro de Dioxilife.');
+      setNotice('Borrador guardado.');
       await refresh();
     } catch (requestError) {
       setError(requestError.message || 'No se pudo conectar con el servidor.');
@@ -89,7 +89,7 @@ export default function PublicContentModule({ type }) {
   async function setActive(item, active) {
     const label = config.summary(item) || 'este registro';
     const verb = active ? 'activar' : 'desactivar';
-    if (!window.confirm(`¿${verb[0].toUpperCase() + verb.slice(1)} “${label}”? El registro se conservará en Dioxilife.`)) return;
+    if (!window.confirm(`¿${verb[0].toUpperCase() + verb.slice(1)} “${label}”? Se conservarán los datos del registro.`)) return;
     setError(''); setNotice('');
     try {
       const response = await fetch('/api/admin/public-content', {
@@ -98,7 +98,7 @@ export default function PublicContentModule({ type }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No se pudo desactivar.');
-      setNotice(`Registro ${active ? 'activado' : 'desactivado'} en la base de Dioxilife.`);
+      setNotice(`Registro ${active ? 'activado' : 'desactivado'}.`);
       await refresh();
     } catch (requestError) {
       setError(requestError.message || 'No se pudo conectar con el servidor.');
@@ -107,7 +107,7 @@ export default function PublicContentModule({ type }) {
 
   if (!config) return null;
   return <>
-    <div className="page-head"><div><div className="kicker">TIENDA WEB</div><h1>{config.title}</h1><p>{config.description}</p></div>
+    <div className="page-head"><div><h1>{config.title}</h1><p>{config.description}</p></div>
       <button className="primary" onClick={() => { setShowForm(value => !value); setError(''); }}>{showForm ? 'Cerrar formulario' : 'Nuevo borrador'}</button></div>
     {error && <div className="error" role="alert">{error}</div>}
     {notice && <div className="notice" role="status">{notice}</div>}

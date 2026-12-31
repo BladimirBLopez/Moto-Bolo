@@ -1,4 +1,34 @@
 /* Capa visual SaaS para el espacio administrativo. */
+.dio-overview {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 18px}
+.shell .dio-overview button {
+  display:flex;align-items:center;text-align:left;gap:12px;min-width:0;
+  padding:18px 14px;background:var(--surface);border:1px solid var(--line);
+  border-radius:16px;color:var(--ink);font-size:13px;font-weight:600;
+}
+.shell .dio-overview button:is(:hover,:focus-visible){border-color:var(--accent);box-shadow:var(--shadow)}
+.dio-overview i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#d7f7ee;color:#086855}
+.dio-overview button:nth-child(2) i{background:#fce7f6;color:#97216f}
+.dio-overview button:nth-child(3) i{background:#eae6ff;color:#43289f}
+.dio-overview button>svg{margin-left:auto;flex:none;color:var(--muted)}
+.dio-overview strong{display:block;margin:5px 0;font-size:clamp(18px,1.6vw,24px);overflow-wrap:anywhere}
+.dio-overview small{font-size:12px;color:var(--muted);font-weight:450}
+@media(max-width:1100px){.dio-overview{grid-template-columns:1fr;gap:8px}.shell .dio-overview button{padding:12px}.dio-overview strong{display:inline;margin-left:9px;font-size:16px}.dio-overview small{display:block;margin-top:4px}}
+.shell .work-queue {min-width:0}
+.shell .work-queue button {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+  align-items:center;gap:10px;width:100%;padding:14px 6px;
+  background:transparent;color:var(--ink);text-align:left;border:none;
+  border-top:1px solid var(--line);font-size:13px;font-weight:650;
+}
+.shell .work-queue button:is(:hover,:focus-visible){background:var(--surface-alt)}
+.work-queue .queue-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px}
+.work-queue .orders{background:#e9e6ff;color:#4c32b4}
+.work-queue .out{background:#ffe6ee;color:#a22150}
+.work-queue .restock{background:#fff0cf;color:#905306}
+.work-queue .queue-label{min-width:0}
+.work-queue small{display:block;margin-top:4px;font-size:12px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.work-queue strong{font-size:19px;font-variant-numeric:tabular-nums}
+.work-queue p{display:flex;align-items:center;gap:8px;color:var(--accent-ink)}
 .shell {
   --paper: #e5edf0;
   --surface: #ffffff;

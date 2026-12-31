@@ -1,31 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Navigation, Phone } from 'lucide-react';
+import { DirectoryHeader, DirectorySearch, normalize, useDirectory } from './PublicDirectory';
 
 export default function PublicBranches() {
-  const [branches, setBranches] = useState([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let active = true;
-    fetch('/api/store/content', { cache: 'no-store' }).then(async response => {
-      if (!response.ok) throw new Error('No se pudieron cargar las sucursales.');
-      return response.json();
-    }).then(data => { if (active) setBranches(Array.isArray(data.branches) ? data.branches : []); })
-      .catch(() => {}).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+  const {items:branches,feedback} = useDirectory('branches');
+  const [query,setQuery] = useState('');
+  const visible = branches.filter(branch=>normalize([branch.departamento,branch.nombre,branch.direccion].join(' ')).includes(normalize(query)));
 
   return <main className="public-content-page">
-    <a className="public-back-link" href="/">← Volver a la tienda</a>
-    <header className="public-page-heading"><span>Dioxilife Bolivia</span><h1>Sucursales</h1>
-      <p>Encuentra los puntos de atención y sus datos públicos de contacto.</p>
-    </header>
-    {loading?<p className="public-empty">Cargando sucursales…</p>:!branches.length?<p className="public-empty">No hay sucursales publicadas.</p>:
-      <div className="public-branch-grid">{branches.map(branch=><article className="public-branch-card" key={branch.id}>
-        <span>{branch.departamento}</span><h2>{branch.nombre||branch.departamento}</h2>
+    <DirectoryHeader section="branches"/>
+    <DirectorySearch query={query} onChange={setQuery} placeholder="Buscar por ciudad, zona o dirección"/>
+    {feedback || (!branches.length?<p className="public-empty">No hay sucursales publicadas.</p>:
+      !visible.length?<p className="public-empty" role="status">Sin coincidencias. <button onClick={()=>setQuery('')}>Ver todas</button></p>:
+      <div className="public-branch-grid">{visible.map(branch=><article className="public-branch-card" key={branch.id}>
+        {branch.nombre&&normalize(branch.nombre)!==normalize(branch.departamento)&&<span>{branch.departamento}</span>}<h2>{branch.nombre||branch.departamento}</h2>
         {branch.direccion&&<p>{branch.direccion}</p>}
-        <div>{branch.telefono&&<a href={'tel:'+branch.telefono}>{branch.telefono}</a>}{branch.maps&&<a href={branch.maps} target="_blank" rel="noreferrer">Abrir mapa</a>}
+        <div>{branch.maps&&<a href={branch.maps} target="_blank" rel="noreferrer"><Navigation size={15}/>Cómo llegar</a>}{branch.telefono&&<a href={'tel:'+branch.telefono}><Phone size={15}/>{branch.telefono}</a>}</div>
+        <div>
           {branch.facebook&&<a href={branch.facebook} target="_blank" rel="noreferrer">Facebook</a>}{branch.instagram&&<a href={branch.instagram} target="_blank" rel="noreferrer">Instagram</a>}{branch.tiktok&&<a href={branch.tiktok} target="_blank" rel="noreferrer">TikTok</a>}</div>
-      </article>)}</div>}
+      </article>)}</div>)}
   </main>;
 }

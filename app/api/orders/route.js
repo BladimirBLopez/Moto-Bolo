@@ -5,7 +5,7 @@ export async function POST(req) {
   if(!process.env.DATABASE_URL)return Response.json({error:'Modo demostración.'},{status:400});
   try {
     const body=await req.json();
-    if(typeof body.requestId!=='string'||!body.requestId||body.requestId.length>100||body.adult!==true||!Array.isArray(body.items)||!body.items.length)
+    if(typeof body.requestId!=='string'||!body.requestId||body.requestId.length>100||!Array.isArray(body.items)||!body.items.length)
       return Response.json({error:'Revisa el pedido.'},{status:400});
     const items=body.items.map(i=>({productId:Number(i.productId),qty:Number(i.qty)}));
     if(items.some(i=>!Number.isInteger(i.productId)||!Number.isInteger(i.qty)||i.qty<1))
@@ -19,6 +19,7 @@ export async function POST(req) {
       const [check]=await sql`SELECT mb_order_allow(${visitor},${body.requestId}) AS ok`;
       if(!check.ok)return Response.json({error:'Recibimos varios pedidos seguidos. Espera 10 minutos e inténtalo de nuevo.'},{status:429});
     }
+    // Compatibility flag required by older mb_business_apply installations, not customer data.
     const action={type:'order',requestId:body.requestId,customer:'Cliente web',phone:'',adult:true,items};
     const rows=await sql`SELECT mb_business_apply(${JSON.stringify(action)}::jsonb) AS result`;
     const orderId=rows[0].result.orderId;

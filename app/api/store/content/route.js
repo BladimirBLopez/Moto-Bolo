@@ -1,4 +1,5 @@
 import { getDb } from '../../../../lib/db.js';
+import { readPublicProtocols } from '../../../../lib/readPublicProtocols';
 import { uniquePublicProtocolLabels } from '../../../../lib/publicContent';
 
 export const dynamic = 'force-dynamic';
@@ -21,21 +22,7 @@ export async function GET() {
             WHERE ap."aplicacionId" = a.id
           ) rel ON true
           WHERE a.activo ORDER BY a."createdAt" DESC LIMIT 4`,
-      sql`SELECT p.id, p.titulo, p."imagenUrl" AS image,
-                 COALESCE(rel.products, '[]'::json) AS products
-          FROM "Protocolo" p
-          LEFT JOIN LATERAL (
-            SELECT json_agg(json_build_object('id', linked.id, 'name', linked.name)) AS products
-            FROM (
-              SELECT DISTINCT mp.id, mp.name FROM "Producto" product
-              JOIN mb_products mp ON mp.source_product_id = product.id
-              WHERE product.activo AND (product.id = p."productoId" OR EXISTS (
-                SELECT 1 FROM "ProductoProtocolo" pp
-                WHERE pp."productoId" = product.id AND pp."protocoloId" = p.id
-              ))
-            ) linked
-          ) rel ON true
-          WHERE p.activo ORDER BY p."createdAt" DESC LIMIT 3`,
+      readPublicProtocols(sql),
       sql`SELECT r.id, r."nombreCliente" AS name, r.calificacion AS rating, r.comentario AS comment,
                  r."tiempoUso" AS "timeUsed", r.tipo::text AS type, mp.name AS "productName", a.nombre AS "applicationName"
           FROM "Resena" r
@@ -54,7 +41,7 @@ export async function GET() {
       ...item,
       protocols: uniquePublicProtocolLabels(item.protocols || [], 'title'),
     }));
-    const publicProtocols = uniquePublicProtocolLabels(protocols);
+    const publicProtocols = protocols.slice(0,3).map(({id,titulo,image,products})=>({id,titulo,image,products}));
     const departmentNames = { LA_PAZ: 'La Paz', SANTA_CRUZ: 'Santa Cruz', COCHABAMBA: 'Cochabamba', ORURO: 'Oruro', POTOSI: 'Potosí', CHUQUISACA: 'Chuquisaca', TARIJA: 'Tarija', BENI: 'Beni', PANDO: 'Pando' };
     const publicBranches = branches.map(item => ({ ...item, departamento: departmentNames[item.departamento] || item.departamento }));
     return Response.json({ applications: publicApplications, protocols: publicProtocols, reviews, branches: publicBranches }, { headers });
