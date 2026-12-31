@@ -15,33 +15,33 @@
 @media (max-width: 800px) { .login-card .mobile-brand { display: none; } }
 
 /* Dioxilife Bolivia identity across the full login screen. */
-.login-page { --login-forest: #1b1254; --login-forest-deep: #28156f; --login-gold: #d414a8; background: #f8f6fc; color: #211b3b; }
+.login-page { --login-forest: #1b1254; --login-forest-deep: #28156f; --login-gold: #D73DB9; background: #f8f6fc; color: #211b3b; }
 .login-showcase { background: radial-gradient(circle at 78% 12%, #713695 0, transparent 40%), linear-gradient(145deg, var(--login-forest), var(--login-forest-deep)); }
 .login-showcase::before { background: repeating-radial-gradient(circle at 90% 50%, transparent 0 28px, #e6c7f027 29px 30px, transparent 31px 46px); }
-.showcase-glow-top { background: #d414a8; }
+.showcase-glow-top { background: #D73DB9; }
 .showcase-glow-bottom { background: #4f3bbe; }
 .login-brand-mark { background: #fff; box-shadow: 0 8px 20px #0c082344; }
 .login-brand strong { font-style: normal; letter-spacing: -.5px; }
 .login-brand small { color: #e3d5fb; }
-.login-eyebrow,.login-kicker { color: #d414a8; }
-.login-eyebrow i { background: #d414a8; }
+.login-eyebrow,.login-kicker { color: #D73DB9; }
+.login-eyebrow i { background: #D73DB9; }
 .showcase-message h1 em { color: #ff8fd8; }
 .showcase-message p { color: #e7e0f8; }
 .showcase-footer { color: #d9d0ee; }
-.login-heading h2 { color: #2916a3; }
+.login-heading h2 { color: #280F9E; }
 .login-heading p,.login-note { color: #655f78; }
 .login-form label { color: #30294b; }
 .login-input-wrap input { border-color: #e3ddf0; color: #211b3b; }
-.login-input-wrap input:focus { border-color: #a99be4; box-shadow: 0 0 0 4px #2916a314; }
+.login-input-wrap input:focus { border-color: #a99be4; box-shadow: 0 0 0 4px #280F9E14; }
 .login-input-wrap svg,.password-toggle { color: #756b98; }
-.password-toggle:hover { background: #eeeafd; color: #2916a3; }
-.login-submit { background: #2916a3; border-color: #21127f; color: #fff; box-shadow: 0 6px 14px #2916a333; }
-.login-submit:hover:not(:disabled) { background: #d414a8; }
-.login-card::before { background: #d414a8 !important; }
-.login-note .shield-icon { background: #eeeafd; color: #2916a3; }
-.status-dot { background: #d414a8; box-shadow: 0 0 0 4px #d414a822; }
-.mobile-brand strong { color: #2916a3; }
-.mobile-brand small { color: #d414a8; }
+.password-toggle:hover { background: #EFEDFA; color: #280F9E; }
+.login-submit { background: #280F9E; border-color: #21127f; color: #fff; box-shadow: 0 6px 14px #280F9E33; }
+.login-submit:hover:not(:disabled) { background: #D73DB9; }
+.login-card::before { background: #D73DB9 !important; }
+.login-note .shield-icon { background: #EFEDFA; color: #280F9E; }
+.status-dot { background: #D73DB9; box-shadow: 0 0 0 4px #D73DB922; }
+.mobile-brand strong { color: #280F9E; }
+.mobile-brand small { color: #D73DB9; }
 .login-copyright { color: #89839b; }
 @media (max-width: 800px) {
   .login-page { background: #f8f6fc; }

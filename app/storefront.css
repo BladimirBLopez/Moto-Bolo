@@ -108,31 +108,3 @@
   .shop-availability{top:7px;left:7px;font-size:9px;padding:4px 6px}.shop-footer{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){.shop-card{transition:none}.shop-card:hover{transform:none}}
-
-/* Identidad de la marca MotoBolo */
-.shop{--shop-bg:#f5f6ef;--shop-paper:#fffef8;--shop-ink:#1f3024;--shop-muted:#586758;--shop-line:#dbe2d3;--shop-accent:#cf5a12;--shop-gold:#e6bb67}
-.shop-strip{background:#102c19;color:#e6d7a8}
-.shop-brand-mark img{display:block;width:58px;height:58px;object-fit:contain}
-.shop-brand b{font-family:"Segoe UI",Arial,sans-serif;font-style:italic;font-size:27px;font-weight:850;letter-spacing:-1.2px;color:#164322}
-.shop-brand small{color:#9b591c;letter-spacing:2.3px}
-.shop-cart-button,.shop-filters button.selected{background:#164524;border-color:#164524;color:#fff8e5}
-.shop-cart-button b{background:#efb34c;color:#183320}
-.shop-hero{background:radial-gradient(ellipse at 76% 48%,#347440 0%,#164725 30%,#0e3019 65%,#102719 100%);border-color:#37643c;box-shadow:0 12px 28px #14371a20}
-.shop-hero:before{border-color:#e0b75a38}
-.shop-hero h1 em,.shop-eyebrow{color:#f2c66e}
-.shop-hero p{color:#d7e4d1}
-.shop-hero-cta,.shop-send{background:#f2a52e;color:#18301b;border-color:#f8c15c}
-.shop-hero-cta:hover,.shop-send:hover{background:#ffc05b}
-.shop-eyebrow.dark,.shop-card-meta{color:#8b501c}
-.shop-hero-art{width:49%;overflow:hidden;isolation:isolate}
-.shop-logo-rings{position:absolute;width:min(85%,420px);aspect-ratio:1;border:1px solid #e8c46b47;border-radius:50%;box-shadow:0 0 0 14px #b8d78a0b,0 0 0 15px #e8c46b27,0 0 0 32px #b8d78a0a,0 0 0 33px #e8c46b18;z-index:-1}
-.shop-hero-logo{display:block;width:min(66%,320px);height:auto;max-height:350px;object-fit:contain;filter:drop-shadow(0 10px 18px #081d10a0)}
-.shop-card-bottom button{background:#e9f1dc;border-color:#b5c79e;color:#24502c}
-.shop-card-bottom button:hover:not(:disabled){background:#d9e9c5}
-.shop-footer b{color:#174423}
-@media(max-width:1050px){.shop-hero-art{width:48%}.shop-hero-logo{width:min(75%,285px)}}
-@media(max-width:700px){
- .shop-brand-mark img{width:43px;height:43px}.shop-brand b{font-size:22px}
- .shop-hero-art{width:100%;height:200px}.shop-hero-logo{width:165px;height:165px}
- .shop-logo-rings{width:190px}
-}

@@ -105,35 +105,6 @@ label input,label select{display:block;width:100%;margin-top:6px;padding:10px;bo
 .admin-store-link{display:block;color:#e7c477;text-decoration:none;font-size:13px;font-weight:650;margin-bottom:18px}.admin-store-link:hover{text-decoration:underline}
 .admin-view-store{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;text-decoration:none;color:#725018;background:#f8ebcc;border:1px solid #dfc68f;border-radius:8px;padding:8px 11px;font-size:13px;font-weight:700}.admin-view-store:hover{background:#f1dfb4}@media(max-width:600px){.topbar .admin-view-store{margin-left:auto;padding:7px 9px}.topbar .top-avatar{display:none}.topbar .top-date{display:none}}
 
-/* Identidad compartida con la tienda */
-.shell{--dark:#2e2027;--ink:#302725;--muted:#70645b;--line:#e3dbd0;--paper:#f7f4ee;background:var(--paper)}
-.shell .sidebar{background:var(--dark)}
-.shell .brand-mark{background:transparent;box-shadow:none;color:#dfbb7f;width:43px;height:47px}
-.shell .brand strong{font-family:Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:1px}
-.shell .brand{border-color:#49343c}
-.shell nav button.active{background:#49323b;color:#f1cf94}
-.shell nav button:hover{background:#402d35}
-.shell .hero{background:linear-gradient(110deg,#302129 0%,#3e2930 58%,#63432f 100%);border-color:#614b40}
-.shell .hero h1{font-weight:400;letter-spacing:-1.5px}
-.shell .metric,.shell .card{background:#fffdf8}
-.shell .primary{background:#d8b476;border-color:#bd9657;color:#30231e}
-.shell .primary:hover:not(:disabled){background:#e2c18a}
-.shell .kicker{color:#865d31}
-
-/* Identidad de la marca MotoBolo */
-.shell{--dark:#102c19;--ink:#203225;--muted:#5d6c5e;--line:#dbe2d3;--paper:#f5f6ef}
-.shell .sidebar{background:#102c19}
-.shell .brand-mark img{display:block;width:44px;height:44px;object-fit:contain}
-.shell .brand strong{font-family:"Segoe UI",Arial,sans-serif;font-style:italic;font-weight:850;letter-spacing:-.5px}
-.shell .brand{border-color:#31533a}
-.shell nav button.active{background:#2a4d2f;color:#f5c86b}
-.shell nav button:hover{background:#25442b}
-.shell .hero{background:radial-gradient(ellipse at 85% 50%,#347440,#164725 42%,#102c19 100%);border-color:#37643c}
-.shell .hero-copy{max-width:72%}
-.shell .primary{background:#efaa38;border-color:#d98c20;color:#18301b}
-.shell .primary:hover:not(:disabled){background:#f6bc57}
-.shell .kicker{color:#80551c}
-
 .business-stack{display:grid;gap:16px;margin-top:16px}
 .business-form,.business-list{margin-top:16px}
 .business-stack .business-form,.business-stack .business-list{margin-top:0}

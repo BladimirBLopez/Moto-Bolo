@@ -1,4 +1,5 @@
 'use client';
+import { normalizeBoliviaPhone } from '../lib/whatsapp';
 import { PAYMENTS } from '../lib/payments.js';
 import { useEffect, useRef, useState } from 'react';
 import ReserveFund from './ReserveFund';
@@ -365,7 +366,7 @@ function SupplierCard({supplier,products,supplierProducts,act,busy}) {
   const [productId,setProductId]=useState(products[0]?.id||0),[editOpen,setEditOpen]=useState(false),[catalogOpen,setCatalogOpen]=useState(false);
   const relation=supplierProducts.find(x=>x.supplierId===supplier.id&&x.productId===productId);
   const product=products.find(x=>x.id===productId);
-  const phone=String(supplier.whatsapp||supplier.phone||'').replace(/\D/g,'');
+  const phone=normalizeBoliviaPhone(supplier.whatsapp||supplier.phone);
   const linked=supplierProducts.filter(x=>x.supplierId===supplier.id);
   const reorder=linked.map(x=>({link:x,product:products.find(p=>p.id===x.productId)})).filter(x=>x.product&&x.product.stock<=x.product.min).map(x=>({...x,qty:Math.max(0,(x.product.target||x.product.min*2)-x.product.stock)}));
   const orderTotal=reorder.reduce((sum,x)=>sum+x.qty*Number(x.link.cost||0),0);

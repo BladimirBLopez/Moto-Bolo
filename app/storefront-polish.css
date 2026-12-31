@@ -8,8 +8,8 @@
 }
 .shop .shop-nav{gap:clamp(12px,1.6vw,24px);white-space:nowrap}
 .shop .shop-nav a{font-size:13px;font-weight:600;color:#405747}
-.shop .shop-nav a:hover{color:#d414a8}
-.shop .shop-distributor-link{flex:none;border-radius:11px;background:#d414a8;padding:10px 13px;color:#fff;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}
+.shop .shop-nav a:hover{color:#D73DB9}
+.shop .shop-distributor-link{flex:none;border-radius:11px;background:#D73DB9;padding:10px 13px;color:#fff;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}
 .shop .shop-menu-toggle{display:none;border:0;background:transparent;color:#17482e;padding:8px}
 .shop .shop-mobile-menu{display:none}
 .shop .shop-header-search{
@@ -67,7 +67,7 @@
   .shop .shop-mobile-menu{display:flex;position:sticky;top:68px;z-index:19;flex-direction:column;max-height:0;overflow:hidden;visibility:hidden;pointer-events:none;background:#fff;box-shadow:0 8px 16px #102b1712;transition:max-height .25s ease,visibility 0s linear .25s}
   .shop .shop-mobile-menu.is-open{max-height:440px;visibility:visible;pointer-events:auto;border-bottom:1px solid var(--shop-line);transition:max-height .25s ease,visibility 0s}
   .shop .shop-mobile-menu a{margin:0 10px;padding:13px 12px;border-bottom:1px solid #edf1ec;color:#263c2d;text-decoration:none;font-size:14px;font-weight:600}
-  .shop .shop-mobile-menu .mobile-distributor{margin-top:8px;margin-bottom:10px;border:0;border-radius:10px;background:#d414a8;color:white;text-align:center}
+  .shop .shop-mobile-menu .mobile-distributor{margin-top:8px;margin-bottom:10px;border:0;border-radius:10px;background:#D73DB9;color:white;text-align:center}
   .shop .shop-main{padding-top:16px}
 }
 @media(prefers-reduced-motion:reduce){

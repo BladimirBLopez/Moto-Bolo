@@ -1,7 +1,7 @@
 import { createEmployee } from '../../../lib/employeeCreate';
 import { hashPassword } from '../../../lib/password';
 import { requireAdmin } from '../../../lib/auth';
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../lib/db.js';
 import { productEditValues, insertProduct, updateProduct } from '../../../lib/productEdit';
 import { catalogProductFields } from '../../../lib/catalog';
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ async function handle(req,action) {
     ? Response.json({error:'Configura DATABASE_URL para usar Neon.'},{status:400,headers})
     : Response.json({mode:'demo'},{headers});
   try {
-    const sql=neon(process.env.DATABASE_URL);
+    const sql=getDb();
     const [ready]=await sql`SELECT to_regprocedure('mb_business_state()') IS NOT NULL AS business,
       to_regprocedure('mb_employee_state()') IS NOT NULL AS staff,
       to_regprocedure('mb_commerce_state()') IS NOT NULL AS commerce,
@@ -86,7 +86,8 @@ async function handle(req,action) {
         if(!Number.isInteger(stock)||stock<0||stock>2147483647||typeof key!=='string'||!key||key.length>100)
           return Response.json({error:'Datos inválidos.'},{status:400,headers});
         let p;try{p=productEditValues(body.product);}catch{return Response.json({error:'Datos inválidos.'},{status:400,headers});}
-        await insertProduct(sql,p,stock,key);
+        const [created]=await insertProduct(sql,p,stock,key);
+        result.productId=created?.result?.id||null;
       } else if(body.type==='productEdit'){
         if(!ready.business||!ready.content)return Response.json({error:'Faltan las migraciones de catálogo.'},{status:503,headers});
         const id=Number(body.productId),key=body.requestId;
@@ -94,7 +95,7 @@ async function handle(req,action) {
           return Response.json({error:'Datos inválidos.'},{status:400,headers});
         let p;try{p=productEditValues(body.product);}catch{return Response.json({error:'Datos inválidos.'},{status:400,headers});}
         const [edit]=await updateProduct(sql,p,id,key);
-        if(!edit.found)return Response.json({error:'Producto inexistente.'},{status:400,headers});
+        if(edit?.result?.found===false||edit?.found===false)return Response.json({error:'Producto inexistente.'},{status:400,headers});
       } else if(['bannerSave','bannerActive'].includes(body.type)) {
         if(!ready.banners)return Response.json({error:'Ejecuta db/006_banners.sql en Neon.'},{status:503,headers});
         const rows=await sql`SELECT mb_banner_apply(${JSON.stringify(body)}::jsonb) AS result`;
@@ -127,70 +128,87 @@ async function handle(req,action) {
       // Se guarda después de que la alerta y la meta se validaron sin errores.
       if(['inventorySettings','product','productEdit'].includes(body.type)&&ready.boxes&&body.box!==undefined) {
         const id=body.type==='product'
-          ?(await sql`SELECT id FROM mb_products WHERE name=${body.product.name} ORDER BY id DESC LIMIT 1`)[0]?.id
+          ?(result.productId||(await sql`SELECT id FROM mb_products WHERE name=${body.product.name} ORDER BY id DESC LIMIT 1`)[0]?.id)
           :Number(body.productId);
         if(id&&box)await sql`INSERT INTO mb_product_boxes(product_id,units) VALUES(${id},${box}) ON CONFLICT(product_id) DO UPDATE SET units=EXCLUDED.units`;
         else await sql`DELETE FROM mb_product_boxes WHERE product_id=${id}`;
       }
     }
     if(!action&&ready.daily_operations)await sql`SELECT mb_daily_operations_run()`;
-    const rows=await sql`SELECT mb_state() AS data`;
+    const [rows,hiddenRows]=await Promise.all([
+      sql`SELECT mb_state() AS data`,
+      sql`SELECT id FROM mb_products p WHERE to_jsonb(p)->>'active'='false'`
+    ]);
     const data=rows[0].data;
-    const hidden=new Set((await sql`SELECT id FROM mb_products p WHERE to_jsonb(p)->>'active'='false'`).map(p=>p.id));
+    const hidden=new Set(hiddenRows.map(p=>p.id));
     data.products=data.products.filter(p=>!hidden.has(p.id));
+    const [businessRows,reportingRows,boxRows,voidRows,investmentRows,supplierOrderRows,capitalRows,staffRows,userRows,commerceRows,contentRows,bannerRows,settingsRows]=await Promise.all([
+      ready.business?sql`SELECT mb_business_state() AS data`:Promise.resolve([]),
+      ready.reporting?sql`SELECT mb_reporting_state() AS data`:Promise.resolve([]),
+      ready.boxes?sql`SELECT product_id,units FROM mb_product_boxes`:Promise.resolve([]),
+      ready.voids&&ready.business?sql`SELECT id,kind,detail,amount::float8 AS amount,reason,date FROM mb_voids ORDER BY id DESC LIMIT 50`:Promise.resolve([]),
+      ready.investments&&ready.business?sql`SELECT purchase_id FROM mb_investment_purchases`:Promise.resolve([]),
+      ready.supplier_orders?sql`SELECT mb_supplier_order_state() AS data`:Promise.resolve([]),
+      ready.capital?sql`SELECT mb_capital_state() AS data`:Promise.resolve([]),
+      ready.staff?sql`SELECT mb_employee_state() AS data`:Promise.resolve([]),
+      ready.staff?sql`SELECT employee_id,username,active FROM mb_users WHERE role='employee'`:Promise.resolve([]),
+      ready.commerce?sql`SELECT mb_commerce_state() AS data`:Promise.resolve([]),
+      ready.content?sql`SELECT mb_product_content_state() AS data`:Promise.resolve([]),
+      ready.banners?sql`SELECT mb_banner_state() AS data`:Promise.resolve([]),
+      ready.settings?sql`SELECT mb_store_settings_state() AS data`:Promise.resolve([])
+    ]);
     if(ready.business) {
-      const [b]=await sql`SELECT mb_business_state() AS data`;
-      data.business=b.data;data.products.forEach(p=>{p.barcode=data.business.barcodes[p.id]||'';});
+      data.business=businessRows[0].data;data.products.forEach(p=>{p.barcode=data.business.barcodes[p.id]||'';});
     }
     if(ready.reporting) {
-      const [r]=await sql`SELECT mb_reporting_state() AS data`;
+      const [r]=reportingRows;
       data.reporting=r.data;
       data.products.forEach(p=>{p.target=Number(r.data.targets?.[p.id]??Math.max(Number(p.min||0)*2,Number(p.stock||0)));});
       data.business.supplierProducts=r.data.supplierProducts;
       data.business.inventorySnapshots=r.data.inventorySnapshots;
     }
     if(ready.boxes) {
-      const boxes=new Map((await sql`SELECT product_id,units FROM mb_product_boxes`).map(r=>[r.product_id,r.units]));
+      const boxes=new Map(boxRows.map(r=>[r.product_id,r.units]));
       data.products.forEach(p=>{p.box=boxes.get(p.id)||0;});
     }
     if(ready.voids&&data.business) {
-      data.business.voids=await sql`SELECT id,kind,detail,amount::float8 AS amount,reason,date FROM mb_voids ORDER BY id DESC LIMIT 50`;
+      data.business.voids=voidRows;
     }
     if(ready.investments&&data.business) {
-      const marked=new Set((await sql`SELECT purchase_id FROM mb_investment_purchases`).map(r=>r.purchase_id));
+      const marked=new Set(investmentRows.map(r=>r.purchase_id));
       data.business.purchases.forEach(p=>{p.investment=marked.has(p.id);});
     }
     if(ready.supplier_orders) {
-      const [o]=await sql`SELECT mb_supplier_order_state() AS data`;
+      const [o]=supplierOrderRows;
       data.business.supplierOrders=o.data;
     } else data.business.supplierOrders=[];
     if(ready.capital) {
-      const [c]=await sql`SELECT mb_capital_state() AS data`;
+      const [c]=capitalRows;
       data.business.capital=c.data;
     } else data.business.capital={entries:[],contributions:0,withdrawals:0,netCapital:0};
     if(ready.staff) {
-      const [s]=await sql`SELECT mb_employee_state() AS data`;
+      const [s]=staffRows;
       data.staff=s.data;
-      const users=await sql`SELECT employee_id,username,active FROM mb_users WHERE role='employee'`;
+      const users=userRows;
       data.staff.employees.forEach(e=>{e.user=users.find(u=>u.employee_id===e.id)||null;});
       data.sales.forEach(s=>{s.employeeId=data.staff.saleEmployees[s.id]||null;});
     }
     if(ready.commerce) {
-      const [c]=await sql`SELECT mb_commerce_state() AS data`;
+      const [c]=commerceRows;
       data.commerce=c.data;
       data.sales.forEach(s=>{s.customerId=data.commerce.saleCustomers[s.id]||null;});
     }
     if(ready.content) {
-      const [c]=await sql`SELECT mb_product_content_state() AS data`;
+      const [c]=contentRows;
       data.products.forEach(p=>Object.assign(p,c.data[p.id]||{}));
       data.catalogContent=true;
     }
     if(ready.banners) {
-      const [b]=await sql`SELECT mb_banner_state() AS data`;
+      const [b]=bannerRows;
       data.banners=b.data;
     }
     if(ready.settings) {
-      const [s]=await sql`SELECT mb_store_settings_state() AS data`;
+      const [s]=settingsRows;
       data.paymentQr=s.data?.paymentQr||'';
     }
     return Response.json({mode:'neon',data,result},{headers});

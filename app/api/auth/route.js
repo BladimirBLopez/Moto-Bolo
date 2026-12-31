@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../lib/db.js';
 import { COOKIE, MAX_AGE, createSession, deleteSession, getUser, readToken } from '../../../lib/auth';
 import { verifyPassword } from '../../../lib/password';
 
@@ -27,7 +27,7 @@ export async function POST(req) {
     const { username, password } = await req.json();
     if (typeof username !== 'string' || typeof password !== 'string' || password.length > 200)
       return reply({ error: 'Datos inválidos.' }, 400);
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     // Cuenta el intento antes de comprobar la clave: 5 intentos y bloqueo de 15 minutos.
     const [user] = await sql`UPDATE mb_users SET
         failed_attempts = CASE WHEN locked_until <= now() THEN 1 ELSE failed_attempts + 1 END,

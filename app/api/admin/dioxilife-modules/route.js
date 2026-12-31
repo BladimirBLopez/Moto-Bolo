@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../../lib/db.js';
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { requireAdmin } from '../../../../lib/auth';
@@ -18,7 +18,7 @@ export async function GET(request) {
   if (!process.env.DATABASE_URL) return Response.json({ error: 'Configura DATABASE_URL para consultar los registros.' }, { status: 503, headers });
 
   const type = new URL(request.url).searchParams.get('type');
-  const sql = neon(process.env.DATABASE_URL);
+  const sql = getDb();
   try {
     if (type === 'multilevel') {
       const [members, commissions] = await Promise.all([
@@ -29,7 +29,7 @@ export async function GET(request) {
           COALESCE(c.pending, 0) AS "pendingCommission"
           FROM "Miembro" m LEFT JOIN "Miembro" p ON p.id = m."patrocinadorId"
           LEFT JOIN (SELECT "beneficiarioId", sum(monto) AS pending FROM "ComisionMultinivel" WHERE estado::text = 'PENDIENTE' GROUP BY "beneficiarioId") c ON c."beneficiarioId" = m.id
-          ORDER BY m."createdAt" DESC LIMIT 100`,
+          ORDER BY m."createdAt" DESC`,
         sql`SELECT c.id, c.nivel AS level, c.monto AS amount, c.estado::text AS status,
           c."createdAt" AS "createdAt", b.nombres AS "beneficiaryName", b.apellidos AS "beneficiarySurname",
           o.nombres AS "originName", o.apellidos AS "originSurname", c.concepto AS concept
@@ -131,7 +131,7 @@ export async function POST(request) {
   try {
     const body = await request.json();
     if (body?.type === 'followUp') {
-      const sql = neon(process.env.DATABASE_URL);
+      const sql = getDb();
       if (body.action === 'create-plan') {
         const name = String(body.name || '').trim(), description = String(body.description || '').trim();
         const days = Number(body.durationDays);
@@ -164,7 +164,7 @@ export async function POST(request) {
         if (instructionLines.length) {
           const instructions = instructionLines.map((line, index) => {
             const match = line.match(/^((?:[01]\d|2[0-3]):[0-5]\d)\s*[-–]\s*(.+)$/);
-            return { id: randomUUID(), time: match[1], text: match[2].trim().slice(0, 500), order: index };
+            return { id: randomUUID(), hora: match[1], texto: match[2].trim().slice(0, 500), orden: index };
           });
           await sql`INSERT INTO "IndicacionActividadPlan" (id, "actividadPlanId", hora, texto, orden, activo, "createdAt", "updatedAt")
             SELECT item.id, ${activity.id}, item.hora, item.texto, item.orden, true, now(), now()
@@ -185,7 +185,7 @@ export async function POST(request) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({ error: 'Ingresa un correo válido.' }, { status: 400, headers });
     if (publicDistributor && !mapsUrl) return Response.json({ error: 'Para publicar al distribuidor se necesita su ubicación de Google Maps.' }, { status: 400, headers });
     if (mapsUrl) { try { if (new URL(mapsUrl).protocol !== 'https:') throw new Error(); } catch { return Response.json({ error: 'La ubicación debe ser una URL HTTPS válida.' }, { status: 400, headers }); } }
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const [exists] = await sql`SELECT id FROM "Miembro" WHERE lower(email) = ${email} LIMIT 1`;
     if (exists) return Response.json({ error: 'Ya existe un miembro con ese correo.' }, { status: 409, headers });
     if (sponsorId) {
@@ -219,7 +219,7 @@ export async function PATCH(request) {
   try {
     const body = await request.json(), id = String(body?.id || '').trim();
     if (!id || id.length > 100) return Response.json({ error: 'Solicitud no válida.' }, { status: 400, headers });
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     if (body?.type === 'followUp') {
       if (body.action === 'group-status') {
         const action = String(body.status || '').toUpperCase();
@@ -264,8 +264,8 @@ export async function PATCH(request) {
         const activityCopies = [], instructionCopies = [];
         for (const memberId of followUpIds) for (const activity of activities) {
           const copyId = randomUUID();
-          activityCopies.push({ id: copyId, followUpId: memberId, sourceId: activity.id, type: activity.type, reminder: activity.reminder, section: activity.section, title: activity.title, description: activity.description, moment: activity.moment, time: activity.time, startDay: activity.startDay, endDay: activity.endDay, order: activity.order });
-          for (const instruction of activity.instructions || []) instructionCopies.push({ id: randomUUID(), activityId: copyId, time: instruction.time, text: instruction.text, order: instruction.order });
+          activityCopies.push({ id: copyId, followUpId: memberId, sourceId: activity.id, tipo: activity.type, recordatorio: activity.reminder, seccion: activity.section, titulo: activity.title, descripcion: activity.description, momento: activity.moment, hora: activity.time, startDay: activity.startDay, endDay: activity.endDay, orden: activity.order });
+          for (const instruction of activity.instructions || []) instructionCopies.push({ id: randomUUID(), activityId: copyId, hora: instruction.time, texto: instruction.text, orden: instruction.order });
         }
         const statements = [
           sql`DELETE FROM "ActividadSeguimiento" WHERE "seguimientoId" = ANY(${followUpIds}::text[])`,
@@ -302,7 +302,7 @@ export async function PATCH(request) {
         if (action === 'REANUDAR') {
           if (client.status !== 'PAUSADO' || !client.startDate || !client.pausedAt) return Response.json({ error: 'Este seguimiento no se encuentra pausado con fechas válidas.' }, { status: 409, headers });
           const rows = await sql`UPDATE "SeguimientoCliente" SET estado = 'ACTIVO'::"EstadoSeguimientoCliente",
-            "fechaInicio" = "fechaInicio" + GREATEST((now() AT TIME ZONE 'America/La_Paz')::date - ("pausadoAt" AT TIME ZONE 'America/La_Paz')::date, 0),
+            "fechaInicio" = "fechaInicio" + GREATEST((now() AT TIME ZONE 'America/La_Paz')::date - ("pausadoAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/La_Paz')::date, 0) * interval '1 day',
             "pausadoAt" = NULL, "updatedAt" = now()
             WHERE id = ${id} AND estado::text = 'PAUSADO' AND "fechaInicio" IS NOT NULL AND "pausadoAt" IS NOT NULL RETURNING id, estado::text AS status`;
           if (!rows.length) return Response.json({ error: 'No se pudo reanudar el seguimiento. Actualiza la lista e inténtalo nuevamente.' }, { status: 409, headers });

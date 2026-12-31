@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../../../lib/db.js';
 import { uniquePublicProtocolLabels } from '../../../../../lib/publicContent';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export async function GET(_request, { params }) {
   }
 
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const [product] = await sql`SELECT p.source_product_id FROM mb_products p
       LEFT JOIN "Producto" source ON source.id = p.source_product_id
       WHERE p.id = ${Number.isInteger(numericId) && numericId > 0 ? numericId : -1} OR source.slug = ${rawId}

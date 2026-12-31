@@ -1,11 +1,11 @@
 /* Identidad visual Dioxilife Bolivia, adoptada como marca del proyecto. */
 :root {
-  --brand-magenta: #d414a8;
-  --brand-blue: #2916a3;
+  --brand-magenta: #D73DB9;
+  --brand-blue: #280F9E;
   --brand-gray: #55555a;
   --brand-blue-dark: #21127f;
-  --brand-magenta-soft: #fbe8f6;
-  --brand-blue-soft: #eeeafd;
+  --brand-magenta-soft: #F8E9F5;
+  --brand-blue-soft: #EFEDFA;
 }
 
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
@@ -78,7 +78,7 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
   background: radial-gradient(ellipse at 76% 48%, #593a9b 0%, #302080 34%, #21145f 72%, #1a1249 100%);
   border-color: #493a9c;
 }
-.shop-hero:before { border-color: #d414a866; }
+.shop-hero:before { border-color: #D73DB966; }
 .shop-hero h1 em,.shop-eyebrow { color: #f39cdd; }
 .shop-hero p { color: #e4dff8; }
 .shop-hero-cta,.shop-send {
@@ -96,7 +96,7 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
 .shop-card-bottom button:hover:not(:disabled) { background: #e1dbfa; }
 .shop-footer b { color: var(--brand-blue); }
 .shop .shop-adult input { accent-color: var(--brand-magenta); }
-.shop-logo-rings { border-color: #d414a855; }
+.shop-logo-rings { border-color: #D73DB955; }
 
 /* Full-page Dioxilife treatment: surfaces, discovery, product cards and order flow. */
 .shop {
@@ -117,6 +117,8 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
   box-shadow: 0 4px 22px #29165f0b;
 }
 .shop-brand { color: var(--brand-blue); }
+.shop .shop-brand-logo { display:flex; align-items:center; justify-content:center; width:72px; height:58px; flex:0 0 72px; }
+.shop .shop-brand-logo img { display:block; width:100%; height:100%; object-fit:contain; }
 .shop-brand b { font-family: inherit; font-style: normal; font-size: 24px; font-weight: 850; letter-spacing: -.9px; }
 .shop-brand small { color: var(--brand-magenta); letter-spacing: 2px; }
 .shop-nav a,.shop-footer a { color: #50496b; }
@@ -130,13 +132,13 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
 .shop .shop-header-search:focus-within {
   background: #fff;
   border-color: #a99be4;
-  box-shadow: 0 0 0 4px #2916a314;
+  box-shadow: 0 0 0 4px #280F9E14;
 }
 .shop .shop-header-search button { background: var(--brand-blue); color: #fff; }
 .shop .shop-cart-button {
   background: var(--brand-blue);
   color: #fff;
-  box-shadow: 0 5px 14px #2916a326;
+  box-shadow: 0 5px 14px #280F9E26;
 }
 .shop .shop-cart-button:hover { background: var(--brand-blue-dark); }
 .shop .shop-cart-button b { background: var(--brand-magenta); color: #fff; }
@@ -155,7 +157,7 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
   background: var(--brand-blue);
   border-color: var(--brand-blue);
   color: #fff;
-  box-shadow: 0 4px 10px #2916a322;
+  box-shadow: 0 4px 10px #280F9E22;
 }
 .shop .category-nav-label,.shop .discovery-filters { color: var(--shop-muted); }
 .shop .discovery-divider { background: var(--shop-line); }
@@ -215,7 +217,7 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
 }
 .shop .catalog-sort select:focus,.shop .catalog-filter-fields :is(input,select):focus {
   border-color: #a99be4;
-  outline-color: #d414a8;
+  outline-color: #D73DB9;
 }
 .shop .catalog-filters { border-color: var(--shop-line); background: #fff; }
 .shop .shop-card {
@@ -297,14 +299,14 @@ html[data-admin-theme=dark] .dialog .primary:hover:not(:disabled) { background: 
 .login-showcase::before {
   background: repeating-radial-gradient(circle at 90% 50%, transparent 0 28px, #e6c7f027 29px 30px, transparent 31px 46px);
 }
-.showcase-glow-top { background: #d414a8; }
+.showcase-glow-top { background: #D73DB9; }
 .showcase-glow-bottom { background: #4f3bbe; }
 .login-brand-mark { background: #fff; box-shadow: 0 8px 20px #0c082344; }
 .login-brand-mark img { object-fit: contain; }
 .login-brand strong { font-style: normal; letter-spacing: -.5px; }
 .login-brand small { color: #e3d5fb; }
 .login-eyebrow { color: #f8a6e1; }
-.login-submit { background: var(--brand-blue); border-color: var(--brand-blue-dark); color: #fff; box-shadow: 0 6px 14px #2916a333; }
+.login-submit { background: var(--brand-blue); border-color: var(--brand-blue-dark); color: #fff; box-shadow: 0 6px 14px #280F9E33; }
 .login-submit:hover:not(:disabled) { background: var(--brand-magenta); }
 .mobile-brand .login-brand-mark { background: #fff; }
 .mobile-brand strong { color: var(--brand-blue); }
@@ -332,6 +334,7 @@ html[data-admin-theme=dark] .shell .hero {
     linear-gradient(115deg, #17103f, #26175e 66%, #33145f);
 }
 @media(max-width:700px){
+  .shop .shop-brand-logo { width:58px; height:48px; flex-basis:58px; }
   .shop .shop-hero-illustration{position:relative;top:auto;right:auto;bottom:auto;width:100%;height:215px;margin-top:4px}
   .shop .shop-hero-logo-panel{width:min(72%,300px);padding:10px 13px 8px;border-radius:16px}
   .shop .shop-hero-logo-panel img{width:100%}

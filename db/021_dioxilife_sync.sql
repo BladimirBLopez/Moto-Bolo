@@ -2,7 +2,7 @@
 BEGIN;
 ALTER TABLE mb_products ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
 
--- Dioxilife -> Moto-Bolo
+-- Catálogo Dioxilife -> capa operativa del panel
 CREATE OR REPLACE FUNCTION mb_from_dioxilife() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE category_name text;
 BEGIN
@@ -22,17 +22,22 @@ BEGIN
   RETURN NEW;
 END $$;
 
--- Moto-Bolo -> Dioxilife: solo se traspasa la diferencia de stock
+-- Panel Dioxilife -> catálogo principal: stock y mínimo de inventario
 CREATE OR REPLACE FUNCTION mb_to_dioxilife() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE delta integer := NEW.stock-OLD.stock; after_stock integer;
 BEGIN
-  IF pg_trigger_depth() > 1 OR delta=0 THEN RETURN NEW; END IF;
-  UPDATE "Producto" SET "stockActual"="stockActual"+delta, "updatedAt"=now()
-    WHERE id=NEW.source_product_id AND "stockActual"+delta>=0 RETURNING "stockActual" INTO after_stock;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Stock insuficiente en el inventario principal'; END IF;
-  INSERT INTO "MovimientoInventario"(id,"productoId",tipo,cantidad,"stockAnterior","stockNuevo",motivo)
-    VALUES('mb_'||replace(gen_random_uuid()::text,'-',''),NEW.source_product_id,
-      (CASE WHEN delta<0 THEN 'SALIDA' ELSE 'ENTRADA' END)::"TipoMovimientoInventario",abs(delta),after_stock-delta,after_stock,'Caja y panel nuevo');
+  IF pg_trigger_depth() > 1 THEN RETURN NEW; END IF;
+  IF delta<>0 THEN
+    UPDATE "Producto" SET "stockActual"="stockActual"+delta, "stockMinimo"=NEW.min_stock, "updatedAt"=now()
+      WHERE id=NEW.source_product_id AND "stockActual"+delta>=0 RETURNING "stockActual" INTO after_stock;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Stock insuficiente en el inventario principal'; END IF;
+    INSERT INTO "MovimientoInventario"(id,"productoId",tipo,cantidad,"stockAnterior","stockNuevo",motivo)
+      VALUES('mb_'||replace(gen_random_uuid()::text,'-',''),NEW.source_product_id,
+        (CASE WHEN delta<0 THEN 'SALIDA' ELSE 'ENTRADA' END)::"TipoMovimientoInventario",abs(delta),after_stock-delta,after_stock,'Panel Dioxilife');
+  ELSIF NEW.min_stock IS DISTINCT FROM OLD.min_stock THEN
+    UPDATE "Producto" SET "stockMinimo"=NEW.min_stock, "updatedAt"=now()
+      WHERE id=NEW.source_product_id;
+  END IF;
   RETURN NEW;
 END $$;
 
@@ -51,7 +56,7 @@ UPDATE mb_products SET active=false WHERE source_product_id IS NULL;
 
 CREATE TRIGGER mb_sync_from_dioxilife AFTER INSERT OR UPDATE OF nombre,precio,"stockActual","stockMinimo",activo,"categoriaId" ON "Producto"
   FOR EACH ROW EXECUTE FUNCTION mb_from_dioxilife();
-CREATE TRIGGER mb_sync_to_dioxilife AFTER UPDATE OF stock ON mb_products
+CREATE TRIGGER mb_sync_to_dioxilife AFTER UPDATE OF stock,min_stock ON mb_products
   FOR EACH ROW WHEN (NEW.source_product_id IS NOT NULL) EXECUTE FUNCTION mb_to_dioxilife();
 
 -- Productos de Dioxilife que todavía no estaban

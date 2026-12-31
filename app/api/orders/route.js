@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../lib/db.js';
 export const dynamic='force-dynamic';
 export async function POST(req) {
   if(!process.env.DATABASE_URL)return Response.json({error:'Modo demostración.'},{status:400});
@@ -10,7 +10,7 @@ export async function POST(req) {
     const items=body.items.map(i=>({productId:Number(i.productId),qty:Number(i.qty)}));
     if(items.some(i=>!Number.isInteger(i.productId)||!Number.isInteger(i.qty)||i.qty<1))
       return Response.json({error:'Revisa las cantidades.'},{status:400});
-    const sql=neon(process.env.DATABASE_URL);
+    const sql=getDb();
     const [limit]=await sql`SELECT to_regprocedure('mb_order_allow(text,text)') IS NOT NULL AS ready`;
     if(limit.ready){
       // Se guarda un resumen de la IP, no la IP.

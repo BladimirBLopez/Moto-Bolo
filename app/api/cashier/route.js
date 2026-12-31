@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../lib/db.js';
 import { requireStaff } from '../../../lib/auth';
 import { cashierAction } from '../../../lib/cashier';
 
@@ -19,7 +19,7 @@ async function view(sql, user) {
 export async function GET(req) {
   const { user, denied } = await requireStaff(req);
   if (denied) return denied;
-  try { return reply(await view(neon(process.env.DATABASE_URL), user)); }
+  try { return reply(await view(getDb(), user)); }
   catch { return reply({ error: 'No se pudo cargar la caja.' }, 500); }
 }
 
@@ -29,7 +29,7 @@ export async function POST(req) {
   try {
     const action = cashierAction(await req.json());
     if (!action) return reply({ error: 'Operación no permitida.' }, 400);
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     if (!user.employee_id) await sql`SELECT mb_reporting_apply(${JSON.stringify(action)}::jsonb)`; // administrador
     else {
       const [ready] = await sql`SELECT to_regprocedure('mb_cashier_apply(jsonb,integer)') IS NOT NULL AS ok`;

@@ -23,7 +23,7 @@ export async function POST(req) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const result = await new Promise((resolve,reject) => {
       const stream = cloudinary.uploader.upload_stream(
-        {resource_type:'image',folder:form.get('kind')==='banner'?'moto-bolo/banners':form.get('kind')==='payment-qr'?'moto-bolo/pagos':'moto-bolo/productos'},
+        {resource_type:'image',folder:form.get('kind')==='banner'?'dioxilife/banners':form.get('kind')==='payment-qr'?'dioxilife/pagos':'dioxilife/productos'},
         (error, result) => error ? reject(error) : resolve(result)
       );
       stream.end(buffer);

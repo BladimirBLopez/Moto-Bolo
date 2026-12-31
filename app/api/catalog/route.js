@@ -1,12 +1,13 @@
-import { neon } from '@neondatabase/serverless';
+import { normalizeBoliviaPhone } from '../../../lib/whatsapp';
+import { getDb } from '../../../lib/db.js';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const headers = {'Cache-Control':'no-store'};
-  const whatsapp = (process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '');
+  const whatsapp = normalizeBoliviaPhone(process.env.WHATSAPP_NUMBER);
   if (!process.env.DATABASE_URL) return Response.json({mode:'demo',whatsapp},{headers});
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const [schema] = await sql`SELECT
       to_regclass('"Producto"') IS NOT NULL AS source_products,
       to_regclass('"Banner"') IS NOT NULL AS source_banners`;
@@ -18,7 +19,7 @@ export async function GET() {
           FROM mb_products p
           LEFT JOIN "Producto" source ON source.id = p.source_product_id
           WHERE COALESCE(to_jsonb(p)->>'active','true')<>'false'
-          ORDER BY p.name`
+          ORDER BY source.orden NULLS LAST, p.name`
       : await sql`SELECT id, name, category, size, price::float8 AS price,
           stock, image, color, NULL::text AS slug,
           false AS source_promotion, NULL::float8 AS source_promotion_price

@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../../lib/db.js';
 import { uniquePublicProtocolLabels } from '../../../../lib/publicContent';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export async function GET() {
   }
 
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const [applications, protocols, reviews, branches] = await Promise.all([
       sql`SELECT a.id, a.nombre, a."imagenUrl" AS image,
                  COALESCE(rel.protocols, '[]'::json) AS protocols

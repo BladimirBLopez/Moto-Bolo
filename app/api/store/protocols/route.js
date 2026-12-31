@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../../lib/db.js';
 import { uniquePublicProtocolLabels } from '../../../../lib/publicContent';
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +7,7 @@ export async function GET() {
   const headers = { 'Cache-Control': 'no-store' };
   if (!process.env.DATABASE_URL) return Response.json({ protocols: [] }, { headers });
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const protocols = await sql`SELECT p.id, p.titulo, p."imagenUrl" AS image,
       COALESCE(products.items, '[]'::json) AS products,
       COALESCE(applications.items, '[]'::json) AS applications

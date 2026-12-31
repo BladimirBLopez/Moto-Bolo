@@ -1,12 +1,12 @@
 import { requireAdmin } from '../../../lib/auth';
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../lib/db.js';
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'no-store'};
 export async function GET(req){
   const denied=await requireAdmin(req);if(denied)return denied;
   if(!process.env.DATABASE_URL)return Response.json({demo:true,items:[]},{headers});
   try {
-    const sql=neon(process.env.DATABASE_URL);
+    const sql=getDb();
     const [ready]=await sql`SELECT to_regclass('mb_notifications') IS NOT NULL AS ready`;
     if(!ready.ready)return Response.json({migration:true,items:[]},{headers});
     const items=await sql`SELECT id::text,kind,reference_id AS "referenceId",message,
@@ -20,7 +20,7 @@ export async function POST(req){
   if(!process.env.DATABASE_URL)return Response.json({error:'Modo demostración.'},{status:400,headers});
   try {
     const body=await req.json();
-    const sql=neon(process.env.DATABASE_URL);
+    const sql=getDb();
     if(body.all===true)await sql`UPDATE mb_notifications SET read_at=now() WHERE read_at IS NULL`;
     else if(typeof body.id==='string'&&/^\d+$/.test(body.id))
       await sql`UPDATE mb_notifications SET read_at=now() WHERE id=${body.id}::bigint AND read_at IS NULL`;

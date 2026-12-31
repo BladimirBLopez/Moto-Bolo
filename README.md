@@ -1,6 +1,6 @@
-# Moto Bolo
+# Dioxilife Bolivia
 
-Primera versión del sistema web de gestión para una licorería. Incluye resumen, punto de venta, productos, inventario, caja y reportes CSV.
+Sistema web de Dioxilife Bolivia con catálogo público, administración comercial y módulos de membresía, seguimiento y pruebas de alimentos.
 
 ## Abrir en Visual Studio Code
 
@@ -17,23 +17,27 @@ Visita http://localhost:3000. Necesitas Node.js y npm. El proyecto utiliza Next.
 
 Sin `DATABASE_URL`, se cargan productos y ventas ficticios. Los cambios se guardan en el almacenamiento local del navegador utilizado. No se comparten entre dispositivos ni deben utilizarse como registro comercial real. Para reiniciar la demo, elimina los datos locales de este sitio desde el navegador.
 
-## Conectar Neon
+## Base de datos única en Neon
 
-1. Crea un proyecto PostgreSQL en Neon.
-2. Abre SQL Editor, selecciona la base de datos y ejecuta el contenido de `db/schema.sql`.
-3. Copia `.env.example` como `.env.local` en la raíz del proyecto.
-4. Completa `DATABASE_URL` con la cadena de conexión de Neon.
-5. Reinicia `npm run dev`. La aplicación mostrará «Conectado a Neon».
+La aplicación usa una sola variable `DATABASE_URL` para sus rutas SQL y Prisma. Debe apuntar a la base PostgreSQL existente de Dioxilife, que contiene tanto sus tablas de negocio (`Producto`, `Miembro`, seguimiento, etc.) como las tablas operativas del panel. No apuntes cada módulo a proyectos Neon distintos.
 
-La base nueva empieza vacía y con la caja cerrada. Crea productos y abre la caja antes de vender. Las funciones SQL registran las ventas y descuentan existencias en una transacción.
+Las consultas SQL directas reutilizan el cliente Neon centralizado en `lib/db.js`; no crees clientes `neon()` por ruta. Los módulos de seguimiento y pruebas existentes todavía usan Prisma con su adaptador Neon y la misma `DATABASE_URL` (no es una segunda base). Para código nuevo, usa `getDb()` y no añadas otro cliente ni otra URL.
+
+No ejecutes `db/schema.sql` sobre una base poblada: ese archivo crea la capa operativa del panel, no sustituye ni inicializa el esquema principal de Dioxilife. Para desarrollo, define `DATABASE_URL` en `.env.local`; en Vercel configura el mismo destino para cada entorno que deba compartir esos datos. Una instalación nueva también necesita el esquema principal descrito en `prisma/schema.prisma` y las migraciones operativas, aplicadas en orden.
+
+Las migraciones `db/020_dioxilife_catalog_import.sql`–`db/023_dioxilife_products.sql` conectan el catálogo/stock operativo con las tablas principales de Dioxilife. `021` y `022` sincronizan catálogo, stock e imágenes; `023` hace que altas y ediciones del panel escriban en el catálogo principal y queden enlazadas. Deben quedar aplicadas en cada base activa.
 
 ## Cloudinary
 
 Configura CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y CLOUDINARY_API_SECRET en .env.local o en las variables de Vercel. La aplicación carga las imágenes desde el servidor. En Nuevo producto puedes seleccionar una foto JPG, PNG o WebP de hasta 4 MB. La URL se asocia al producto. Después de cambiar las variables reinicia el servidor o vuelve a desplegar.
 
+## Pruebas de alimentos y notificaciones push
+
+Este módulo queda desactivado de forma predeterminada. Para habilitarlo hacen falta el secreto HMAC, las credenciales REST de Upstash y la configuración explícita del piloto. Las notificaciones push requieren además las claves VAPID. Mantén los interruptores `PRUEBAS_ALIMENTOS_ACTIVADO` y `PRUEBAS_ALIMENTOS_PUSH_ACTIVO` en `false` hasta tener esos valores y el piloto autorizados; las variables se enumeran en `.env.example`.
+
 ## Vercel
 
-Cuando la aplicación esté preparada para uso real, sube el proyecto a un repositorio y ábrelo en Vercel como proyecto Next.js. Configura las variables del archivo `.env.example` en el entorno correspondiente y realiza un nuevo despliegue. Usa una base separada para pruebas.
+El proyecto está enlazado a Vercel. Configura `DATABASE_URL` y las credenciales de Cloudinary en los entornos necesarios. Mantén una base separada para pruebas; no uses la base productiva para experimentación.
 
 ## Comprobaciones
 
@@ -44,7 +48,7 @@ npm run build
 
 ## Alcance actual
 
-El sistema ya incluye inicio de sesión administrativo, gestión de caja con arqueo, compras, proveedores, reportes e impresión de recibos comerciales. La identidad de empleados se selecciona manualmente y no sustituye cuentas individuales. La facturación fiscal y algunas funciones contables siguen fuera del alcance. Antes de operar en producción, aplica todas las migraciones y valida la configuración de Neon.
+El sistema incluye inicio de sesión administrativo, caja, compras, proveedores, reportes, catálogo Dioxilife y los módulos de seguimiento, multinivel y pruebas de alimentos. Las tablas operativas `mb_*` son una capa interna heredada del panel comercial, no una segunda base ni otro origen de productos. La facturación fiscal sigue fuera del alcance.
 
 ## Tienda pública
 

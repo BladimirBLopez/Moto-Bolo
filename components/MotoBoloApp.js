@@ -171,7 +171,12 @@ export default function Home({ initialPage='dashboard' } = {}) {
   }
   const today = data?.sales.filter(s => sameBusinessDay(s.date, new Date())) || [];
   const todayTotal = today.reduce((n,s) => n+s.total,0);
-  const profit = today.reduce((n,s) => n+s.items.reduce((v,i) => v+(i.price-i.cost)*i.qty,0),0);
+  const todayReturns=(data?.business?.returns||[]).filter(r=>sameBusinessDay(r.date,new Date()));
+  const returnedToday=todayReturns.flatMap(r=>{const sale=data?.sales.find(s=>s.id===r.saleId);return r.items.map(item=>{const line=sale?.items.find(i=>i.productId===item.productId);return {price:line?.price||0,cost:line?.cost||0,qty:item.qty};});});
+  const todayNetSales=todayTotal-returnedToday.reduce((n,item)=>n+item.price*item.qty,0);
+  const todayCost=today.reduce((n,s)=>n+s.items.reduce((v,i)=>v+i.cost*i.qty,0),0)-returnedToday.reduce((n,item)=>n+item.cost*item.qty,0);
+  const todayExpenses=(data?.business?.expenses||[]).filter(e=>sameBusinessDay(e.date,new Date())).reduce((n,e)=>n+Number(e.amount||0),0);
+  const profit=todayNetSales-todayCost-todayExpenses;
   const low = data?.products.filter(p => p.stock <= p.min) || [];
   const pendingOrders=(data?.business?.orders||[]).filter(o=>['Pendiente','Confirmado','Preparando'].includes(o.status)).length;
   const suggested=page==='stock'&&data?new Map(replenishment(data.products,data.sales,data.business?.returns||[]).map(p=>[p.id,p.suggested])):new Map();
@@ -197,7 +202,7 @@ export default function Home({ initialPage='dashboard' } = {}) {
   function exportSales() {
     const rows = [['Venta','Fecha','Pago','Total'], ...recent.map(s => [s.id,s.date,s.payment,s.total])];
     const blob = new Blob(['\ufeff'+rows.map(r => r.join(';')).join('\n')], {type:'text/csv;charset=utf-8;'});
-    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href=url; a.download='moto-bolo-ventas.csv'; a.click(); URL.revokeObjectURL(url);
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href=url; a.download='dioxilife-ventas.csv'; a.click(); URL.revokeObjectURL(url);
   }
   const openSession=data?.business?.sessions?.find(c=>!c.closedAt);
   return <>
@@ -221,9 +226,9 @@ export default function Home({ initialPage='dashboard' } = {}) {
           <div className="section-heading"><div><h1>Resumen</h1><p>Actividad de hoy</p></div><button className="primary" onClick={() => go(data.cash.open?'sales':'cash')}><Icon name={data.cash.open?'plus':'cash'} size={18}/> {data.cash.open?'Nueva venta':'Abrir caja'}</button></div>
           {pendingOrders>0&&<div className="work-alert"><Icon name="receipt"/><div><b>{pendingOrders} pedidos por atender</b><small>Revisa los pedidos de la tienda web.</small></div><button className="subtle" onClick={()=>go('orders')}>Ver pedidos <Icon name="arrow" size={16}/></button></div>}
           <div className="metrics">
-            <Metric icon="dollar" label="Ventas del día" value={money(todayTotal)} note="Total vendido hoy" tone="amber"/>
+            <Metric icon="dollar" label="Ventas netas de hoy" value={money(todayNetSales)} note="Ventas menos devoluciones" tone="amber"/>
             <Metric icon="receipt" label="Transacciones" value={today.length} note="Ventas registradas hoy" tone="blue"/>
-            <Metric icon="chart" label="Ganancia bruta" value={money(profit)} note="Según costo de venta" tone="mint"/>
+            <Metric icon="chart" label="Utilidad neta estimada" value={money(profit)} note="Después de costos y gastos" tone="mint"/>
             <Metric icon="alert" label="Stock bajo" value={low.length} note="Productos por reponer" tone="rose"/>
           </div>
           <div className="panels"><section className="card chart-card"><div className="card-head"><div><div className="kicker">RENDIMIENTO</div><h3>Ventas de la semana</h3></div><span className="period"><Icon name="calendar" size={15}/> 7 días</span></div><Chart sales={data.sales}/></section>

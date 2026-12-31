@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../../lib/db.js';
 import { randomUUID } from 'node:crypto';
 import { requireAdmin } from '../../../../lib/auth';
 
@@ -17,7 +17,7 @@ export async function GET(request) {
   if (!process.env.DATABASE_URL) return Response.json({ items: [] }, { headers });
   const type = new URL(request.url).searchParams.get('type');
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     let items;
     if (type === 'branches') {
       items = await sql`SELECT id, departamento::text AS department, nombre AS name, direccion AS address,
@@ -43,7 +43,7 @@ export async function POST(request) {
   if (!process.env.DATABASE_URL) return Response.json({ error: 'Configura DATABASE_URL para guardar.' }, { status: 503, headers });
   try {
     const body = await request.json();
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     if (body.type === 'branches') {
       if (!departments.has(body.department)) return Response.json({ error: 'Selecciona un departamento válido.' }, { status: 400, headers });
       const name = text(body.name, 120), address = text(body.address, 500), phone = text(body.phone, 80);
@@ -87,7 +87,7 @@ export async function PATCH(request) {
     const body = await request.json();
     const id = text(body.id, 100);
     if (!id || typeof body.active !== 'boolean') return Response.json({ error: 'Estado no válido.' }, { status: 400, headers });
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     let rows;
     if (body.type === 'branches') rows = await sql`UPDATE "Sucursal" SET activo = ${body.active} WHERE id = ${id} RETURNING id`;
     else if (body.type === 'applications') rows = await sql`UPDATE "AplicacionCds" SET activo = ${body.active} WHERE id = ${id} RETURNING id`;

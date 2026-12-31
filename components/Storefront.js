@@ -245,13 +245,13 @@ export default function Storefront() {
   return <div className="shop">
     {demoMode&&<div className="shop-demo-note">Catálogo de demostración</div>}
     <header className="shop-header"><div className="shop-container shop-header-inner">
-      <a className="shop-brand" href="/"><span className="shop-brand-mark"><img src="/icon.png" alt="" width="48" height="48"/></span><span><b>DIOXILIFE</b><small>BOLIVIA</small></span></a>
+      <a className="shop-brand shop-brand-logo" href="/" aria-label="DioxiLife Bolivia, inicio"><img src="/dioxilife-logo.webp" alt="DioxiLife Bolivia" width="120" height="105" fetchPriority="high"/></a>
       <form className="shop-header-search" role="search" onSubmit={e=>{e.preventDefault();setCategory(null);setFilter('all');syncCatalogUrl({category:null,filter:'all'});setBrand('');setMinPrice('');setMaxPrice('');document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}}>
         <SIcon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="¿Qué estás buscando?" aria-label="Buscar productos"/>
         <button type="submit" aria-label="Buscar en catálogo"><SIcon name="arrow" size={18}/></button>
       </form>
       <nav className="shop-nav" aria-label="Navegación principal">
-        <a href="#inicio">Inicio</a><a href="#catalogo">Productos</a>
+        <a href="/mi-cuenta">Mi cuenta</a><a href="#inicio">Inicio</a><a href="#catalogo">Productos</a>
         <a href="/aplicaciones-cds">Aplicaciones CDS</a><a href="/protocolos">Protocolos</a>
         <a href="/sucursales">Sucursales</a>
       </nav>

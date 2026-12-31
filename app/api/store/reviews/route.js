@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../../lib/db.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,7 +7,7 @@ export async function GET() {
   const headers = { 'Cache-Control': 'no-store' };
   if (!process.env.DATABASE_URL) return Response.json({ reviews: [] }, { headers });
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const reviews = await sql`SELECT r.id, r."nombreCliente" AS name, r.calificacion AS rating,
       r.comentario AS comment, r."tiempoUso" AS "timeUsed", r.tipo::text AS type,
       mp.name AS "productName", a.nombre AS "applicationName"
@@ -42,7 +42,7 @@ export async function POST(request) {
     const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
     const ip = forwarded || request.headers.get('x-real-ip') || 'desconocida';
     const ipHash = createHash('sha256').update(ip).digest('hex');
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const [product] = await sql`SELECT mp.source_product_id FROM mb_products mp
       JOIN "Producto" source ON source.id = mp.source_product_id AND source.activo
       WHERE mp.id = ${productId} LIMIT 1`;

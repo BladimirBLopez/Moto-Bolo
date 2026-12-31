@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '../../../../lib/db.js';
 import { requireAdmin } from '../../../../lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -8,7 +8,7 @@ export async function GET(request) {
   if (denied) return denied;
   if (!process.env.DATABASE_URL) return Response.json({ reviews: [] }, { headers: { 'Cache-Control': 'no-store' } });
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const reviews = await sql`SELECT r.id, r.tipo::text AS type, r."nombreCliente" AS name,
       r.calificacion AS rating, r.comentario AS comment, r."tiempoUso" AS "timeUsed",
       r.aprobado AS approved, r.destacado AS featured, r."createdAt" AS "createdAt",
@@ -34,7 +34,7 @@ export async function PATCH(request) {
       return Response.json({ error: 'Solicitud no válida.' }, { status: 400 });
     }
     const featured = body.approved && body.featured === true;
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = getDb();
     const rows = await sql`UPDATE "Resena" SET aprobado = ${body.approved}, destacado = ${featured}
       WHERE id = ${id} RETURNING id`;
     if (!rows.length) return Response.json({ error: 'Opinión no encontrada.' }, { status: 404 });
