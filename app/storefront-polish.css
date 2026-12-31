@@ -267,3 +267,5 @@
   .shop .public-product-media>img{height:220px}
   .shop .public-page-heading{padding:24px}
 }
+.shop .shop-hero{min-height:0}
+@media(max-width:700px){.shop .shop-hero-illustration:has(.shop-hero-logo-panel){display:none}.shop .shop-hero{height:auto;padding-bottom:28px;margin-bottom:12px}.shop .shop-hero-copy{padding-bottom:0;margin-bottom:0}}

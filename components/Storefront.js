@@ -315,7 +315,7 @@ export default function Storefront() {
               <span className={"shop-availability "+(p.stock?"":"sold-out")}>{p.stock?"Disponible":"Agotado"}</span>
               <button className={'favorite-button '+(favorites.includes(p.id)?'saved':'')} onClick={()=>toggleFavorite(p.id)} aria-pressed={favorites.includes(p.id)} aria-label={'Favorito '+p.name}>♥</button>
               {p.originalPrice>p.price&&<span className="card-discount">−{Math.round((1-p.price/p.originalPrice)*100)}%</span>}
-            </div><div className="shop-card-content"><div className="shop-card-meta">{p.category} <span>·</span> {p.size}</div>
+            </div><div className="shop-card-content"><div className="shop-card-meta">{p.category} {p.size&&<><span>·</span> {p.size}</>}</div>
               <h3><button className="card-title-button" onClick={()=>detail(p.id)}>{p.name}</button></h3><div className="shop-card-bottom"><div className="shop-price"><small>{p.originalPrice>p.price?<del>{money(p.originalPrice)}</del>:'Precio'}</small><strong>{money(p.price)}</strong></div>
                 {p.stock>0?<button disabled={(cart[p.id]||0)>=p.stock} onClick={()=>change(p,1)} aria-label={'Agregar '+p.name}><SIcon name="plus" size={17}/> {(cart[p.id]||0)>=p.stock?'Máximo':'Agregar'}</button>:
                   whatsapp?<a className="shop-card-contact" href={'https://wa.me/'+whatsapp+'?text='+encodeURIComponent('Hola, quisiera consultar disponibilidad de '+p.name+'.')} target="_blank" rel="noreferrer">Consultar disponibilidad</a>:
