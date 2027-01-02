@@ -20,3 +20,27 @@ test('avisos persistentes sin duplicar y nuevo aviso al volver a bajar el stock'
     assert.equal(await count(),3);
   }finally{await db.close();}
 });
+
+test('el servicio muestra el recordatorio y abre la aplicación al tocarlo', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const listeners = new Map();
+  let shown;
+  let opened;
+  let closed = false;
+  const self = {
+    addEventListener: (name, listener) => listeners.set(name, listener),
+    registration: { showNotification: async (title, options) => { shown = { title, ...options }; } },
+    clients: { openWindow: async url => { opened = url; } },
+  };
+  runInNewContext(await readFile(new URL('../public/sw.js', import.meta.url), 'utf8'), { self });
+  const payload = { title: 'DioxiLife Bolivia', body: 'Recordatorio', tag: 'recordatorio' };
+  let pending;
+  const waitUntil = promise => { pending = promise; };
+  listeners.get('push')({ data: { json: () => payload }, waitUntil });
+  await pending;
+  assert.deepEqual(shown, { ...payload, icon: '/icon.png' });
+  listeners.get('notificationclick')({ notification: { close: () => { closed = true; } }, waitUntil });
+  await pending;
+  assert.ok(closed);
+  assert.equal(opened, '/');
+});

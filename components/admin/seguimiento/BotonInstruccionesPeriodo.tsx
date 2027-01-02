@@ -160,7 +160,7 @@ function obtenerPeriodos(datos: Datos): Periodo[] {
 
 async function cargarLogo(): Promise<string | null> {
   try {
-    const respuesta = await fetch("/logo.png");
+    const respuesta = await fetch("/icon.png");
 
     if (!respuesta.ok) return null;
 

@@ -1167,6 +1167,7 @@ export default function SeguimientoPublico({
         }
 
         try {
+          await navigator.serviceWorker.register("/sw.js");
           const registro =
             await navigator.serviceWorker.ready;
 
@@ -1306,6 +1307,8 @@ export default function SeguimientoPublico({
         );
       }
 
+      await navigator.serviceWorker.register("/sw.js");
+
       const registro =
         await navigator.serviceWorker.ready;
 
@@ -1395,6 +1398,7 @@ export default function SeguimientoPublico({
     );
 
     try {
+      await navigator.serviceWorker.register("/sw.js");
       const registro =
         await navigator.serviceWorker.ready;
 
@@ -2337,10 +2341,10 @@ export default function SeguimientoPublico({
         <div className="text-center">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-[#E9E4F2] bg-white shadow-sm">
             <Image
-              src="/logo.png"
+              src="/icon.png"
               alt="DioxiLife Bolivia"
               width={80}
-              height={66}
+              height={80}
               priority
               className="h-auto w-16"
             />
@@ -2450,10 +2454,10 @@ export default function SeguimientoPublico({
             <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-[28px] border border-white/80 bg-white shadow-[0_18px_45px_rgba(67,48,130,0.16)]">
 
               <Image
-                src="/logo.png"
+                src="/icon.png"
                 alt="DioxiLife Bolivia"
                 width={120}
-                height={100}
+                height={120}
                 priority
                 className="h-auto w-20"
               />
@@ -5238,10 +5242,10 @@ function EstadoEspecial({
 
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-[#E9E4F2] bg-white">
           <Image
-            src="/logo.png"
+            src="/icon.png"
             alt="DioxiLife Bolivia"
             width={80}
-            height={66}
+            height={80}
             className="h-auto w-16"
           />
         </div>
