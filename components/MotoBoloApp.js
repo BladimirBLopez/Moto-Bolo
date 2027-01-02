@@ -240,14 +240,15 @@ export default function Home({ initialPage='dashboard' } = {}) {
         {error && <div className="error">{error}<button onClick={() => setError('')} aria-label="Cerrar"><Icon name="close" size={16}/></button></div>}
         {!data && !error && <p>Cargando Dioxilife Bolivia…</p>}
         {data && page==='dashboard' && <>
-          <div className="section-heading"><div><h1>Resumen</h1><p>Actividad de hoy</p></div><button className="primary" onClick={() => go(data.cash.open?'sales':'cash')}><Icon name={data.cash.open?'plus':'cash'} size={18}/> {data.cash.open?'Nueva venta':'Abrir caja'}</button></div>
-          {mode==='neon'&&<DioxilifeOverview snapshot={data} go={go}/>}
+          <div className="section-heading"><div><h1>Resumen de hoy</h1></div><button className="primary" onClick={() => go(data.cash.open?'sales':'cash')}><Icon name={data.cash.open?'plus':'cash'} size={18}/> {data.cash.open?'Nueva venta':'Abrir caja'}</button></div>
+
           <div className="metrics">
             <Metric icon="dollar" label="Ventas netas de hoy" value={money(todayNetSales)} note="Ventas menos devoluciones" tone="amber"/>
             <Metric icon="receipt" label="Transacciones" value={today.length} note="Ventas registradas hoy" tone="blue"/>
             <Metric icon="chart" label="Utilidad neta estimada" value={money(profit)} note="Después de costos y gastos" tone="mint"/>
             <Metric icon="inventory" label="Con existencias" value={data.products.length-out.length} note={'De '+data.products.length+' productos'} tone="rose"/>
           </div>
+          {mode==='neon'&&<DioxilifeOverview snapshot={data} go={go}/>}
           <div className="panels"><section className="card chart-card"><div className="card-head"><div><div className="kicker">RENDIMIENTO</div><h3>Ventas de la semana</h3></div><span className="period"><Icon name="calendar" size={15}/> 7 días</span></div><Chart sales={data.sales}/></section>
           <WorkQueue queue={queue} go={go}/></div>
           <section className="card recent"><div className="card-head"><div><div className="kicker">MOVIMIENTOS</div><h3>Ventas recientes</h3></div><button className="text-link" onClick={() => go('reports')}>Ver reportes <Icon name="arrow" size={16}/></button></div><SalesTable sales={recent.slice(0,5)} onReceipt={setReceipt}/></section>

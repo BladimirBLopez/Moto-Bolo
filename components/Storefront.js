@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { PackageSearch, Tags, ShoppingBag, MessageCircle, ChevronRight, Sparkles, Users } from 'lucide-react';
+import { PackageSearch, ShoppingBag, MessageCircle, ChevronRight, Sparkles, Users } from 'lucide-react';
 import ProductDetails from './ProductDetails';
 import { publicSections } from '../lib/publicSections';
 import { useShopping } from './useShopping';
@@ -259,8 +259,8 @@ export default function Storefront() {
     <main className="shop-container shop-main">
       <StoreBanner banners={banners} onNavigate={navigateBanner}>
       <section className="shop-hero">
-        <div className="shop-hero-copy"><div className="shop-eyebrow"><i/> DIOXILIFE BOLIVIA</div>
-          <h1>Productos para tu <em>bienestar.</em></h1>
+        <div className="shop-hero-copy">
+          <h1>Tu catálogo de <em>bienestar.</em></h1>
           <p>Explora el catálogo Dioxilife, conoce sus presentaciones y arma tu solicitud fácilmente.</p>
           <a className="shop-hero-cta" href="#catalogo">Explorar productos <SIcon name="arrow" size={19}/></a>
         </div><div className="shop-hero-illustration">
@@ -270,7 +270,7 @@ export default function Storefront() {
       </StoreBanner>
       <nav className="dio-shortcuts" aria-label="Explorar Dioxilife" id="productos">
         {shortcuts.map(({label,url:href,hint:description,color,icon:SectionIcon})=>
-          <a key={label} href={href} style={{backgroundColor:color}}>
+          <a key={label} href={href} style={{'--section-tint':color}}>
             <i className="section-symbol"><SectionIcon aria-hidden="true" size={21}/></i>
             <span><strong>{label}</strong><small>{description}</small></span>
             <ChevronRight size={15} aria-hidden="true"/>
@@ -290,7 +290,7 @@ export default function Storefront() {
         </div></>}
       </nav>}
       <section className="shop-catalog" id="catalogo">
-        <div className="shop-catalog-head"><div><div className="catalog-eyebrow"><Tags size={15}/> Dioxilife Bolivia</div><h2>Catálogo de productos</h2></div>
+        <div className="shop-catalog-head"><div><h2>Catálogo de productos</h2></div>
           <label className="catalog-sort">Ordenar
             <select value={sort} onChange={e=>setSort(e.target.value)}>
               <option value="name">Nombre</option><option value="priceLow">Menor precio</option>
