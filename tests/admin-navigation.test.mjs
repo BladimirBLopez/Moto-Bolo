@@ -75,3 +75,10 @@ test('el menú queda agrupado y conserva todas las direcciones',()=>{
   assert.equal(adminModulePath('products'),'/admin/productos');
   assert.equal(moduleInfo('products')?.label,'Productos');
 });
+
+test('los nombres heredados de Object no son rutas administrativas', () => {
+  for (const name of ['constructor', 'toString', '__proto__']) {
+    assert.equal(adminModuleFromSlug(name), null);
+    assert.equal(adminModulePath(name), null);
+  }
+});
